@@ -3271,6 +3271,20 @@ html.is-tx-streaming .f-slot--recover {
   font-weight: 650;
 }
 
+.story-inline-link {
+  color: #164EB5;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(22, 78, 181, 0.45);
+  transition: color var(--dur-fast) ease, text-decoration-color var(--dur-fast) ease;
+}
+
+.story-inline-link:hover,
+.story-inline-link:focus-visible {
+  color: #0F3B8E;
+  text-decoration-color: currentColor;
+}
+
 /* PROLOGUE Quiet Hairline Milestone Track & Frameless Corner-Tick Pull-Quote */
 .story-motif-strip {
   margin: 12px 0 4px;

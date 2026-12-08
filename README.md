@@ -62,7 +62,7 @@ via0/
 │   ├── index.html         # 生成済みトップページ＆受信画面 (#r)
 │   ├── sw.js              # オフラインキャッシュ用 Service Worker
 │   ├── manifest.webmanifest
-│   ├── app/               # 画面ロジック（送信・受信・1台で試す・背景描画）
+│   ├── app/               # 画面ロジック（送信・受信・背景描画）
 │   ├── sdk/               # OpticalLink Gen-5 光学転送コア (WASM + Worker)
 │   ├── styles/            # デザイントークン & レイアウト CSS
 │   └── assets/            # フォントサブセット・サンプルファイル・アイコン
@@ -71,6 +71,12 @@ via0/
 ├── scripts/               # ローカルサーバー・図版ビルドスクリプト
 └── tests/                 # SDK テスト・ブラウザ総合監査テスト
 ```
+
+---
+
+## 関連リポジトリ / Related
+
+- **uncanon**（https://github.com/shirakawaritsu/uncanon ）：OpticalLink Gen-5 のボトルネック突破のために開発中に自作・投入した、AI の平均解を破るための検証スキル（MIT License）
 
 ---
 
