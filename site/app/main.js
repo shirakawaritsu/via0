@@ -5,7 +5,6 @@ import {
   estimateTransferTime,
   formatBytes,
   inspectImageHeader,
-  optimizeImageEntry,
   packBundle,
   safeMimeType,
   sanitizeFilename,
@@ -20,12 +19,7 @@ const $$ = sel => Array.from(document.querySelectorAll(sel));
 const appState = {
   viewMode: 'site',        // 'site' | 'receive'
   sendStep: 'files',       // 'files' | 'phone' | 'stream'
-  hasCompletedTxOnce: false,
   rawEntries: [],
-  optimizedCache: null,
-  optGen: 0,
-  optFeedbackText: '',
-  imageMode: 'original',   // 'original' | 'compact'
   frameShape: 'turbo',     // 'turbo' (wide) | 'standard' (square)
   noteComposerOpen: false,
   displayHz: 60,
@@ -276,36 +270,14 @@ function runStageMorph(mutate, afterDom) {
 }
 
 function getPrimaryFileActionBtn() {
-  return appState.hasCompletedTxOnce ? $('#btn-quick-start-tx') : $('#btn-to-phone-step');
+  return $('#btn-to-phone-step');
 }
 
 function syncSendStepCtaRoles(entryCount, overLimit) {
   const toPhoneBtn = $('#btn-to-phone-step');
-  const quickBtn = $('#btn-quick-start-tx');
   const canStart = entryCount > 0 && !overLimit;
-
-  if (appState.hasCompletedTxOnce) {
-    if (quickBtn) {
-      quickBtn.className = 'btn btn--primary is-primary-action';
-      quickBtn.textContent = 'すぐ画面に映す';
-      quickBtn.disabled = !canStart;
-    }
-    if (toPhoneBtn) {
-      toPhoneBtn.className = 'btn btn--sec is-secondary-action';
-      toPhoneBtn.textContent = '受信QRを確認';
-      toPhoneBtn.disabled = false;
-    }
-  } else {
-    if (toPhoneBtn) {
-      toPhoneBtn.className = 'btn btn--primary is-primary-action';
-      toPhoneBtn.textContent = '次へ：スマホで開く';
-      toPhoneBtn.disabled = !canStart;
-    }
-    if (quickBtn) {
-      quickBtn.className = 'btn btn--sec is-secondary-action';
-      quickBtn.textContent = 'スマホ準備済み・すぐ映す';
-      quickBtn.disabled = !canStart;
-    }
+  if (toPhoneBtn) {
+    toPhoneBtn.disabled = !canStart;
   }
 }
 
@@ -437,97 +409,14 @@ function announceRx(msg) {
 // ============================================================================
 // Send Flow (Blob URL Ownership, Image Safety Check, Progressive Disclosure)
 // ============================================================================
-function revokeUniqueCacheUrls(cache, rawList) {
-  if (!cache) return;
-  const rawUrls = new Set((rawList || []).map(x => x.thumbUrl).filter(Boolean));
-  for (const item of cache) {
-    if (item.thumbUrl && !rawUrls.has(item.thumbUrl)) {
-      URL.revokeObjectURL(item.thumbUrl);
-    }
-  }
-}
-
 function revokeAllSendUrls() {
-  revokeUniqueCacheUrls(appState.optimizedCache, appState.rawEntries);
   for (const item of appState.rawEntries) {
     if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
   }
 }
 
-function invalidateOptimizedCache() {
-  appState.optGen++;
-  revokeUniqueCacheUrls(appState.optimizedCache, appState.rawEntries);
-  appState.optimizedCache = null;
-  appState.optFeedbackText = '';
-}
-
 function getActiveSendEntries() {
-  return (appState.imageMode === 'compact' && appState.optimizedCache)
-    ? appState.optimizedCache
-    : appState.rawEntries;
-}
-
-function updateSendOptionNote() {
-  const noteEl = $('#sel-option-note');
-  if (!noteEl) return;
-  const parts = [];
-  if (appState.imageMode === 'compact' && appState.optFeedbackText) {
-    parts.push(appState.optFeedbackText);
-  }
-  if (appState.frameShape === 'standard') {
-    parts.push('正方形（安定）：狭い画面や読み取りにくい端末でも安定して届きます');
-  }
-  noteEl.textContent = parts.join(' · ');
-}
-
-async function ensureOptimizedEntries() {
-  if (appState.optimizedCache) return appState.optimizedCache;
-  const gen = ++appState.optGen;
-  const snapshot = appState.rawEntries.slice();
-  const out = [];
-  const createdUrls = [];
-  let origImgBytes = 0;
-  let optImgBytes = 0;
-  let imgCount = 0;
-
-  for (const item of snapshot) {
-    if (item.type.startsWith('image/') && !item.isNote) {
-      imgCount++;
-      origImgBytes += item.bytes.length;
-      const opt = await optimizeImageEntry(item);
-      if (gen !== appState.optGen) {
-        for (const u of createdUrls) URL.revokeObjectURL(u);
-        return null;
-      }
-      optImgBytes += opt.bytes.length;
-      let thumbUrl = item.thumbUrl;
-      if (opt.bytes !== item.bytes) {
-        thumbUrl = URL.createObjectURL(new Blob([opt.bytes], { type: opt.type }));
-        createdUrls.push(thumbUrl);
-      }
-      out.push({ ...item, name: opt.name, type: opt.type, bytes: opt.bytes, thumbUrl });
-    } else {
-      out.push(item);
-    }
-  }
-
-  if (gen !== appState.optGen) {
-    for (const u of createdUrls) URL.revokeObjectURL(u);
-    return null;
-  }
-
-  appState.optimizedCache = out;
-  if (imgCount > 0) {
-    if (optImgBytes < origImgBytes) {
-      const savedPct = Math.max(1, Math.round((1 - optImgBytes / origImgBytes) * 100));
-      appState.optFeedbackText = `軽量化済み（-${savedPct}% · ${formatBytes(origImgBytes)} → ${formatBytes(optImgBytes)}）`;
-    } else {
-      appState.optFeedbackText = 'すでに軽量なため元のサイズのまま送ります';
-    }
-  } else {
-    appState.optFeedbackText = '';
-  }
-  return out;
+  return appState.rawEntries;
 }
 
 async function addFilesFromBlobList(fileObjs) {
@@ -573,11 +462,6 @@ async function addFilesFromBlobList(fileObjs) {
     });
   }
 
-  invalidateOptimizedCache();
-  if (appState.imageMode === 'compact') {
-    await ensureOptimizedEntries();
-  }
-
   const updateUi = () => {
     renderSendFiles();
     updateSendSummary();
@@ -596,7 +480,6 @@ function renderSendFiles() {
   const noteBox = $('#send-note-composer');
   const selectedBox = $('#send-selected');
   const listEl = $('#send-file-list');
-  const liteBtn = $('#btn-img-lite');
 
   if (appState.tx.running) return;
 
@@ -620,10 +503,6 @@ function renderSendFiles() {
   emptyWrap.hidden = true;
   selectedBox.hidden = false;
   syncWorkspaceChrome();
-
-  const hasImages = appState.rawEntries.some(e => e.type.startsWith('image/'));
-  if (liteBtn) liteBtn.hidden = !hasImages;
-  updateSendOptionNote();
 
   listEl.innerHTML = '';
   entries.forEach((item, idx) => {
@@ -669,26 +548,16 @@ function renderSendFiles() {
     rmBtn.innerHTML = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round"/></svg>';
     rmBtn.addEventListener('click', () => {
       const rawItem = appState.rawEntries.find(x => x.id === item.id);
-      const optItem = appState.optimizedCache?.find(x => x.id === item.id);
-      if (optItem?.thumbUrl && optItem.thumbUrl !== rawItem?.thumbUrl) URL.revokeObjectURL(optItem.thumbUrl);
       if (rawItem?.thumbUrl) URL.revokeObjectURL(rawItem.thumbUrl);
 
       appState.rawEntries = appState.rawEntries.filter(x => x.id !== item.id);
-      invalidateOptimizedCache();
-      const finishRemove = () => {
-        renderSendFiles();
-        updateSendSummary();
-        const remainingBtns = $$('#send-file-list .icon-circle-btn');
-        if (remainingBtns.length > 0) {
-          remainingBtns[Math.min(idx, remainingBtns.length - 1)]?.focus();
-        } else {
-          $('#btn-pick-files')?.focus();
-        }
-      };
-      if (appState.imageMode === 'compact' && appState.rawEntries.length > 0) {
-        void ensureOptimizedEntries().then(finishRemove);
+      renderSendFiles();
+      updateSendSummary();
+      const remainingBtns = $$('#send-file-list .icon-circle-btn');
+      if (remainingBtns.length > 0) {
+        remainingBtns[Math.min(idx, remainingBtns.length - 1)]?.focus();
       } else {
-        finishRemove();
+        $('#btn-pick-files')?.focus();
       }
     });
 
@@ -716,7 +585,6 @@ function updateSendSummary() {
   const phoneBackBtn = $('#btn-phone-back-files');
   const startBtn = $('#btn-start-tx');
   const pickFirstBtn = $('#btn-phone-pick-first');
-  const kbdHintEl = $('#phone-kbd-hint');
 
   if (entries.length > 0) {
     if (phoneSumEl) phoneSumEl.textContent = `${unitLabel}（${formatBytes(totalBytes)}）`;
@@ -730,7 +598,6 @@ function updateSendSummary() {
       startBtn.disabled = est.overLimit;
     }
     if (pickFirstBtn) pickFirstBtn.hidden = true;
-    if (kbdHintEl) kbdHintEl.hidden = est.overLimit;
   } else {
     if (phoneSumEl) phoneSumEl.textContent = 'まだファイルが選ばれていません（先にスマホで受信画面を開いておけます）';
     if (phoneEtaEl) phoneEtaEl.hidden = true;
@@ -740,7 +607,6 @@ function updateSendSummary() {
       startBtn.disabled = true;
     }
     if (pickFirstBtn) pickFirstBtn.hidden = false;
-    if (kbdHintEl) kbdHintEl.hidden = true;
   }
 
   syncSendStepCtaRoles(entries.length, est.overLimit);
@@ -750,11 +616,10 @@ function updateSendSummary() {
     void ensureOpticalLink().catch(() => {});
   }
   if (est.overLimit) {
-    showSendError('合計サイズが上限（40 MiB）を超えています。ファイルを減らすか「スマホ向けに軽くする」をお試しください。', 'size');
+    showSendError('合計サイズが上限（40 MiB）を超えています。ファイルを減らしてお試しください。', 'size');
   } else if (appState.sendErrorKind === 'size') {
     showSendError('');
   }
-  updateSendOptionNote();
 }
 
 function resolveReceiverQrState() {
@@ -1108,7 +973,6 @@ async function startTransmission() {
     appState.tx.pausedByQr = false;
     appState.tx.wakeLock = wakeLock;
     appState.sendStep = 'stream';
-    appState.hasCompletedTxOnce = true;
 
     updateTxSummaryBar();
     $('#tx-live-dot')?.classList.remove('is-paused');
@@ -2088,11 +1952,6 @@ function init() {
   $('#btn-clear-files')?.addEventListener('click', () => {
     revokeAllSendUrls();
     appState.rawEntries = [];
-    appState.optimizedCache = null;
-    appState.optFeedbackText = '';
-    appState.optGen++;
-    appState.imageMode = 'original';
-    $('#btn-img-lite')?.setAttribute('aria-pressed', 'false');
     showSendError('');
     runStageMorph(() => {
       renderSendFiles();
@@ -2137,7 +1996,7 @@ function init() {
     });
   }
 
-  // Escape closes Note Composer / Step 02; Space & Enter start TX on Step 02 when tray is in view
+  // Escape closes Note Composer or returns from Step 02 to Step 01
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       if (appState.noteComposerOpen) {
@@ -2147,26 +2006,6 @@ function init() {
       } else if (appState.viewMode === 'site' && appState.sendStep === 'phone' && !appState.tx.running) {
         setSendStep('files');
       }
-      return;
-    }
-
-    if ((e.key === ' ' || e.key === 'Enter')
-      && appState.viewMode === 'site'
-      && appState.sendStep === 'phone'
-      && !appState.tx.running
-      && appState.rawEntries.length > 0
-      && !$('#btn-start-tx')?.disabled
-      && !e.repeat
-      && !e.metaKey
-      && !e.ctrlKey
-      && !e.altKey
-      && !e.defaultPrevented) {
-      const active = document.activeElement;
-      if (active?.closest?.('button, a, input, textarea, select, summary, [contenteditable="true"]')) return;
-      const trayRect = $('#glass-tray')?.getBoundingClientRect();
-      if (!trayRect || trayRect.top >= window.innerHeight * 0.85 || trayRect.bottom <= 80) return;
-      e.preventDefault();
-      void startTransmission();
     }
   });
 
@@ -2222,7 +2061,6 @@ function init() {
     $('#note-textarea').value = '';
     appState.noteComposerOpen = false;
     appState.sendStep = 'files';
-    invalidateOptimizedCache();
     showSendError('');
     renderSendFiles();
     updateSendSummary();
@@ -2239,9 +2077,6 @@ function init() {
     if (appState.tx.running) stopTransmission({ restoreFocus: false });
     revokeAllSendUrls();
     appState.rawEntries = [];
-    invalidateOptimizedCache();
-    appState.imageMode = 'original';
-    $('#btn-img-lite')?.setAttribute('aria-pressed', 'false');
     const photos = await generateSamplePhotos();
     await addFilesFromBlobList(photos);
   });
@@ -2252,23 +2087,6 @@ function init() {
   $('#sample-audio')?.addEventListener('click', async () => {
     const wav = new File([createSampleWavBytes()], 'sample-chime.wav', { type: 'audio/wav' });
     await addFilesFromBlobList([wav]);
-  });
-
-  // Progressive toggles
-  $('#btn-img-lite')?.addEventListener('click', async e => {
-    const btn = e.currentTarget;
-    const next = appState.imageMode !== 'compact';
-    appState.imageMode = next ? 'compact' : 'original';
-    btn.setAttribute('aria-pressed', String(next));
-    if (next) {
-      appState.optFeedbackText = '最適化しています…';
-      updateSendOptionNote();
-      await ensureOptimizedEntries();
-    } else {
-      appState.optFeedbackText = '';
-    }
-    renderSendFiles();
-    updateSendSummary();
   });
 
   $$('[data-tx-shape]').forEach(btn => {
@@ -2300,7 +2118,6 @@ function init() {
     }
   });
   $('#btn-to-phone-step')?.addEventListener('click', () => setSendStep('phone'));
-  $('#btn-quick-start-tx')?.addEventListener('click', () => void startTransmission());
   $('#btn-phone-back-files')?.addEventListener('click', () => setSendStep('files'));
   $('#btn-phone-pick-first')?.addEventListener('click', () => setSendStep('files'));
 

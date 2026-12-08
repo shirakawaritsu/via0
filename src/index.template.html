@@ -312,23 +312,8 @@
                   <div class="file-list" id="send-file-list"></div>
 
                   <div class="sel-footer">
-                    <div class="sel-options-wrap">
-                      <div class="sel-options">
-                        <div class="shape-seg" role="group" aria-label="表示サイズ">
-                          <button type="button" class="shape-seg-btn" data-tx-shape="turbo" aria-pressed="true">ワイド</button>
-                          <button type="button" class="shape-seg-btn" data-tx-shape="standard" aria-pressed="false">正方形</button>
-                        </div>
-                        <button type="button" class="toggle-chip" id="btn-img-lite" aria-pressed="false" hidden title="長辺2048pxに縮小して転送時間を短縮">
-                          <span class="chip-ring" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2.2 6.2l2.5 2.5 5.1-5.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                          <span>スマホ向けに軽くする</span>
-                        </button>
-                      </div>
-                      <p class="sel-option-hint">通常は「ワイド」が最速です。ウィンドウが狭いときや読み取りにくい端末では「正方形」が安定します（送信中も切替可）。</p>
-                      <p class="sel-option-note" id="sel-option-note"></p>
-                    </div>
                     <div class="sel-cta-group">
-                      <button type="button" class="btn btn--sec is-secondary-action" id="btn-quick-start-tx">スマホ準備済み・すぐ映す</button>
-                      <button type="button" class="btn btn--primary is-primary-action" id="btn-to-phone-step">次へ：スマホで開く</button>
+                      <button type="button" class="btn btn--primary" id="btn-to-phone-step">次へ：スマホで開く</button>
                     </div>
                   </div>
                 </div>
@@ -368,7 +353,6 @@
                 </div>
 
                 <div class="phone-step-footer">
-                  <p class="phone-kbd-hint" id="phone-kbd-hint">カメラを起動できたら、右のボタンまたは <kbd class="kbd-chip">Space</kbd> / <kbd class="kbd-chip">Enter</kbd> で開始できます</p>
                   <div class="phone-step-actions">
                     <button type="button" class="btn btn--primary" id="btn-start-tx">カメラを起動できたら映す</button>
                     <button type="button" class="btn btn--primary" id="btn-phone-pick-first" hidden>送るファイルを選ぶ</button>
@@ -887,7 +871,7 @@
               <summary>途中で手が揺れたりカメラが外れたりしてデータが破損しませんか？</summary>
               <div class="faq-ans">
                 <div class="faq-ans-inner">
-                  <p>ファイルを小さな独立ブロックへ分けて噴水符号で送るため、通知や手ブレでカメラが一時的に外れても、もう一度かざせば欠けた分だけを次の周回から拾って復元します。最後に端末内でファイル別と全体の二重SHA-256を照合し、1ビットでも食い違えば保存しない設計です（※「スマホ向けに軽くする」をオンにした場合は縮小後のファイルに対して照合します）。</p>
+                  <p>ファイルを小さな独立ブロックへ分けて噴水符号で送るため、通知や手ブレでカメラが一時的に外れても、もう一度かざせば欠けた分だけを次の周回から拾って復元します。最後に端末内でファイル別と全体の二重SHA-256を照合し、1ビットでも食い違えば保存しない設計です。</p>
                 </div>
               </div>
             </details>

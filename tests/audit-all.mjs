@@ -479,21 +479,21 @@ try {
   await page.click('#sample-photos');
   await page.waitForSelector('#send-selected:not([hidden])');
   const sumBefore = await page.textContent('#sel-summary-text');
-  await page.click('#btn-img-lite');
-  await page.waitForFunction(() => document.querySelector('#sel-option-note')?.textContent?.includes('軽量化済み'), null, { timeout: 6000 });
-  const optNote = await page.textContent('#sel-option-note');
-  assert.ok(optNote.includes('軽量化済み'), `[P1-5] Expected visible lite reduction feedback on ~200KB sample photos, got: "${optNote}"`);
 
-  const firstTimeCtas = await page.evaluate(() => ({
+  const step1Controls = await page.evaluate(() => ({
     toPhonePrimary: document.querySelector('#btn-to-phone-step').classList.contains('btn--primary'),
     toPhoneText: document.querySelector('#btn-to-phone-step').textContent.trim(),
-    quickSec: document.querySelector('#btn-quick-start-tx').classList.contains('btn--sec'),
-    quickText: document.querySelector('#btn-quick-start-tx').textContent.trim(),
+    hasQuickBtn: Boolean(document.querySelector('#btn-quick-start-tx')),
+    hasLiteBtn: Boolean(document.querySelector('#btn-img-lite')),
+    hasStep1Shape: Boolean(document.querySelector('#send-step-files [data-tx-shape]')),
+    hasKbdHint: Boolean(document.querySelector('#phone-kbd-hint')),
   }));
-  assert.equal(firstTimeCtas.toPhonePrimary, true, 'First transfer must highlight Step 02 CTA as primary');
-  assert.equal(firstTimeCtas.toPhoneText, '次へ：スマホで開く');
-  assert.equal(firstTimeCtas.quickSec, true, 'First transfer must keep quick-start as secondary');
-  assert.equal(firstTimeCtas.quickText, 'スマホ準備済み・すぐ映す');
+  assert.equal(step1Controls.toPhonePrimary, true, 'Step 01 must present single primary CTA to Step 02');
+  assert.equal(step1Controls.toPhoneText, '次へ：スマホで開く');
+  assert.equal(step1Controls.hasQuickBtn, false, 'Quick-start button must be removed from Step 01');
+  assert.equal(step1Controls.hasLiteBtn, false, 'Image lite button must be removed from Step 01');
+  assert.equal(step1Controls.hasStep1Shape, false, 'Wide/Square selector must be removed from Step 01');
+  assert.equal(step1Controls.hasKbdHint, false, 'Space/Enter hint must be removed from Step 02');
 
   await page.evaluate(() => document.querySelector('#workspace').scrollIntoView({ behavior: 'instant', block: 'start' }));
   await page.screenshot({ path: resolve(shotDir, '04_light_send_ready.png') });
@@ -602,26 +602,27 @@ try {
   await page.waitForTimeout(160);
   assert.equal(await page.evaluate(() => document.querySelector('#tx-canvas').width), 1632);
 
-  // Clicking Step 02 rail during streaming stops TX and returns to Step 02 QR; Space resumes streaming
+  // Clicking Step 02 rail during streaming stops TX and returns to Step 02 QR; Space must NOT auto-start TX
   await page.click('#btn-step-phone');
   await page.waitForSelector('#send-step-phone:not([hidden])');
   assert.equal(await page.textContent('#win-state-bar'), 'READY · 0 B EXTERNAL');
   await page.keyboard.press('Space');
+  await page.waitForTimeout(180);
+  assert.equal(await page.evaluate(() => document.querySelector('#tx-active-stage').hidden), true, 'Space key must NOT auto-start TX on Step 02');
+  await page.click('#btn-start-tx');
   await page.waitForSelector('#tx-active-stage:not([hidden])', { timeout: 5000 });
   assert.equal(await page.textContent('#win-state-bar'), 'STREAMING · 0 B EXTERNAL');
 
   await page.click('#btn-tx-back');
   await page.waitForTimeout(260);
-  const repeatCtas = await page.evaluate(() => ({
-    quickPrimary: document.querySelector('#btn-quick-start-tx').classList.contains('btn--primary'),
-    quickText: document.querySelector('#btn-quick-start-tx').textContent.trim(),
-    toPhoneSec: document.querySelector('#btn-to-phone-step').classList.contains('btn--sec'),
+  const afterTxCta = await page.evaluate(() => ({
+    toPhonePrimary: document.querySelector('#btn-to-phone-step').classList.contains('btn--primary'),
     toPhoneText: document.querySelector('#btn-to-phone-step').textContent.trim(),
+    hasQuickBtn: Boolean(document.querySelector('#btn-quick-start-tx')),
   }));
-  assert.equal(repeatCtas.quickPrimary, true, 'After 1st TX, quick-start must promote to primary');
-  assert.equal(repeatCtas.quickText, 'すぐ画面に映す');
-  assert.equal(repeatCtas.toPhoneSec, true, 'After 1st TX, QR step button must become secondary');
-  assert.equal(repeatCtas.toPhoneText, '受信QRを確認');
+  assert.equal(afterTxCta.toPhonePrimary, true, 'After TX, Step 01 CTA must remain primary 次へ：スマホで開く');
+  assert.equal(afterTxCta.toPhoneText, '次へ：スマホで開く');
+  assert.equal(afterTxCta.hasQuickBtn, false);
 
   await page.click('#btn-clear-files');
   await page.waitForTimeout(220);
@@ -629,15 +630,6 @@ try {
   await page.waitForSelector('#send-selected:not([hidden])');
   const pdfSummary = await page.textContent('#sel-summary-text');
   assert.ok((await page.textContent('#send-file-list')).includes('via0-sample-sheet.pdf'), 'Sample PDF must add via0-sample-sheet.pdf');
-
-  // Verify Space key launch from Step 02 QR screen
-  await page.click('#btn-to-phone-step');
-  await page.waitForSelector('#send-step-phone:not([hidden])');
-  await page.waitForTimeout(160);
-  await page.keyboard.press('Space');
-  await page.waitForSelector('#tx-active-stage:not([hidden])', { timeout: 5000 });
-  await page.click('#btn-tx-back');
-  await page.waitForSelector('#send-step-files:not([hidden])');
 
   await page.click('#btn-clear-files');
   await page.waitForTimeout(200);
@@ -647,7 +639,7 @@ try {
   assert.ok((await page.textContent('#send-file-list')).includes('sample-chime.wav'), 'Sample audio must add sample-chime.wav');
   await page.click('#btn-clear-files');
   await page.waitForTimeout(200);
-  console.log(`PASS [4/11] 3-step Send (${sumBefore}, ${optNote}), Step 02 QR + Space start, repeat CTA flip, PDF (${pdfSummary}), Audio (${wavSummary}) & mid-TX QR auto-pause/resume verified`);
+  console.log(`PASS [4/11] Simplified 3-step Send (${sumBefore}), Step 02 QR (no Space start), PDF (${pdfSummary}), Audio (${wavSummary}) & mid-TX Wide/Square + Step 02 return verified`);
 
   // Verify 3D Teardown focus + FAQ zero-jump smooth accordion + Open Long-Form Story chapters
   await page.locator('#how').scrollIntoViewIfNeeded();

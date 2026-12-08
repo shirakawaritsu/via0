@@ -834,16 +834,10 @@ main {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px 16px;
   padding-top: 18px;
   border-top: 1px solid var(--hairline);
-}
-
-.phone-kbd-hint {
-  font-size: 0.8rem;
-  line-height: 1.6;
-  color: var(--muted);
 }
 
 .phone-step-actions {
@@ -1218,7 +1212,7 @@ main {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 14px 18px;
   padding-top: 18px;
   border-top: 1px solid var(--hairline);
@@ -1231,46 +1225,6 @@ main {
   justify-content: flex-end;
   gap: 10px;
   margin-left: auto;
-}
-
-.sel-cta-group .is-secondary-action {
-  order: 1;
-}
-
-.sel-cta-group .is-primary-action {
-  order: 2;
-}
-
-.sel-options-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  flex: 1 1 320px;
-}
-
-.sel-options {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.sel-option-hint {
-  font-size: 0.78rem;
-  color: var(--muted);
-  line-height: 1.5;
-}
-
-.sel-option-note {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--accent-ink);
-  line-height: 1.5;
-}
-
-.sel-option-note:empty {
-  display: none;
 }
 
 .sel-flash-note {
@@ -1321,54 +1275,6 @@ main {
   min-height: 30px;
   padding: 0 12px;
   font-size: 0.82rem;
-}
-
-.toggle-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 38px;
-  padding: 0 13px 0 10px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface-card);
-  font-size: 0.82rem;
-  font-weight: 560;
-  color: var(--ink);
-  transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
-}
-
-.chip-ring {
-  width: 14px;
-  height: 14px;
-  border: 1.5px solid var(--border-strong);
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
-  color: var(--btn-ink);
-}
-
-.chip-ring svg {
-  width: 10px;
-  height: 10px;
-  opacity: 0;
-  transform: scale(0.5);
-  transition: opacity 120ms ease, transform 140ms var(--ease-out);
-}
-
-.toggle-chip[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-}
-
-.toggle-chip[aria-pressed="true"] .chip-ring {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.toggle-chip[aria-pressed="true"] .chip-ring svg {
-  opacity: 1;
-  transform: scale(1);
 }
 
 /* Active 60Hz TX Stage */
@@ -4157,8 +4063,7 @@ html.is-tx-streaming .f-slot--recover {
 }
 
 @media (pointer: coarse) {
-  .desktop-paste-hint,
-  .phone-kbd-hint {
+  .desktop-paste-hint {
     display: none;
   }
 }
