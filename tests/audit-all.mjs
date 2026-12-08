@@ -820,7 +820,7 @@ try {
   console.log('PASS [7/10] prefers-reduced-motion disables ambient animations cleanly');
 
   // [8] Service Worker ready status + Offline Reload
-  await page.waitForFunction(() => document.querySelector('#sw-status-text')?.textContent === 'オフライン動作準備OK', null, { timeout: 8000 });
+  await page.waitForFunction(() => document.documentElement.dataset.swReady === '1', null, { timeout: 8000 });
   await ctx.setOffline(true);
   await page.reload({ waitUntil: 'domcontentloaded' });
   const offlineBrand = await page.textContent('.masthead-name');

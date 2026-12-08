@@ -2357,8 +2357,7 @@ function init() {
     navigator.serviceWorker.register('./sw.js')
       .then(() => navigator.serviceWorker.ready)
       .then(() => {
-        const swNote = $('#sw-status-text');
-        if (swNote) swNote.textContent = 'オフライン動作準備OK';
+        document.documentElement.dataset.swReady = '1';
       })
       .catch(() => {});
   }
