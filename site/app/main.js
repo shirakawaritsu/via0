@@ -948,7 +948,7 @@ async function generateSamplePdf() {
     '01. Crisp A4 page rendered locally in browser without network requests.',
     '02. Packed in VIA0B1 container with per-file and bundle SHA-256 digests.',
     '03. Sized around 1 MB so optical transfer progress and speed are visible.',
-    '04. MIT License open-source core · via0 OpticalLink Gen-5.',
+    '04. MIT License open-source core · via0 Gen-5.',
   ];
   notes.forEach((line, i) => ctx.fillText(line, 160, 1730 + i * 62));
 

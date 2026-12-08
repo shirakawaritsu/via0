@@ -17,7 +17,7 @@
 - **転送時の外部通信 0 B**：ファイル本体は外部サーバーを1バイトも通りません（厳格な CSP `connect-src 'none'` で保証）。
 - **ログイン不要・ケーブル不要・Wi-Fi 同一ネットワーク不要**：PCとスマホが別ネットワークでも、PCがオフラインでも送れます。
 - **オフライン動作対応（PWA / Service Worker）**：一度開けば2回目以降は機内モード・圏外でも受信できます。
-- **高速・堅牢な光学転送エンジン（OpticalLink Gen-5）**：
+- **高速・堅牢な光学転送エンジン（via0 Gen-5）**：
   - 4隅のファインダーによる斜め補正・自動追尾
   - Fountain 符号（噴水符号）により途中から写しても、手ブレで抜け落ちても欠片から復元
   - 受信完了時に SHA-256 で破損ゼロを検証
@@ -63,7 +63,7 @@ via0/
 │   ├── sw.js              # オフラインキャッシュ用 Service Worker
 │   ├── manifest.webmanifest
 │   ├── app/               # 画面ロジック（送信・受信・背景描画）
-│   ├── sdk/               # OpticalLink Gen-5 光学転送コア (WASM + Worker)
+│   ├── sdk/               # via0 Gen-5 光学転送コア (WASM + Worker)
 │   ├── styles/            # デザイントークン & レイアウト CSS
 │   └── assets/            # フォントサブセット・サンプルファイル・アイコン
 ├── src/
@@ -76,7 +76,7 @@ via0/
 
 ## 関連リポジトリ / Related
 
-- **uncanon**（https://github.com/shirakawaritsu/uncanon ）：OpticalLink Gen-5 のボトルネック突破のために開発中に自作・投入した、AI の平均解を破るための検証スキル（MIT License）
+- **uncanon**（https://github.com/shirakawaritsu/uncanon ）：via0 Gen-5 のボトルネック突破のために開発中に自作・投入した、AI の平均解を破るための検証スキル（MIT License）
 
 ---
 
