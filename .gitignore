@@ -1,0 +1,9 @@
+node_modules/
+.audit-shots/
+.lolipop/
+docs/
+prototypes/
+scripts/sync-engine.mjs
+.DS_Store
+Thumbs.db
+*.log

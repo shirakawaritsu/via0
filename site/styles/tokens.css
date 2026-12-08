@@ -1,0 +1,192 @@
+/* via0 Design System Tokens (Light-Only Motif Edition)
+ * Classic-PC calm editorial precision + Daylight sky + Organic Bayer stipple stage mats.
+ * Local SIL OFL fonts: DotGothic16 (subset WOFF2), Geist, Geist Mono + native OS Japanese sans.
+ * Verified against WCAG 2.2 AA (>= 4.5:1) and APCA perceptual contrast (|Lc| >= 60).
+ */
+
+@font-face {
+  font-family: "Via0Pixel";
+  src: url("../assets/fonts/dotgothic16-ui.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: fallback;
+}
+
+@font-face {
+  font-family: "Via0PixelFallback";
+  src: local("BIZ UDGothic"), local("MS Gothic"), local("Hiragino Kaku Gothic ProN"), local("Noto Sans Mono CJK JP");
+  font-weight: 400;
+  font-style: normal;
+  ascent-override: 116%;
+  descent-override: 28.8%;
+  line-gap-override: 0%;
+  size-adjust: 100%;
+}
+
+@font-face {
+  font-family: "Via0Geist";
+  src: url("../assets/fonts/geist-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: fallback;
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF;
+}
+
+@font-face {
+  font-family: "Via0GeistFallback";
+  src: local("Segoe UI"), local("Helvetica Neue"), local("Arial");
+  font-weight: 400 700;
+  font-style: normal;
+  ascent-override: 100.5%;
+  descent-override: 29.5%;
+  line-gap-override: 0%;
+  size-adjust: 100%;
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF;
+}
+
+@font-face {
+  font-family: "Via0Mono";
+  src: url("../assets/fonts/geist-mono-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: fallback;
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+@font-face {
+  font-family: "Via0MonoFallback";
+  src: local("Cascadia Mono"), local("Consolas"), local("Menlo"), local("SFMono-Regular");
+  font-weight: 400 700;
+  font-style: normal;
+  ascent-override: 100.5%;
+  descent-override: 29.5%;
+  line-gap-override: 0%;
+  size-adjust: 100%;
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Typography */
+  --font-pixel: "Via0Pixel", "Via0PixelFallback", "BIZ UDGothic", "MS Gothic", monospace;
+  --font-sans: "Via0Geist", "Via0GeistFallback", "BIZ UDPGothic", -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+  --font-mono: "Via0Mono", "Via0MonoFallback", "Cascadia Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* Fluid Type Scale */
+  --t-h1: clamp(1.68rem, 2.8vw, 2.32rem);
+  --t-h2: clamp(1.36rem, 2.2vw, 1.72rem);
+  --t-h3: 1.03125rem;
+  --t-body: 0.9375rem;
+  --t-small: 0.875rem;
+  --t-label: 0.78rem;
+
+  /* Layout & Shared Semantic Grid Contract (derive-layout-grids)
+   * - frame-start / frame-end: 1000px shared outer frame (--max)
+   * - rail-end (220px) & narrative-start (268px): shared index-rail -> narrative plumb line
+   * - split-seam (500px): shared midpoint across 2-col spreads, 4-step tabs, and 2x2 use cases
+   */
+  --max: 1000px;
+  --gut: clamp(20px, 4vw, 40px);
+  --grid-gap: 24px;
+  --col-gap: 48px;
+  --rail-w: 220px;
+  --region-gap: 48px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-fast: 120ms;
+  --dur-med: 220ms;
+
+  /* Light Palette — Calm Daylight Sky + Quiet Stone + Optical Mist + Warm Paper */
+  --bg: #FFFFFF;
+  --sky-bg: #DAE9F0;
+  --sky-grad: linear-gradient(to bottom, #B5D0DC 0%, #DAE9F0 54%, #FFFFFF 100%);
+  --sky-fade: linear-gradient(to bottom, rgba(255, 255, 255, 0) 48%, #FFFFFF 96%);
+  --cloud-op-a: 0.72;
+  --cloud-op-b: 0.38;
+
+  --surface-tool: #F6F6F3;
+  --surface-stone: #F6F6F3;
+  --surface-blue: #EDF3F8;
+  --surface-mist: #F8FAFC;
+  --surface-paper: #F5F3EE;
+  --surface-soft: #F7F7F5;
+  --surface-card: #FFFFFF;
+  --surface-sub: #EEF0F4;
+  --hairline: rgba(18, 19, 22, 0.11);
+  --hairline-strong: rgba(18, 19, 22, 0.22);
+  --win-frame: #1B1C20;
+  --win-mat: #E7E8EC;
+  --footer-bg: #0B0D12;
+  --footer-border: #1E2430;
+  --footer-ink: #EEF3FA;
+  --footer-muted: #B8C3D6;
+
+  --ink: #121316;
+  --muted: #424A58;              /* WCAG >= 7.5:1, APCA Lc >= 76 even on #E4EDF5 pale blue */
+  --border: #DCE0E7;
+  --border-strong: rgba(18, 19, 22, 0.28);
+
+  --accent: #1F5FD1;             /* White text: WCAG 5.9:1, APCA Lc 80 */
+  --accent-hover: #174DB0;
+  --accent-fg: #FFFFFF;
+  --accent-ink: #164EB5;         /* On light & #E4EDF5 surfaces: WCAG >= 6.9:1, APCA Lc >= 75 */
+  --accent-soft: rgba(31, 95, 209, 0.08);
+  --focus: #1F5FD1;
+
+  --win-bar: #181A1E;
+  --win-bar-fg: #F4F5F7;
+
+  --btn-bg: #1F5FD1;
+  --btn-bg-hover: #174DB0;
+  --btn-ink: #FFFFFF;
+  --btn-sec-bg: #FFFFFF;
+  --btn-sec-border: rgba(18, 19, 22, 0.28);
+  --stop-bg: #181A1E;
+  --stop-bg-hover: #2B2F37;
+  --stop-ink: #FFFFFF;
+
+  --pill-track: #E7E9EE;
+  --pill-thumb: #FFFFFF;
+  --pill-thumb-ink: #121316;
+
+  --verified-bg: rgba(31, 95, 209, 0.08);
+  --verified-border: rgba(31, 95, 209, 0.28);
+  --verified-ink: #1547A3;
+  --info-bg: rgba(18, 19, 22, 0.045);
+  --info-border: rgba(18, 19, 22, 0.16);
+  --info-ink: #2C333E;
+  --danger-bg: #FEF2F2;
+  --danger-border: rgba(185, 28, 28, 0.30);
+  --danger-ink: #A61B1B;
+
+  --selection-bg: rgba(31, 95, 209, 0.18);
+  --scrollbar-thumb: rgba(18, 19, 22, 0.22);
+  --img-outline: rgba(18, 19, 22, 0.14);
+
+  /* Media / Camera Dark Viewfinder */
+  --media-bg: #090B0E;
+  --media-scrim: rgba(9, 11, 14, 0.88);
+  --media-ink: #F4F5F7;
+  --media-ink-muted: #B6BFCE;
+
+  /* Optical Code Spectrum (Progress bar & 3D teardown rays) */
+  --ray-blue: #1D74E8;
+  --ray-sky: #0EA5E9;
+  --ray-amber: #D97706;
+  --ray-rose: #E11D48;
+
+  /* 3D Teardown SVG Palette */
+  --td-fill: rgba(255, 255, 255, 0.96);
+  --td-display: rgba(244, 245, 247, 0.98);
+  --td-ink: #121316;
+  --td-detail: rgba(18, 19, 22, 0.44);
+  --td-axis: rgba(18, 19, 22, 0.26);
+}
+
+@media (max-width: 640px) {
+  :root {
+    --gut: 18px;
+  }
+}

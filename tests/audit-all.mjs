@@ -1,0 +1,975 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { homedir } from 'node:os';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+function loadPlaywright() {
+  const candidates = [
+    process.env.PLAYWRIGHT_MODULE,
+    'playwright',
+    resolve(homedir(), '.codex', 'tooling', 'playwright-test', '1.62.1', 'node_modules', 'playwright'),
+  ].filter(Boolean);
+  for (const id of candidates) {
+    try { return require(id); } catch {}
+  }
+  throw new Error('Playwright module not found. Install "playwright" or set PLAYWRIGHT_MODULE.');
+}
+const { chromium } = loadPlaywright();
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const shotDir = process.env.VIA0_SHOT_DIR || resolve(root, '.audit-shots');
+mkdirSync(shotDir, { recursive: true });
+
+const port = 4189;
+const server = spawn(process.execPath, [resolve(root, 'scripts', 'dev-server.mjs')], {
+  env: { ...process.env, PORT: String(port) },
+  stdio: ['ignore', 'pipe', 'pipe'],
+});
+
+await new Promise((res, rej) => {
+  const t = setTimeout(() => rej(new Error('dev-server startup timeout')), 8000);
+  server.stdout.on('data', chunk => {
+    if (String(chunk).includes('listening')) { clearTimeout(t); res(); }
+  });
+  server.on('exit', code => { clearTimeout(t); rej(new Error(`dev-server exited (${code})`)); });
+});
+
+const baseUrl = `http://127.0.0.1:${port}`;
+async function launchChromium() {
+  try {
+    return await chromium.launch();
+  } catch (err) {
+    const localAppData = process.env.LOCALAPPDATA || resolve(homedir(), 'AppData', 'Local');
+    const fallbacks = [
+      process.env.CHROMIUM_EXECUTABLE,
+      resolve(localAppData, 'ms-playwright', 'chromium_headless_shell-1234', 'chrome-headless-shell-win64', 'chrome-headless-shell.exe'),
+      resolve(localAppData, 'ms-playwright', 'chromium-1234', 'chrome-win64', 'chrome.exe'),
+    ].filter(Boolean);
+    for (const exe of fallbacks) {
+      if (existsSync(exe)) {
+        return await chromium.launch({ executablePath: exe });
+      }
+    }
+    throw err;
+  }
+}
+const browser = await launchChromium();
+
+async function auditContrast(page) {
+  return page.evaluate(() => {
+    const parseRgba = str => {
+      const m = str && str.match(/rgba?\(([^)]+)\)/);
+      if (!m) return null;
+      const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+      return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+    };
+    const composite = (fg, bg) => {
+      const a = fg[3] + bg[3] * (1 - fg[3]);
+      if (a === 0) return bg;
+      return [
+        (fg[0] * fg[3] + bg[0] * bg[3] * (1 - fg[3])) / a,
+        (fg[1] * fg[3] + bg[1] * bg[3] * (1 - fg[3])) / a,
+        (fg[2] * fg[3] + bg[2] * bg[3] * (1 - fg[3])) / a,
+        a,
+      ];
+    };
+    const relLum = rgb => {
+      const ch = rgb.slice(0, 3).map(v => {
+        const s = v / 255;
+        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+    };
+    const apcaLc = (fg, bg) => {
+      const sY = rgb => 0.2126729 * ((rgb[0] / 255) ** 2.4)
+                      + 0.7151522 * ((rgb[1] / 255) ** 2.4)
+                      + 0.0721750 * ((rgb[2] / 255) ** 2.4);
+      let yt = sY(fg), yb = sY(bg);
+      if (yt < 0.022) yt += (0.022 - yt) ** 1.414;
+      if (yb < 0.022) yb += (0.022 - yb) ** 1.414;
+      if (Math.abs(yb - yt) < 0.0005) return 0;
+      let sapc, out;
+      if (yb > yt) {
+        sapc = (yb ** 0.56 - yt ** 0.57) * 1.14;
+        out = sapc < 0.1 ? 0 : (sapc - 0.027) * 100;
+      } else {
+        sapc = (yb ** 0.65 - yt ** 0.62) * 1.14;
+        out = sapc > -0.1 ? 0 : (sapc + 0.027) * 100;
+      }
+      return Math.abs(out);
+    };
+    const rootBg = parseRgba(getComputedStyle(document.body).backgroundColor)
+      || parseRgba(getComputedStyle(document.documentElement).backgroundColor)
+      || [255, 255, 255, 1];
+    // For transparent text sitting over the gradient sky backdrop, use the sky's worst-case color
+    const skyBase = [164, 200, 214, 1];
+
+    const bgOf = el => {
+      const chain = [];
+      for (let cur = el; cur && cur !== document.documentElement; cur = cur.parentElement) {
+        const c = parseRgba(getComputedStyle(cur).backgroundColor);
+        if (c && c[3] > 0) chain.unshift(c);
+      }
+      const inSky = Boolean(el.closest('.act-hero, .rx-head'));
+      let base = inSky ? skyBase : rootBg;
+      for (const c of chain) base = composite(c, base);
+      return base;
+    };
+
+    const failures = [];
+    let checked = 0;
+    const seen = new WeakSet();
+    const scanBand = root => {
+      if (!root) return;
+      for (const el of [root, ...root.querySelectorAll('*')]) {
+        if (seen.has(el)) continue;
+        seen.add(el);
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
+        if (el.closest('[hidden]') || el.closest('svg') || el.classList.contains('skip-link') || el.classList.contains('sr-only')) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) continue;
+        let ownText = '';
+        for (const n of el.childNodes) if (n.nodeType === 3) ownText += n.textContent;
+        ownText = ownText.trim();
+        if (!ownText) continue;
+
+        const fgRaw = parseRgba(cs.color);
+        if (!fgRaw) continue;
+        const bg = bgOf(el);
+        const fg = composite(fgRaw, bg);
+        const l1 = Math.max(relLum(fg), relLum(bg));
+        const l2 = Math.min(relLum(fg), relLum(bg));
+        const ratio = (l1 + 0.05) / (l2 + 0.05);
+        const lc = apcaLc(fg, bg);
+        const px = parseFloat(cs.fontSize);
+        const bold = parseInt(cs.fontWeight, 10) >= 700;
+        const isLarge = px >= 24 || (px >= 18.66 && bold);
+        const minRatio = isLarge ? 3.0 : 4.5;
+        const minLc = isLarge ? 45 : 60;
+        checked++;
+        if (ratio < minRatio || lc < minLc) {
+          failures.push({
+            tag: el.tagName.toLowerCase(),
+            cls: el.className?.toString?.().slice(0, 40) || '',
+            text: ownText.slice(0, 36),
+            ratio: Number(ratio.toFixed(2)),
+            minRatio,
+            lc: Number(lc.toFixed(1)),
+            minLc,
+            color: cs.color,
+            bg: bg.map(n => Math.round(n)),
+          });
+        }
+      }
+    };
+
+    const prevY = window.scrollY;
+    if (document.documentElement.dataset.view === 'site') {
+      for (const sel of ['.act-hero', '#tool', '#principle', '#oss', '#faq', '#notes .story-band--paper', '#notes .story-band--blueprint', '#notes .story-band--white', '#notes .story-band--night', '#notes .story-band--dawn', '.site-footer']) {
+        const band = document.querySelector(sel);
+        if (band) {
+          band.scrollIntoView({ behavior: 'instant', block: 'start' });
+          scanBand(band);
+        }
+      }
+      window.scrollTo(0, prevY);
+    } else {
+      scanBand(document.body);
+    }
+    return { theme: document.documentElement.dataset.theme, checked, failures };
+  });
+}
+
+try {
+  // ==========================================================================
+  // 1. Desktop 1440x900: CSP, Landmarks, Local Fonts, Canvases, Grid, Contrast, Send/TX/QR, Loopback, Virtual Camera E2E, SW
+  // ==========================================================================
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+  const page = await ctx.newPage();
+  const errors = [];
+  const cspViolations = [];
+  const externalReqs = [];
+  page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
+  page.on('console', m => { if (m.type() === 'error') errors.push(`console.error: ${m.text()}`); });
+  page.on('request', r => {
+    const u = r.url();
+    if (!u.startsWith(baseUrl) && !u.startsWith('blob:') && !u.startsWith('data:')) {
+      externalReqs.push(u);
+    }
+  });
+  await page.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener('securitypolicyviolation', e => {
+      window.__cspViolations.push(`${e.violatedDirective}: ${e.blockedURI}`);
+    });
+  });
+
+  // Load with a >300-byte ?utm_... query string to prove [H-7] long-URL QR normalization works without crash!
+  const longQuery = `?utm_source=contest_review&utm_medium=${'x'.repeat(280)}`;
+  await page.goto(`${baseUrl}/${longQuery}`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(450);
+
+  await page.screenshot({ path: resolve(shotDir, '01_light_hero.png') });
+
+  // [1] Local fonts (DotGothic16 + Geist), zero loopback/tabs, aligned 1px-split Classic-PC window, landmarks, canvases, zero sticky/forbidden
+  const bootMetrics = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const loaded = [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family);
+    const tabCount = document.querySelectorAll('#tool [role="tab"]').length;
+    const stepRailCount = document.querySelectorAll('#tx-step-rail .step-rail-btn').length;
+    const stepFilesVisible = !document.querySelector('#send-step-files').hidden;
+    const stepPhoneHidden = document.querySelector('#send-step-phone').hidden;
+    const txStageHidden = document.querySelector('#tx-active-stage').hidden;
+    const winState = document.querySelector('#win-state-bar')?.textContent || '';
+    const mobileCardHidden = getComputedStyle(document.querySelector('.mobile-rx-only-card')).display === 'none';
+    const footerInMain = Boolean(document.querySelector('main footer'));
+    const wsTabIndex = document.querySelector('#workspace')?.getAttribute('tabindex');
+    const stickyCount = [...document.querySelectorAll('*')].filter(el => getComputedStyle(el).position === 'sticky').length;
+    const scrollRulerCount = document.querySelectorAll('.scroll-ruler').length;
+
+    const canvasHasInk = id => {
+      const cv = document.getElementById(id);
+      if (!cv || cv.width === 0 || cv.height === 0) return false;
+      const d = cv.getContext('2d').getImageData(0, 0, Math.min(cv.width, 64), Math.min(cv.height, 64)).data;
+      let nonZero = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] > 0 && (d[i] !== 0 || d[i + 1] !== 0 || d[i + 2] !== 0)) nonZero++;
+      }
+      return nonZero > 0;
+    };
+
+    const bodyText = document.body.innerText;
+    const forbiddenMatches = bodyText.match(/1台で試す|1台シミュレーション|64×64|8192px|32MP|OLG2|\/notes\.html|小さく表示|縦持ち・30fps Android向け|60fps目安|ブルーライトカットON/gi) || [];
+    const hasLoopbackDom = Boolean(document.querySelector('#loopback-demo, #loopback-canvas, link[href*="loopback"]'));
+    const removedDomCount = document.querySelectorAll('.site-header, #btn-theme-toggle, .traffic-box, .stage-mat, #btn-tx-pause, #btn-tx-size, #btn-tx-fullscreen').length;
+    const glassTrayTop = document.querySelector('#glass-tray').getBoundingClientRect().top;
+    const routeDiagramText = document.querySelector('#route-diagram')?.textContent || '';
+    const fountainOk = Boolean(document.querySelector('#fountain-diagram')?.textContent?.includes('SHA-256'));
+    const ossTableRows = document.querySelectorAll('#oss .oss-table tbody tr').length;
+    const footerBg = getComputedStyle(document.querySelector('.site-footer')).backgroundColor;
+
+    const mobileHeroCtaHidden = getComputedStyle(document.querySelector('.hero-mobile-only-cta')).display === 'none';
+    return {
+      loadedFonts: [...new Set(loaded)],
+      tabCount,
+      stepRailCount,
+      stepFilesVisible,
+      stepPhoneHidden,
+      txStageHidden,
+      winState,
+      hasLoopbackDom,
+      removedDomCount,
+      glassTrayTop,
+      routeDiagramOk: routeDiagramText.includes('外部通信 0 B') && routeDiagramText.includes('外部サーバー'),
+      fountainOk,
+      ossTableRows,
+      footerBg,
+      mobileCardHidden,
+      mobileHeroCtaHidden,
+      selHidden: document.querySelector('#send-selected').hidden,
+      footerInMain,
+      wsTabIndex,
+      stickyCount,
+      scrollRulerCount,
+      canvasesOk: canvasHasInk('sky-grain')
+        && canvasHasInk('hero-visual')
+        && canvasHasInk('night-emblem')
+        && canvasHasInk('footer-horizon')
+        && [...document.querySelectorAll('canvas.dither-seam')].every(cv => cv.width > 0 && cv.height > 0),
+      forbiddenMatches,
+    };
+  });
+  assert.ok(bootMetrics.loadedFonts.some(f => f.includes('Via0Pixel')), `Via0Pixel not loaded: ${JSON.stringify(bootMetrics.loadedFonts)}`);
+  assert.ok(bootMetrics.loadedFonts.some(f => f.includes('Via0Geist')), `Via0Geist not loaded: ${JSON.stringify(bootMetrics.loadedFonts)}`);
+  assert.equal(bootMetrics.tabCount, 0, 'Desktop #tool must have ZERO mode tabs');
+  assert.equal(bootMetrics.stepRailCount, 3, 'PC #tool must show 3-step rail (01 Files -> 02 Phone -> 03 Stream)');
+  assert.equal(bootMetrics.stepFilesVisible, true, 'Step 01 (#send-step-files) must start visible');
+  assert.equal(bootMetrics.stepPhoneHidden, true, 'Step 02 (#send-step-phone) must start hidden');
+  assert.equal(bootMetrics.txStageHidden, true, 'Step 03 (#tx-active-stage) must start hidden');
+  assert.equal(bootMetrics.winState, 'READY · 0 B EXTERNAL');
+  assert.equal(bootMetrics.hasLoopbackDom, false, '1-device loopback DOM/preload must be completely removed');
+  assert.equal(bootMetrics.removedDomCount, 0, 'Removed header, theme toggle, traffic-box, stage-mat, and extra TX buttons must not exist');
+  assert.ok(bootMetrics.glassTrayTop < 720, `Main PC Sender window (#glass-tray) must appear prominently in first viewport (top=${bootMetrics.glassTrayTop})`);
+  assert.equal(bootMetrics.routeDiagramOk, true, '#route-diagram must clearly show server vs 0 B direct optical route');
+  assert.equal(bootMetrics.fountainOk, true, '#fountain-diagram must render out-of-order fountain recovery diagram');
+  assert.equal(bootMetrics.ossTableRows, 5, '#oss comparison table must contain 5 rows');
+  assert.equal(bootMetrics.footerBg, 'rgb(11, 13, 18)', 'Dark finale footer must have #0B0D12 background');
+  assert.equal(bootMetrics.mobileCardHidden, true, 'Mobile-only receive redirect card must stay hidden on desktop');
+  assert.equal(bootMetrics.mobileHeroCtaHidden, true, 'Mobile receive CTA must be strictly hidden on desktop hero');
+  assert.equal(bootMetrics.selHidden, true, 'Progressive disclosure failed: #send-selected should start hidden');
+  assert.equal(bootMetrics.footerInMain, false, '<footer> must sit outside <main> for contentinfo landmark');
+  assert.equal(bootMetrics.wsTabIndex, '-1', '#workspace must have tabindex="-1" for skip-link focus');
+  assert.equal(bootMetrics.stickyCount, 0, 'position: sticky must not be used');
+  assert.equal(bootMetrics.scrollRulerCount, 0, '.scroll-ruler must not exist');
+  assert.equal(bootMetrics.canvasesOk, true, 'All 3 atmospheric/emblem/horizon canvases must render real pixels');
+  assert.equal(bootMetrics.forbiddenMatches.length, 0, `Forbidden/stale strings in DOM: ${JSON.stringify(bootMetrics.forbiddenMatches)}`);
+  console.log(`PASS [1/11] Local fonts (${bootMetrics.loadedFonts.join(', ')}), clean unframed sender (top=${Math.round(bootMetrics.glassTrayTop)}px), 3 canvases, OSS table, dark footer & hygiene verified`);
+
+  // [1b] Semantic Grid Contract (derive-layout-grids: frame-start, frame-end, narrative-start, split-seam)
+  const gridAudit = await page.evaluate(() => {
+    const rectOf = el => {
+      el.scrollIntoView({ behavior: 'instant', block: 'center' });
+      return el.getBoundingClientRect();
+    };
+    const wraps = ['.act-hero .wrap', '#tool .wrap', '#principle .wrap', '#oss .wrap', '#faq .wrap', '#notes .wrap', '.site-footer .wrap'].map(s => {
+      const r = rectOf(document.querySelector(s));
+      return { s, left: r.left, right: r.right };
+    });
+    const narrativeNodes = [
+      { s: '#principle .principle-bridge .narrative-col', el: document.querySelector('#principle .principle-bridge .narrative-col') },
+      { s: '#principle .fountain-spread .narrative-col', el: document.querySelector('#principle .fountain-spread .narrative-col') },
+      { s: '#oss .spec-ledger .narrative-col', el: document.querySelector('#oss .spec-ledger .narrative-col') },
+      { s: '#faq .faq-split .narrative-col', el: document.querySelector('#faq .faq-split .narrative-col') },
+      ...[...document.querySelectorAll('#notes .story-chapter > .story-body')].map((el, i) => ({ s: `#notes .story-body[${i}]`, el })),
+      { s: '#notes .story-closing', el: document.querySelector('#notes .story-closing') },
+    ].map(item => ({ s: item.s, left: rectOf(item.el).left }));
+
+    const midpoint = (a, b) => {
+      a.scrollIntoView({ behavior: 'instant', block: 'center' });
+      return (a.getBoundingClientRect().right + b.getBoundingClientRect().left) / 2;
+    };
+    const twoCols = [...document.querySelector('#principle .ticket-vs-payload').querySelectorAll(':scope > .prose-col')];
+    const manualCols = [...document.querySelector('#principle .field-manual-sheet').querySelectorAll(':scope > .prose-col')];
+    const stepCols = [...document.querySelectorAll('.steps-grid > .step-card')];
+    const usecaseCols = [...document.querySelectorAll('#notes .usecase-grid > .usecase-card')];
+
+    const out = {
+      wraps,
+      narrativeNodes,
+      seams: [
+        { s: 'ticket-vs-payload', x: midpoint(twoCols[0], twoCols[1]) },
+        { s: 'steps-grid', x: midpoint(stepCols[1], stepCols[2]) },
+        { s: 'field-manual-sheet', x: midpoint(manualCols[0], manualCols[1]) },
+        { s: 'usecase-grid', x: midpoint(usecaseCols[0], usecaseCols[1]) },
+      ],
+    };
+    window.scrollTo(0, 0);
+    return out;
+  });
+  const frameStart = gridAudit.wraps[0].left;
+  const frameEnd = gridAudit.wraps[0].right;
+  for (const w of gridAudit.wraps) {
+    assert.ok(Math.abs(w.left - frameStart) <= 1, `frame-start mismatch on ${w.s}: ${w.left} vs ${frameStart}`);
+    assert.ok(Math.abs(w.right - frameEnd) <= 1, `frame-end mismatch on ${w.s}: ${w.right} vs ${frameEnd}`);
+  }
+  const expectedNarrativeStart = frameStart + 268;
+  for (const n of gridAudit.narrativeNodes) {
+    assert.ok(Math.abs(n.left - expectedNarrativeStart) <= 1, `narrative-start mismatch on ${n.s}: ${n.left} vs ${expectedNarrativeStart}`);
+  }
+  const expectedSplitSeam = (frameStart + frameEnd) / 2;
+  for (const seam of gridAudit.seams) {
+    assert.ok(Math.abs(seam.x - expectedSplitSeam) <= 1, `split-seam mismatch on ${seam.s}: ${seam.x} vs ${expectedSplitSeam}`);
+  }
+  console.log(`PASS [1b] Semantic Grid Contract verified (frame=${Math.round(frameStart)}..${Math.round(frameEnd)}px, narrative-start=${Math.round(expectedNarrativeStart)}px across ${gridAudit.narrativeNodes.length} regions, split-seam=${Math.round(expectedSplitSeam)}px across ${gridAudit.seams.length} grids)`);
+
+  // [2] WCAG 2.2 AA & APCA |Lc|>=60 across all bands (including pale blue #E6EEF6, warm paper #F4F1EA & dark #0B0D12 footer)
+  const lightContrast = await auditContrast(page);
+  assert.equal(lightContrast.failures.length, 0, `Contrast failures: ${JSON.stringify(lightContrast.failures)}`);
+
+  await page.evaluate(() => document.querySelector('#route-diagram').scrollIntoView({ behavior: 'instant', block: 'center' }));
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: resolve(shotDir, '03b_light_route_diagram.png') });
+
+  await page.evaluate(() => document.querySelector('#fountain-diagram').scrollIntoView({ behavior: 'instant', block: 'center' }));
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: resolve(shotDir, '03c_light_fountain_diagram.png') });
+
+  await page.evaluate(() => document.querySelector('#oss').scrollIntoView({ behavior: 'instant', block: 'start' }));
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: resolve(shotDir, '03d_light_oss_compare.png') });
+
+  await page.evaluate(() => document.querySelector('#notes').scrollIntoView({ behavior: 'instant', block: 'start' }));
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: resolve(shotDir, '06_open_story_notes.png') });
+
+  await page.evaluate(() => document.querySelector('.story-band--blueprint').scrollIntoView({ behavior: 'instant', block: 'start' }));
+  await page.waitForTimeout(160);
+  await page.screenshot({ path: resolve(shotDir, '06b_story_ch1_blueprint.png') });
+
+  await page.evaluate(() => document.querySelector('.story-band--white').scrollIntoView({ behavior: 'instant', block: 'start' }));
+  await page.waitForTimeout(160);
+  await page.screenshot({ path: resolve(shotDir, '06c_story_ch2_wasm_viz.png') });
+
+  await page.evaluate(() => document.querySelector('.story-band--night').scrollIntoView({ behavior: 'instant', block: 'start' }));
+  await page.waitForTimeout(160);
+  await page.screenshot({ path: resolve(shotDir, '06d_story_ch3_night_workbench.png') });
+
+  await page.evaluate(() => document.querySelector('.story-band--dawn').scrollIntoView({ behavior: 'instant', block: 'start' }));
+  await page.waitForTimeout(160);
+  await page.screenshot({ path: resolve(shotDir, '06e_story_epilogue_future.png') });
+
+  await page.evaluate(() => document.querySelector('.site-footer').scrollIntoView({ behavior: 'instant', block: 'end' }));
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: resolve(shotDir, '07_dark_footer_horizon.png') });
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(160);
+  console.log(`PASS [2/11] WCAG 2.2 AA & APCA |Lc|>=60 contrast verified across all bands incl. dark footer (${lightContrast.checked} nodes) — 0 failures`);
+
+  // [3] Accessible names + [M-3] Note Composer focus under View Transitions
+  const unnamedControls = await page.evaluate(() => {
+    const bad = [];
+    for (const el of document.querySelectorAll('button, a[href], input:not([type="file"]), textarea')) {
+      if (el.closest('[hidden]')) continue;
+      const name = (el.getAttribute('aria-label') || el.textContent || el.getAttribute('title') || '').trim();
+      const labelledBy = el.getAttribute('aria-labelledby');
+      const forLabel = el.id ? document.querySelector(`label[for="${el.id}"]`)?.textContent?.trim() : '';
+      if (!name && !labelledBy && !forLabel) bad.push(el.outerHTML.slice(0, 80));
+    }
+    return bad;
+  });
+  assert.equal(unnamedControls.length, 0, `Unnamed controls: ${JSON.stringify(unnamedControls)}`);
+
+  await page.click('#btn-open-note');
+  await page.waitForTimeout(280);
+  const noteFocusedId = await page.evaluate(() => document.activeElement?.id);
+  assert.equal(noteFocusedId, 'note-textarea', `[M-3] Opening note composer must focus #note-textarea (got ${noteFocusedId})`);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(120);
+  console.log('PASS [3/11] Accessible names & View-Transition note focus verified');
+
+  // [4] Send Flow: Calm 1-col Step 01 -> Pre-selection Step 02 QR peek -> Sample Photos -> Lite -> Step 02 QR Stage (contrast + Space) -> Step 03 TX + Repeat CTA flip
+  await page.evaluate(() => document.querySelector('#workspace').scrollIntoView({ behavior: 'instant', block: 'start' }));
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: resolve(shotDir, '04a_light_send_empty.png') });
+
+  // Pre-selection QR peek via Step Rail 02 (localhost warn + canonical URL stripping + LAN meta auto-render)
+  await page.click('#btn-step-phone');
+  await page.waitForSelector('#send-step-phone:not([hidden])');
+  const prepQrLocalCheck = await page.evaluate(() => ({
+    urlText: document.querySelector('#prep-qr-url').textContent,
+    noQrClass: document.querySelector('#prep-qr-card').classList.contains('is-no-qr'),
+    warnVisible: !document.querySelector('#prep-qr-local-warn').hidden,
+    startBtnHidden: document.querySelector('#btn-start-tx').hidden,
+    pickFirstVisible: !document.querySelector('#btn-phone-pick-first').hidden,
+  }));
+  assert.ok(!prepQrLocalCheck.urlText.includes('utm_source') && prepQrLocalCheck.urlText.endsWith('#r'), `Canonical short QR URL expected, got: ${prepQrLocalCheck.urlText}`);
+  assert.equal(prepQrLocalCheck.warnVisible, true, 'localhost warning should appear on 127.0.0.1 without LAN override');
+  assert.equal(prepQrLocalCheck.noQrClass, true, 'Un-openable 127.0.0.1 QR must be suppressed unless LAN override is present');
+  assert.equal(prepQrLocalCheck.startBtnHidden, true, 'Step 02 start button must hide when no files are selected');
+  assert.equal(prepQrLocalCheck.pickFirstVisible, true, 'Step 02 must offer return-to-01 CTA when no files are selected');
+
+  // Inject LAN meta tag (simulating dev:lan) and verify Step 02 QR SVG renders automatically
+  await page.evaluate(() => {
+    const m = document.createElement('meta');
+    m.name = 'via0-lan-rx-url';
+    m.content = 'https://192.168.0.10:8443/#r';
+    document.head.appendChild(m);
+  });
+  await page.waitForTimeout(120);
+  const prepQrLanCheck = await page.evaluate(() => ({
+    urlText: document.querySelector('#prep-qr-url').textContent,
+    hasSvgPath: Boolean(document.querySelector('#prep-qr-svg svg path')),
+    lanInfoVisible: !document.querySelector('#prep-qr-lan-info').hidden,
+    warnHidden: document.querySelector('#prep-qr-local-warn').hidden,
+  }));
+  assert.equal(prepQrLanCheck.urlText, 'https://192.168.0.10:8443/#r');
+  assert.equal(prepQrLanCheck.hasSvgPath, true, 'Step 02 QR must render scannable SVG automatically');
+  assert.equal(prepQrLanCheck.lanInfoVisible, true);
+  assert.equal(prepQrLanCheck.warnHidden, true);
+
+  await page.click('#btn-phone-pick-first');
+  await page.waitForSelector('#send-step-files:not([hidden])');
+
+  await page.click('#sample-photos');
+  await page.waitForSelector('#send-selected:not([hidden])');
+  const sumBefore = await page.textContent('#sel-summary-text');
+  await page.click('#btn-img-lite');
+  await page.waitForFunction(() => document.querySelector('#sel-option-note')?.textContent?.includes('軽量化済み'), null, { timeout: 6000 });
+  const optNote = await page.textContent('#sel-option-note');
+  assert.ok(optNote.includes('軽量化済み'), `[P1-5] Expected visible lite reduction feedback on ~200KB sample photos, got: "${optNote}"`);
+
+  const firstTimeCtas = await page.evaluate(() => ({
+    toPhonePrimary: document.querySelector('#btn-to-phone-step').classList.contains('btn--primary'),
+    toPhoneText: document.querySelector('#btn-to-phone-step').textContent.trim(),
+    quickSec: document.querySelector('#btn-quick-start-tx').classList.contains('btn--sec'),
+    quickText: document.querySelector('#btn-quick-start-tx').textContent.trim(),
+  }));
+  assert.equal(firstTimeCtas.toPhonePrimary, true, 'First transfer must highlight Step 02 CTA as primary');
+  assert.equal(firstTimeCtas.toPhoneText, '次へ：スマホで開く');
+  assert.equal(firstTimeCtas.quickSec, true, 'First transfer must keep quick-start as secondary');
+  assert.equal(firstTimeCtas.quickText, 'スマホ準備済み・すぐ映す');
+
+  await page.evaluate(() => document.querySelector('#workspace').scrollIntoView({ behavior: 'instant', block: 'start' }));
+  await page.screenshot({ path: resolve(shotDir, '04_light_send_ready.png') });
+
+  // Advance to Step 02 (Dedicated Smartphone QR Stage) & audit contrast
+  await page.click('#btn-to-phone-step');
+  await page.waitForSelector('#send-step-phone:not([hidden])');
+  await page.waitForTimeout(200);
+  const phoneStepState = await page.evaluate(() => ({
+    filesHidden: document.querySelector('#send-step-files').hidden,
+    summaryText: document.querySelector('#phone-summary-text').textContent,
+    hasSvgPath: Boolean(document.querySelector('#prep-qr-svg svg path')),
+    startVisible: !document.querySelector('#btn-start-tx').hidden,
+    startText: document.querySelector('#btn-start-tx').textContent.trim(),
+  }));
+  assert.equal(phoneStepState.filesHidden, true, 'Step 01 must hide when Step 02 is active');
+  assert.ok(phoneStepState.summaryText.includes('写真3枚'), `Step 02 summary should show selected files: ${phoneStepState.summaryText}`);
+  assert.equal(phoneStepState.hasSvgPath, true);
+  assert.equal(phoneStepState.startVisible, true);
+  assert.equal(phoneStepState.startText, 'カメラを起動できたら映す');
+
+  const step2Contrast = await auditContrast(page);
+  assert.equal(step2Contrast.failures.length, 0, `Step 02 contrast failures: ${JSON.stringify(step2Contrast.failures)}`);
+  await page.evaluate(() => document.querySelector('#workspace').scrollIntoView({ behavior: 'instant', block: 'start' }));
+  await page.waitForTimeout(120);
+  await page.screenshot({ path: resolve(shotDir, '04b_light_phone_qr.png') });
+
+  const scrollYBeforeTx = await page.evaluate(() => window.scrollY);
+  await page.click('#btn-start-tx');
+  await page.waitForSelector('#tx-active-stage:not([hidden])');
+  await page.waitForTimeout(450);
+  const scrollYAfterTx = await page.evaluate(() => window.scrollY);
+  assert.ok(Math.abs(scrollYAfterTx - scrollYBeforeTx) <= 2, `Starting TX must not cause scroll jump (before=${scrollYBeforeTx}, after=${scrollYAfterTx})`);
+
+  const txMetrics = await page.evaluate(() => {
+    const ws = document.querySelector('#workspace');
+    const wrap = document.querySelector('#tool .wrap').getBoundingClientRect();
+    const wsRect = ws.getBoundingClientRect();
+    const canvas = document.querySelector('#tx-canvas');
+    const cRect = canvas.getBoundingClientRect();
+    const cStyle = getComputedStyle(canvas);
+    const frameEl = document.querySelector('#tx-canvas-frame');
+    const frameRect = frameEl.getBoundingClientRect();
+    const frameBg = getComputedStyle(frameEl).backgroundColor;
+    const headingRect = document.querySelector('.tx-heading-col').getBoundingClientRect();
+    const controlsRect = document.querySelector('.tx-controls').getBoundingClientRect();
+    const stopBtn = document.querySelector('#btn-tx-back');
+    return {
+      expanded: ws.classList.contains('is-expanded'),
+      wrapWidth: wrap.width,
+      prepStepsHidden: document.querySelector('#send-step-files').hidden && document.querySelector('#send-step-phone').hidden,
+      winState: document.querySelector('#win-state-bar')?.textContent || '',
+      hasMidTxQrBtn: Boolean(document.querySelector('#btn-toggle-qr, #qr-collapse')),
+      leftDiff: Math.abs(wsRect.left - wrap.left),
+      rightDiff: Math.abs(wsRect.right - wrap.right),
+      canvasW: canvas.width,
+      canvasH: canvas.height,
+      canvasCssW: cRect.width,
+      letterboxWasteX: frameRect.width - cRect.width,
+      imageRendering: cStyle.imageRendering,
+      frameBg,
+      singleRowTopBar: Math.abs(headingRect.top - controlsRect.top) < 28,
+      stopBtnText: stopBtn.textContent.trim(),
+      stopBtnClass: stopBtn.classList.contains('btn--stop'),
+    };
+  });
+  assert.equal(txMetrics.expanded, true);
+  assert.equal(txMetrics.prepStepsHidden, true, 'Steps 01 & 02 must hide while live optical color matrix streams');
+  assert.equal(txMetrics.winState, 'STREAMING · 0 B EXTERNAL');
+  assert.ok(Math.abs(txMetrics.wrapWidth - 1000) <= 1, `1000px shared grid contract must hold during TX (got ${txMetrics.wrapWidth})`);
+  assert.equal(txMetrics.canvasW, 1632);
+  assert.equal(txMetrics.canvasH, 1080);
+  assert.ok(txMetrics.canvasCssW >= 820, `Wide TX canvas must render >=820 CSS px inside 1000px window (got ${txMetrics.canvasCssW})`);
+  assert.ok(txMetrics.letterboxWasteX <= 24, `TX frame must tightly hug canvas without giant black letterbox sidebars (waste=${txMetrics.letterboxWasteX})`);
+  assert.notEqual(txMetrics.imageRendering, 'pixelated', 'TX canvas must NOT use image-rendering: pixelated (prevents downscale Moire)');
+  assert.equal(txMetrics.frameBg, 'rgb(18, 20, 24)', 'TX canvas frame must use tight dark bezel #121418');
+  assert.equal(txMetrics.hasMidTxQrBtn, false, 'Redundant mid-TX QR button/drawer must be removed (Step 02 rail handles QR)');
+  assert.ok(txMetrics.leftDiff <= 1 && txMetrics.rightDiff <= 1);
+  assert.equal(txMetrics.singleRowTopBar, true, '[P1-4] TX top bar must fit on a single row at desktop width');
+  assert.equal(txMetrics.stopBtnText, '送信をとめる', 'Stop button must say 送信をとめる');
+  assert.equal(txMetrics.stopBtnClass, true, 'Stop button must use high-contrast inverse .btn--stop');
+  await page.screenshot({ path: resolve(shotDir, '05_light_tx_streaming.png') });
+
+  // Live Mid-TX Wide <-> Square switching without stopping TX (and zero letterbox bars in Square too!)
+  await page.click('#tx-active-stage [data-tx-shape="standard"]');
+  await page.waitForTimeout(160);
+  const sqLive = await page.evaluate(() => {
+    const c = document.querySelector('#tx-canvas');
+    const cr = c.getBoundingClientRect();
+    const fr = document.querySelector('#tx-canvas-frame').getBoundingClientRect();
+    return {
+      w: c.width,
+      h: c.height,
+      wasteX: fr.width - cr.width,
+      sub: document.querySelector('#tx-summary-sub').textContent,
+      pressed: document.querySelector('#tx-active-stage [data-tx-shape="standard"]').getAttribute('aria-pressed'),
+    };
+  });
+  assert.equal(sqLive.w, 824, `Mid-TX switch to Square must resize canvas to 824x824 (got ${sqLive.w}x${sqLive.h})`);
+  assert.equal(sqLive.h, 824);
+  assert.ok(sqLive.wasteX <= 24, `Square TX frame must hug square canvas without letterbox sidebars (waste=${sqLive.wasteX})`);
+  assert.equal(sqLive.pressed, 'true');
+  assert.ok(sqLive.sub.includes('正方形'));
+  await page.screenshot({ path: resolve(shotDir, '05b_light_tx_square.png') });
+  await page.click('#tx-active-stage [data-tx-shape="turbo"]');
+  await page.waitForTimeout(160);
+  assert.equal(await page.evaluate(() => document.querySelector('#tx-canvas').width), 1632);
+
+  // Clicking Step 02 rail during streaming stops TX and returns to Step 02 QR; Space resumes streaming
+  await page.click('#btn-step-phone');
+  await page.waitForSelector('#send-step-phone:not([hidden])');
+  assert.equal(await page.textContent('#win-state-bar'), 'READY · 0 B EXTERNAL');
+  await page.keyboard.press('Space');
+  await page.waitForSelector('#tx-active-stage:not([hidden])', { timeout: 5000 });
+  assert.equal(await page.textContent('#win-state-bar'), 'STREAMING · 0 B EXTERNAL');
+
+  await page.click('#btn-tx-back');
+  await page.waitForTimeout(260);
+  const repeatCtas = await page.evaluate(() => ({
+    quickPrimary: document.querySelector('#btn-quick-start-tx').classList.contains('btn--primary'),
+    quickText: document.querySelector('#btn-quick-start-tx').textContent.trim(),
+    toPhoneSec: document.querySelector('#btn-to-phone-step').classList.contains('btn--sec'),
+    toPhoneText: document.querySelector('#btn-to-phone-step').textContent.trim(),
+  }));
+  assert.equal(repeatCtas.quickPrimary, true, 'After 1st TX, quick-start must promote to primary');
+  assert.equal(repeatCtas.quickText, 'すぐ画面に映す');
+  assert.equal(repeatCtas.toPhoneSec, true, 'After 1st TX, QR step button must become secondary');
+  assert.equal(repeatCtas.toPhoneText, '受信QRを確認');
+
+  await page.click('#btn-clear-files');
+  await page.waitForTimeout(220);
+  await page.click('#sample-pdf');
+  await page.waitForSelector('#send-selected:not([hidden])');
+  const pdfSummary = await page.textContent('#sel-summary-text');
+  assert.ok((await page.textContent('#send-file-list')).includes('via0-sample-sheet.pdf'), 'Sample PDF must add via0-sample-sheet.pdf');
+
+  // Verify Space key launch from Step 02 QR screen
+  await page.click('#btn-to-phone-step');
+  await page.waitForSelector('#send-step-phone:not([hidden])');
+  await page.waitForTimeout(160);
+  await page.keyboard.press('Space');
+  await page.waitForSelector('#tx-active-stage:not([hidden])', { timeout: 5000 });
+  await page.click('#btn-tx-back');
+  await page.waitForSelector('#send-step-files:not([hidden])');
+
+  await page.click('#btn-clear-files');
+  await page.waitForTimeout(200);
+  await page.click('#sample-audio');
+  await page.waitForSelector('#send-selected:not([hidden])');
+  const wavSummary = await page.textContent('#sel-summary-text');
+  assert.ok((await page.textContent('#send-file-list')).includes('sample-chime.wav'), 'Sample audio must add sample-chime.wav');
+  await page.click('#btn-clear-files');
+  await page.waitForTimeout(200);
+  console.log(`PASS [4/11] 3-step Send (${sumBefore}, ${optNote}), Step 02 QR + Space start, repeat CTA flip, PDF (${pdfSummary}), Audio (${wavSummary}) & mid-TX QR auto-pause/resume verified`);
+
+  // Verify 3D Teardown focus + FAQ zero-jump smooth accordion + Open Long-Form Story chapters
+  await page.locator('#how').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(180);
+  await page.click('.step-card[data-step-target="camera"]');
+  assert.equal(await page.evaluate(() => document.querySelector('#how').dataset.focusPart), 'camera');
+  await page.click('.step-card[data-step-target="camera"]');
+
+  await page.evaluate(() => document.querySelector('#faq').scrollIntoView({ behavior: 'instant', block: 'start' }));
+  await page.waitForTimeout(150);
+  const faqBefore = await page.evaluate(() => {
+    const d = document.querySelectorAll('.faq-list details')[2];
+    return { top: d.getBoundingClientRect().top, scrollY: window.scrollY };
+  });
+  await page.locator('.faq-list details summary').nth(2).click();
+  await page.waitForTimeout(320);
+  const faqAfter = await page.evaluate(() => {
+    const d = document.querySelectorAll('.faq-list details')[2];
+    const ans = d.querySelector('.faq-ans');
+    return {
+      top: d.getBoundingClientRect().top,
+      scrollY: window.scrollY,
+      open: d.open,
+      ansMarginTop: parseFloat(getComputedStyle(ans).marginTop),
+    };
+  });
+  assert.equal(faqAfter.open, true, 'FAQ item #3 must open cleanly');
+  assert.equal(faqAfter.ansMarginTop, 0, '.faq-ans must have margin-top: 0 to avoid 12px snap stutter');
+  assert.ok(Math.abs(faqAfter.top - faqBefore.top) <= 1.5, `FAQ click must NOT cause upward jump (before=${faqBefore.top}, after=${faqAfter.top})`);
+  assert.ok(Math.abs(faqAfter.scrollY - faqBefore.scrollY) <= 1.5, `FAQ click must NOT shift scrollY`);
+
+  // Also test smooth close + zero jump
+  await page.locator('.faq-list details summary').nth(2).click();
+  await page.waitForTimeout(280);
+  const faqClosed = await page.evaluate(() => {
+    const d = document.querySelectorAll('.faq-list details')[2];
+    return {
+      top: d.getBoundingClientRect().top,
+      scrollY: window.scrollY,
+      open: d.open,
+      closing: d.classList.contains('is-closing'),
+    };
+  });
+  assert.equal(faqClosed.open, false, 'FAQ item #3 must close cleanly');
+  assert.equal(faqClosed.closing, false, '.is-closing class must clear after close finishes');
+  assert.ok(Math.abs(faqClosed.top - faqBefore.top) <= 1.5, `FAQ close must NOT jump`);
+
+  const sectionOrderAndStory = await page.evaluate(() => {
+    const ids = [...document.querySelectorAll('main section[id]')].map(s => s.id);
+    const faqY = document.querySelector('#faq').getBoundingClientRect().top;
+    const notesY = document.querySelector('#notes').getBoundingClientRect().top;
+    const notesDetailsCount = document.querySelectorAll('#notes details').length;
+    const storyChapters = [...document.querySelectorAll('#notes article.story-chapter')];
+    const allOpenVisible = storyChapters.every(el => getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 80);
+    return { ids, faqBeforeNotes: faqY < notesY, notesDetailsCount, chapterCount: storyChapters.length, allOpenVisible };
+  });
+  assert.deepEqual(sectionOrderAndStory.ids, ['tool', 'principle', 'oss', 'faq', 'notes']);
+  assert.equal(sectionOrderAndStory.faqBeforeNotes, true, 'FAQ must come before Open Story Notes');
+  assert.equal(sectionOrderAndStory.notesDetailsCount, 0, 'Open Story Notes must have 0 collapsed <details>');
+  assert.equal(sectionOrderAndStory.chapterCount, 5, 'Open Story Notes must display all 5 chapters (Prologue + 3 Chapters + Epilogue)');
+  assert.equal(sectionOrderAndStory.allOpenVisible, true, 'All 5 story chapters must be openly visible');
+  console.log('PASS [5/11] 3D Teardown focus, FAQ zero-jump accordion, section order, and 5-part open story verified');
+
+  // [6] DEDICATED RECEIVE VIEW (#r) 3-STATE FULLSCREEN CAMERA + VIRTUAL CAMERA END-TO-END RECEIVE TEST
+  await page.evaluate(() => { window.location.hash = '#r'; });
+  await page.waitForFunction(() => document.documentElement.dataset.view === 'receive', null, { timeout: 5000 });
+  await page.waitForTimeout(200);
+  const rxViewCheck = await page.evaluate(() => ({
+    view: document.documentElement.dataset.view,
+    heroDisplay: getComputedStyle(document.querySelector('.act-hero')).display,
+    toolDisplay: getComputedStyle(document.querySelector('#tool')).display,
+    footerDisplay: getComputedStyle(document.querySelector('.site-footer')).display,
+    rxDisplay: getComputedStyle(document.querySelector('#rx-page')).display,
+    camObjectFit: getComputedStyle(document.querySelector('#cam-video')).objectFit,
+  }));
+  assert.equal(rxViewCheck.view, 'receive');
+  assert.equal(rxViewCheck.heroDisplay, 'none', 'Marketing hero must be hidden in Dedicated Receive View');
+  assert.equal(rxViewCheck.toolDisplay, 'none', 'PC tool section must be hidden in Dedicated Receive View');
+  assert.equal(rxViewCheck.footerDisplay, 'none', 'Desktop footer must hide in Dedicated Receive View for 1-screen idle fit');
+  assert.notEqual(rxViewCheck.rxDisplay, 'none');
+  assert.equal(rxViewCheck.camObjectFit, 'contain', 'Camera video must use object-fit: contain (zero sensor crop)');
+
+  const rxLightContrast = await auditContrast(page);
+  assert.equal(rxLightContrast.failures.length, 0, `Receive Light contrast failures: ${JSON.stringify(rxLightContrast.failures)}`);
+
+  await page.evaluate(async () => {
+    await globalThis.__via0EnsureOpticalLink();
+    const { packBundle, createSamplePdfBytes } = await import('./sdk/bundle.js');
+    const noteBytes = new TextEncoder().encode('via0 virtual camera E2E verified payload!');
+    const { packet } = await packBundle([
+      { name: 'e2e-pass.pdf', type: 'application/pdf', bytes: createSamplePdfBytes() },
+      { name: 'e2e-note.txt', type: 'text/plain', bytes: noteBytes },
+    ]);
+    const enc = new globalThis.OpticalLink.BinaryEncoder(packet, { mode: 'standard', displayFps: 30 });
+    const srcC = document.createElement('canvas');
+    srcC.width = enc.width;
+    srcC.height = enc.height;
+    const srcCtx = srcC.getContext('2d');
+
+    const camC = document.createElement('canvas');
+    camC.width = 960;
+    camC.height = 960;
+    const camCtx = camC.getContext('2d');
+
+    let timer = 0;
+    const drawTick = () => {
+      try {
+        srcCtx.putImageData(enc.nextFrame(), 0, 0);
+        camCtx.fillStyle = '#f3f6fa';
+        camCtx.fillRect(0, 0, camC.width, camC.height);
+        camCtx.drawImage(srcC, 68, 68, 824, 824);
+      } catch {}
+    };
+    drawTick();
+    timer = setInterval(drawTick, 33);
+
+    const stream = camC.captureStream(30);
+    const [track] = stream.getVideoTracks();
+    const origStop = track.stop.bind(track);
+    track.stop = () => { clearInterval(timer); try { enc.close(); } catch {} origStop(); };
+
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: {
+        getUserMedia: async () => stream,
+      },
+    });
+  });
+
+  await page.click('#btn-start-cam');
+  await page.waitForSelector('#rx-result-host .verified-banner', { timeout: 15000 });
+  const rxE2e = await page.evaluate(() => ({
+    banner: document.querySelector('#rx-result-host .verified-banner').textContent,
+    liveStatus: document.querySelector('#rx-live-status').textContent,
+    errText: document.querySelector('#rx-error').textContent,
+    camHiddenOnDone: document.querySelector('#cam-viewport').hidden,
+    rxCameraLockReleased: !document.documentElement.classList.contains('is-rx-camera'),
+    againBtnPresent: Boolean(document.querySelector('#btn-rx-again')),
+    files: [...document.querySelectorAll('#rx-result-host .file-name')].map(n => n.textContent),
+  }));
+  assert.equal(rxE2e.errText, '', `[C-1/C-2] Receive error must be empty, got: ${rxE2e.errText}`);
+  assert.ok(rxE2e.banner.includes('欠けなし確認済み'), `Unexpected receive banner: ${rxE2e.banner}`);
+  assert.ok(rxE2e.liveStatus.includes('受け取りが完了しました'), `[H-1] Always-visible SR live status must announce completion: "${rxE2e.liveStatus}"`);
+  assert.equal(rxE2e.camHiddenOnDone, true, 'Fullscreen camera viewfinder must auto-close upon completion');
+  assert.equal(rxE2e.rxCameraLockReleased, true, 'is-rx-camera scroll lock must be released upon completion');
+  assert.equal(rxE2e.againBtnPresent, true, 'Receive-again button must render after completion');
+  assert.deepEqual(rxE2e.files, ['e2e-pass.pdf', 'e2e-note.txt']);
+  await page.screenshot({ path: resolve(shotDir, '08b_light_rx_verified.png') });
+
+  // Return from Dedicated Receive View back to Full Site View
+  await page.click('#btn-rx-to-site');
+  await page.waitForFunction(() => document.documentElement.dataset.view === 'site', null, { timeout: 5000 });
+  console.log(`PASS [6/11] Dedicated Receive View (#r) contrast + Virtual Camera E2E verified (0 errors, "${rxE2e.banner}")`);
+
+  // [7] prefers-reduced-motion check (cloud drift & smooth scroll suppressed)
+  {
+    const rmCtx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+    const rmPage = await rmCtx.newPage();
+    await rmPage.goto(baseUrl, { waitUntil: 'networkidle' });
+    const rmState = await rmPage.evaluate(() => ({
+      cloudAnim: getComputedStyle(document.querySelector('.cloud-strip-a')).animationName,
+      slotAnim: getComputedStyle(document.querySelector('.f-slot--recover')).animationName,
+      scrollBeh: getComputedStyle(document.documentElement).scrollBehavior,
+    }));
+    assert.equal(rmState.cloudAnim, 'none', 'prefers-reduced-motion must disable cloud drift animation');
+    assert.equal(rmState.slotAnim, 'none', 'prefers-reduced-motion must disable fountain recovery animation');
+    assert.equal(rmState.scrollBeh, 'auto');
+    await rmCtx.close();
+  }
+  console.log('PASS [7/10] prefers-reduced-motion disables ambient animations cleanly');
+
+  // [8] Service Worker ready status + Offline Reload
+  await page.waitForFunction(() => document.querySelector('#sw-status-text')?.textContent === 'オフライン動作準備OK', null, { timeout: 8000 });
+  await ctx.setOffline(true);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const offlineBrand = await page.textContent('.masthead-name');
+  const offlineH1 = await page.textContent('.hero-h1');
+  assert.ok(offlineBrand.includes('via0') && offlineH1.includes('PC画面の光で、スマートフォンへ'), `Offline reload mismatch: ${offlineBrand} / ${offlineH1}`);
+  await ctx.setOffline(false);
+  console.log('PASS [8/11] Service Worker ready status + Network-First HTML offline fallback verified');
+
+  // [9] Zero errors, zero CSP violations, zero external requests
+  const pageCsp = await page.evaluate(() => window.__cspViolations || []);
+  cspViolations.push(...pageCsp);
+  assert.equal(errors.length, 0, `Errors detected: ${errors.join('; ')}`);
+  assert.equal(cspViolations.length, 0, `CSP violations detected: ${cspViolations.join('; ')}`);
+  assert.equal(externalReqs.length, 0, `External requests detected: ${externalReqs.join('; ')}`);
+  console.log('PASS [9/11] Zero console errors, zero page errors, zero CSP violations, zero external requests');
+  await ctx.close();
+
+  // ==========================================================================
+  // 2. Responsive Sweep (1024, 768, 390 touch mobile, 320 narrow, 200% font zoom)
+  // ==========================================================================
+  const viewports = [
+    { name: 'tablet_landscape', width: 1024, height: 768, touch: true,  phone: false },
+    { name: 'tablet_pro_834',   width: 834,  height: 1194, touch: true, phone: false },
+    { name: 'tablet_portrait',  width: 768,  height: 1024, touch: true, phone: false },
+    { name: 'mobile_390',       width: 390,  height: 844,  touch: true, phone: true },
+    { name: 'narrow_320',       width: 320,  height: 568,  touch: true, phone: true },
+  ];
+
+  for (const vp of viewports) {
+    const vCtx = await browser.newContext({
+      viewport: { width: vp.width, height: vp.height },
+      deviceScaleFactor: 2,
+      hasTouch: vp.touch,
+      isMobile: vp.phone,
+    });
+    const vPage = await vCtx.newPage();
+    await vPage.goto(baseUrl, { waitUntil: 'networkidle' });
+    await vPage.waitForTimeout(240);
+
+    const metrics = await vPage.evaluate(() => {
+      const ossScroll = document.querySelector('#oss .oss-table-scroll');
+      return {
+        scrollW: document.documentElement.scrollWidth,
+        innerW: window.innerWidth,
+        viewMode: document.documentElement.dataset.view,
+        textareaPx: parseFloat(getComputedStyle(document.querySelector('#note-textarea')).fontSize),
+        emptyRxDisplay: getComputedStyle(document.querySelector('#rx-result-host')).display,
+        ossClip: ossScroll ? (ossScroll.scrollWidth > ossScroll.clientWidth + 1) : false,
+      };
+    });
+    assert.ok(metrics.scrollW <= metrics.innerW, `Horizontal overflow at ${vp.name}: ${metrics.scrollW} > ${metrics.innerW}`);
+    assert.ok(metrics.textareaPx >= 16, `Mobile input font-size < 16px (${metrics.textareaPx}px)`);
+    if (vp.phone) {
+      assert.equal(metrics.viewMode, 'receive', `Touch smartphone root URL must boot directly into Receive-only View at ${vp.name}`);
+      assert.equal(metrics.emptyRxDisplay, 'none', '[P0-3] Empty .received-output must collapse with display: none');
+    } else {
+      assert.equal(metrics.viewMode, 'site', `Tablet/desktop viewport must open full site view at ${vp.name}`);
+      assert.equal(metrics.ossClip, false, `OSS table must not clip horizontally at ${vp.name}`);
+    }
+
+    if (vp.name === 'mobile_390') {
+      // Root / on touch phone is already the Smartphone Receiver View!
+      const rxMob = await vPage.evaluate(() => ({
+        view: document.documentElement.dataset.view,
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
+        stepsCount: document.querySelectorAll('#cam-idle-prompt .rx-steps li').length,
+        startBtnTop: document.querySelector('#btn-start-cam').getBoundingClientRect().top,
+      }));
+      assert.equal(rxMob.view, 'receive');
+      assert.equal(rxMob.overflow, false, 'Smartphone Receiver View must have zero overflow at 390px');
+      assert.equal(rxMob.stepsCount, 2, 'Smartphone Receiver View must display 2 crisp hairline instructions');
+      assert.ok(rxMob.startBtnTop < 620, `Start camera CTA must sit comfortably above the fold on 390x844 (top=${rxMob.startBtnTop})`);
+      await vPage.screenshot({ path: resolve(shotDir, '10_mobile_390_receive.png') });
+
+      // Test Fullscreen Camera Viewfinder HUD at 390x844 using a synthetic mock stream
+      await vPage.evaluate(() => {
+        const c = document.createElement('canvas');
+        c.width = 720; c.height = 1280;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#181c24'; ctx.fillRect(0, 0, 720, 1280);
+        ctx.fillStyle = '#2d3748'; ctx.fillRect(60, 260, 600, 760);
+        const s = c.captureStream(15);
+        Object.defineProperty(navigator, 'mediaDevices', {
+          configurable: true,
+          value: { getUserMedia: async () => s },
+        });
+      });
+      await vPage.click('#btn-start-cam');
+      await vPage.waitForSelector('#cam-viewport:not([hidden])');
+      await vPage.waitForTimeout(220);
+      const mobCam = await vPage.evaluate(() => {
+        const r = document.querySelector('#cam-viewport').getBoundingClientRect();
+        return {
+          isRxCamera: document.documentElement.classList.contains('is-rx-camera'),
+          w: Math.round(r.width),
+          h: Math.round(r.height),
+          innerW: window.innerWidth,
+          innerH: window.innerHeight,
+        };
+      });
+      assert.equal(mobCam.isRxCamera, true, 'Mobile active camera must lock page scroll via is-rx-camera');
+      assert.ok(Math.abs(mobCam.w - mobCam.innerW) <= 2 && Math.abs(mobCam.h - mobCam.innerH) <= 2, `Fullscreen viewfinder must cover entire mobile viewport: ${JSON.stringify(mobCam)}`);
+      const mobCamContrast = await auditContrast(vPage);
+      assert.equal(mobCamContrast.failures.length, 0, `Fullscreen Camera HUD contrast failures: ${JSON.stringify(mobCamContrast.failures)}`);
+      await vPage.screenshot({ path: resolve(shotDir, '10c_mobile_390_cam_fullscreen.png') });
+      await vPage.click('#btn-stop-cam');
+      await vPage.waitForTimeout(160);
+      assert.equal(await vPage.evaluate(() => document.documentElement.classList.contains('is-rx-camera')), false);
+
+      // Tapping "via0について読む" opens #about article view with Receive-only mobile redirect card (zero PC sender on smartphone!)
+      await vPage.click('#btn-rx-to-site');
+      await vPage.waitForFunction(() => document.documentElement.dataset.view === 'site', null, { timeout: 5000 });
+      const mobAbout = await vPage.evaluate(() => ({
+        mobileRxHeroVisible: getComputedStyle(document.querySelector('.hero-mobile-only-cta')).display !== 'none',
+        pcSenderHidden: getComputedStyle(document.querySelector('.pc-send-only')).display === 'none',
+        mobileRxCardVisible: getComputedStyle(document.querySelector('.mobile-rx-only-card')).display !== 'none',
+      }));
+      assert.equal(mobAbout.mobileRxHeroVisible, true);
+      assert.equal(mobAbout.pcSenderHidden, true, 'PC file sender must NEVER display on touch smartphone');
+      assert.equal(mobAbout.mobileRxCardVisible, true, 'Touch smartphone #tool must show Receive-only redirect card');
+      await vPage.screenshot({ path: resolve(shotDir, '09_mobile_390_hero.png') });
+      await vPage.locator('#tool').scrollIntoViewIfNeeded();
+      await vPage.waitForTimeout(180);
+      await vPage.screenshot({ path: resolve(shotDir, '09b_mobile_390_tool.png') });
+
+      // Cold-boot via QR scan URL /#r
+      const vRx = await vCtx.newPage();
+      await vRx.goto(`${baseUrl}/#r`, { waitUntil: 'networkidle' });
+      await vRx.waitForTimeout(180);
+      assert.equal(await vRx.evaluate(() => document.documentElement.dataset.view), 'receive');
+      await vRx.close();
+    }
+    await vCtx.close();
+  }
+  console.log('PASS [10/11] Responsive sweep verified at 1024/768/390/320px (zero overflow, collapsed empty rx-host, hidden mobile Ctrl+V, hash precedence)');
+
+  // [11] 200% root font-size zoom check
+  {
+    const zCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const zPage = await zCtx.newPage();
+    await zPage.goto(baseUrl, { waitUntil: 'networkidle' });
+    await zPage.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    await zPage.waitForTimeout(180);
+    const overflow200 = await zPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    assert.equal(overflow200, false, 'Horizontal overflow under 200% text scaling');
+    await zCtx.close();
+  }
+  console.log('PASS [11/11] 200% text scaling verified (zero horizontal overflow)');
+} finally {
+  await browser.close();
+  server.kill();
+}

@@ -1,0 +1,2367 @@
+import {
+  createSamplePdfBytes,
+  createSamplePdfWithJpegBytes,
+  createSampleWavBytes,
+  estimateTransferTime,
+  formatBytes,
+  inspectImageHeader,
+  optimizeImageEntry,
+  packBundle,
+  safeMimeType,
+  sanitizeFilename,
+  unpackBundle,
+} from '../sdk/bundle.js';
+import { renderQrSvg } from '../sdk/qr.js';
+import { initAtmosphere, renderAtmosphere } from './atmosphere.js';
+
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+
+const appState = {
+  viewMode: 'site',        // 'site' | 'receive'
+  sendStep: 'files',       // 'files' | 'phone' | 'stream'
+  hasCompletedTxOnce: false,
+  rawEntries: [],
+  optimizedCache: null,
+  optGen: 0,
+  optFeedbackText: '',
+  imageMode: 'original',   // 'original' | 'compact'
+  frameShape: 'turbo',     // 'turbo' (wide) | 'standard' (square)
+  noteComposerOpen: false,
+  displayHz: 60,
+  sendErrorKind: '',       // '' | 'size' | 'other'
+  pinnedStepTarget: '',
+  txGen: 0,
+  rxGen: 0,
+  tx: {
+    running: false,
+    paused: false,
+    pausedByQr: false,
+    encoder: null,
+    packet: null,
+    header: null,
+    rafId: 0,
+    glState: null,
+    ctx2d: null,
+    wakeLock: null,
+    glListenerBound: false,
+  },
+  rx: {
+    active: false,
+    stream: null,
+    worker: null,
+    pumpMode: '',          // 'rvfc' | 'raf' | ''
+    pumpHandle: 0,
+    busy: false,
+    reqSeq: 0,
+    sessionBytes: 0,
+    startedAt: 0,
+    decodeMsSum: 0,
+    decodeFrames: 0,
+    wakeLock: null,
+    receivedUrls: [],
+    lastMilestonePct: -1,
+    lastLockState: null,
+  },
+};
+
+let nextEntryId = 1;
+let dragDepth = 0;
+let opticalLinkPromise = null;
+
+function loadClassicScript(src) {
+  return new Promise((resolve, reject) => {
+    const el = document.createElement('script');
+    el.src = src;
+    el.async = false;
+    el.onload = () => resolve();
+    el.onerror = () => {
+      el.remove();
+      reject(new Error(`送信エンジンの読み込みに失敗しました（${src}）。通信環境をご確認のうえ再試行してください。`));
+    };
+    document.head.appendChild(el);
+  });
+}
+
+function ensureOpticalLink() {
+  if (globalThis.OpticalLink?.BinaryEncoder) {
+    return Promise.resolve(globalThis.OpticalLink);
+  }
+  if (!opticalLinkPromise) {
+    opticalLinkPromise = (async () => {
+      if (!globalThis.OpticalLinkWasm) {
+        await loadClassicScript('./sdk/optical-wasm.js');
+      }
+      if (!globalThis.OpticalLink?.BinaryEncoder) {
+        await loadClassicScript('./sdk/opticallink.js');
+      }
+      if (!globalThis.OpticalLink?.BinaryEncoder) {
+        throw new Error('送信エンジンの初期化に失敗しました。ページを再読み込みしてください。');
+      }
+      return globalThis.OpticalLink;
+    })().catch(err => {
+      opticalLinkPromise = null;
+      throw err;
+    });
+  }
+  return opticalLinkPromise;
+}
+
+globalThis.__via0EnsureOpticalLink = ensureOpticalLink;
+
+function isTouchPhone() {
+  return Boolean(window.matchMedia?.('(pointer: coarse) and (max-width: 640px), (pointer: coarse) and (max-height: 520px) and (max-width: 960px)').matches);
+}
+
+function prefersReducedMotion() {
+  return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+}
+
+function scrollWorkspaceIntoView() {
+  $('#workspace')?.scrollIntoView({
+    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    block: 'start',
+  });
+}
+
+// Quietly measure monitor refresh rate (60 / 90 / 120 / 144 / 240 Hz)
+function detectDisplayHz() {
+  let last = 0;
+  const deltas = [];
+  function sample(now) {
+    if (last > 0) {
+      const d = now - last;
+      if (d > 2 && d < 50) deltas.push(d);
+    }
+    last = now;
+    if (deltas.length < 16) {
+      requestAnimationFrame(sample);
+      return;
+    }
+    deltas.sort((a, b) => a - b);
+    const med = deltas[Math.floor(deltas.length / 2)];
+    const rawHz = 1000 / med;
+    appState.displayHz = [240, 144, 120, 90, 60].find(hz => Math.abs(rawHz - hz) <= hz * 0.14) || 60;
+    updateSendSummary();
+  }
+  requestAnimationFrame(sample);
+}
+
+// WebGL2 Zero-Copy Blitter (preserveDrawingBuffer: true prevents black-out on pause/resize; auto 2D fallback on context loss)
+function initWebGLBlitter(canvas) {
+  if (!appState.tx.glListenerBound) {
+    appState.tx.glListenerBound = true;
+    canvas.addEventListener('webglcontextlost', e => {
+      e.preventDefault();
+      appState.tx.glState = null;
+      appState.tx.ctx2d = canvas.getContext('2d');
+    });
+  }
+
+  const gl = canvas.getContext('webgl2', {
+    alpha: false,
+    antialias: false,
+    desynchronized: true,
+    depth: false,
+    stencil: false,
+    preserveDrawingBuffer: true,
+  });
+  if (!gl || gl.isContextLost()) return null;
+
+  const vsSrc = `#version 300 es
+    const vec2 pos[4] = vec2[4](vec2(-1.0,-1.0), vec2(1.0,-1.0), vec2(-1.0,1.0), vec2(1.0,1.0));
+    const vec2 uv[4]  = vec2[4](vec2(0.0,1.0),   vec2(1.0,1.0),  vec2(0.0,0.0),  vec2(1.0,0.0));
+    out vec2 vUv;
+    void main() {
+      vUv = uv[gl_VertexID];
+      gl_Position = vec4(pos[gl_VertexID], 0.0, 1.0);
+    }`;
+  const fsSrc = `#version 300 es
+    precision mediump float;
+    in vec2 vUv;
+    uniform sampler2D uTex;
+    out vec4 outColor;
+    void main() {
+      outColor = texture(uTex, vUv);
+    }`;
+
+  const compile = (type, src) => {
+    const sh = gl.createShader(type);
+    if (!sh) return null;
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      gl.deleteShader(sh);
+      return null;
+    }
+    return sh;
+  };
+  const vs = compile(gl.VERTEX_SHADER, vsSrc);
+  const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+  if (!vs || !fs) return null;
+
+  const prog = gl.createProgram();
+  if (!prog) return null;
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+
+  const vao = gl.createVertexArray();
+  return {
+    gl,
+    prog,
+    tex,
+    vao,
+    texW: 0,
+    texH: 0,
+    draw(pixels, w, h) {
+      if (gl.isContextLost()) return false;
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      gl.viewport(0, 0, w, h);
+      gl.useProgram(prog);
+      gl.bindVertexArray(vao);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      if (this.texW !== w || this.texH !== h) {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        this.texW = w;
+        this.texH = h;
+      } else {
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      }
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      return true;
+    },
+  };
+}
+
+async function acquireWakeLock() {
+  if (!navigator.wakeLock?.request || document.visibilityState !== 'visible') return null;
+  try { return await navigator.wakeLock.request('screen'); } catch { return null; }
+}
+
+// ============================================================================
+// Workspace Chrome, Safe View Transition Morphing & View Mode Routing
+// ============================================================================
+let activeTransition = null;
+function runStageMorph(mutate, afterDom) {
+  if (!prefersReducedMotion() && typeof document.startViewTransition === 'function') {
+    try {
+      activeTransition?.skipTransition?.();
+      const vt = document.startViewTransition(() => {
+        mutate();
+        afterDom?.();
+      });
+      activeTransition = vt;
+      vt.updateCallbackDone?.then?.(() => { afterDom?.(); }).catch?.(() => {});
+      vt.finished?.finally?.(() => {
+        if (activeTransition === vt) activeTransition = null;
+      });
+      return;
+    } catch {}
+  }
+  mutate();
+  afterDom?.();
+}
+
+function getPrimaryFileActionBtn() {
+  return appState.hasCompletedTxOnce ? $('#btn-quick-start-tx') : $('#btn-to-phone-step');
+}
+
+function syncSendStepCtaRoles(entryCount, overLimit) {
+  const toPhoneBtn = $('#btn-to-phone-step');
+  const quickBtn = $('#btn-quick-start-tx');
+  const canStart = entryCount > 0 && !overLimit;
+
+  if (appState.hasCompletedTxOnce) {
+    if (quickBtn) {
+      quickBtn.className = 'btn btn--primary is-primary-action';
+      quickBtn.textContent = 'すぐ画面に映す';
+      quickBtn.disabled = !canStart;
+    }
+    if (toPhoneBtn) {
+      toPhoneBtn.className = 'btn btn--sec is-secondary-action';
+      toPhoneBtn.textContent = '受信QRを確認';
+      toPhoneBtn.disabled = false;
+    }
+  } else {
+    if (toPhoneBtn) {
+      toPhoneBtn.className = 'btn btn--primary is-primary-action';
+      toPhoneBtn.textContent = '次へ：スマホで開く';
+      toPhoneBtn.disabled = !canStart;
+    }
+    if (quickBtn) {
+      quickBtn.className = 'btn btn--sec is-secondary-action';
+      quickBtn.textContent = 'スマホ準備済み・すぐ映す';
+      quickBtn.disabled = !canStart;
+    }
+  }
+}
+
+function setSendStep(nextStep, { focus = true, morph = true } = {}) {
+  const target = nextStep === 'phone' ? 'phone' : 'files';
+  if (appState.tx.running) {
+    stopTransmission({ nextStep: target, restoreFocus: focus });
+    return;
+  }
+  const apply = () => {
+    appState.sendStep = target;
+    if (target === 'phone') {
+      appState.noteComposerOpen = false;
+      if (!$('#prep-qr-svg')?.firstElementChild) renderPrepQr();
+    }
+    renderSendFiles();
+    updateSendSummary();
+  };
+  const focusAfter = () => {
+    if (!focus) return;
+    if (target === 'phone') {
+      $('#phone-step-title')?.focus({ preventScroll: true });
+    } else {
+      (appState.rawEntries.length > 0 ? getPrimaryFileActionBtn() : $('#btn-pick-files'))?.focus({ preventScroll: true });
+    }
+  };
+  if (morph) runStageMorph(apply, focusAfter);
+  else {
+    apply();
+    focusAfter();
+  }
+}
+
+function syncWorkspaceChrome() {
+  const step = appState.tx.running ? 'stream' : appState.sendStep;
+  const filesPane = $('#send-step-files');
+  const phonePane = $('#send-step-phone');
+  const txPane = $('#tx-active-stage');
+  if (filesPane) filesPane.hidden = step !== 'files';
+  if (phonePane) phonePane.hidden = step !== 'phone';
+  if (txPane) txPane.hidden = step !== 'stream';
+
+  const entries = getActiveSendEntries();
+  const totalBytes = entries.reduce((sum, e) => sum + e.bytes.length, 0);
+  const est = estimateTransferTime(totalBytes, { displayFps: appState.displayHz });
+  const canStream = entries.length > 0 && !est.overLimit;
+
+  const btnFiles = $('#btn-step-files');
+  const btnPhone = $('#btn-step-phone');
+  const btnStream = $('#btn-step-stream');
+  const stepBtns = [
+    ['files', btnFiles],
+    ['phone', btnPhone],
+    ['stream', btnStream],
+  ];
+  for (const [key, btn] of stepBtns) {
+    if (!btn) continue;
+    if (key === step) btn.setAttribute('aria-current', 'step');
+    else btn.removeAttribute('aria-current');
+  }
+  if (btnFiles) {
+    btnFiles.disabled = false;
+    if (appState.rawEntries.length > 0 && step !== 'files') btnFiles.dataset.done = 'true';
+    else delete btnFiles.dataset.done;
+  }
+  if (btnPhone) {
+    btnPhone.disabled = false;
+    if (step === 'stream') btnPhone.dataset.done = 'true';
+    else delete btnPhone.dataset.done;
+  }
+  if (btnStream) {
+    btnStream.disabled = !appState.tx.running && !canStream;
+    delete btnStream.dataset.done;
+  }
+
+  const quickBar = $('#tray-quick-bar');
+  if (quickBar) {
+    quickBar.hidden = !(step === 'files'
+      && !appState.noteComposerOpen
+      && appState.rawEntries.length === 0);
+  }
+  const stateBar = $('#win-state-bar');
+  if (stateBar) {
+    stateBar.textContent = appState.tx.running
+      ? (appState.tx.paused ? 'PAUSED · 0 B EXTERNAL' : 'STREAMING · 0 B EXTERNAL')
+      : 'READY · 0 B EXTERNAL';
+  }
+}
+
+function setViewMode(mode, { focusPrimary = false, scrollTarget = '' } = {}) {
+  const next = mode === 'receive' ? 'receive' : 'site';
+  const changed = appState.viewMode !== next || document.documentElement.dataset.view !== next;
+  appState.viewMode = next;
+  document.documentElement.dataset.view = next;
+
+  if (next === 'receive') {
+    if (appState.tx.running) stopTransmission({ keepView: false, animate: false, restoreFocus: false });
+    if (changed) window.scrollTo(0, 0);
+    renderAtmosphere();
+    if (focusPrimary) $('#btn-start-cam')?.focus();
+  } else {
+    if (appState.rx.active) stopCameraReceive({ keepResult: false, restoreFocus: false });
+    if (!$('#prep-qr-svg')?.firstElementChild) renderPrepQr();
+    renderAtmosphere();
+    if (scrollTarget) {
+      $(scrollTarget)?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    }
+  }
+}
+
+function showSendError(msg, kind = 'other') {
+  const el = $('#send-error');
+  if (!el) return;
+  el.textContent = msg || '';
+  appState.sendErrorKind = msg ? kind : '';
+}
+
+function showRxError(msg) {
+  const el = $('#rx-error');
+  if (!el) return;
+  el.textContent = msg || '';
+}
+
+function announceRx(msg) {
+  const live = $('#rx-live-status');
+  if (live && msg) live.textContent = msg;
+}
+
+// ============================================================================
+// Send Flow (Blob URL Ownership, Image Safety Check, Progressive Disclosure)
+// ============================================================================
+function revokeUniqueCacheUrls(cache, rawList) {
+  if (!cache) return;
+  const rawUrls = new Set((rawList || []).map(x => x.thumbUrl).filter(Boolean));
+  for (const item of cache) {
+    if (item.thumbUrl && !rawUrls.has(item.thumbUrl)) {
+      URL.revokeObjectURL(item.thumbUrl);
+    }
+  }
+}
+
+function revokeAllSendUrls() {
+  revokeUniqueCacheUrls(appState.optimizedCache, appState.rawEntries);
+  for (const item of appState.rawEntries) {
+    if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
+  }
+}
+
+function invalidateOptimizedCache() {
+  appState.optGen++;
+  revokeUniqueCacheUrls(appState.optimizedCache, appState.rawEntries);
+  appState.optimizedCache = null;
+  appState.optFeedbackText = '';
+}
+
+function getActiveSendEntries() {
+  return (appState.imageMode === 'compact' && appState.optimizedCache)
+    ? appState.optimizedCache
+    : appState.rawEntries;
+}
+
+function updateSendOptionNote() {
+  const noteEl = $('#sel-option-note');
+  if (!noteEl) return;
+  const parts = [];
+  if (appState.imageMode === 'compact' && appState.optFeedbackText) {
+    parts.push(appState.optFeedbackText);
+  }
+  if (appState.frameShape === 'standard') {
+    parts.push('正方形（安定）：狭い画面や読み取りにくい端末でも安定して届きます');
+  }
+  noteEl.textContent = parts.join(' · ');
+}
+
+async function ensureOptimizedEntries() {
+  if (appState.optimizedCache) return appState.optimizedCache;
+  const gen = ++appState.optGen;
+  const snapshot = appState.rawEntries.slice();
+  const out = [];
+  const createdUrls = [];
+  let origImgBytes = 0;
+  let optImgBytes = 0;
+  let imgCount = 0;
+
+  for (const item of snapshot) {
+    if (item.type.startsWith('image/') && !item.isNote) {
+      imgCount++;
+      origImgBytes += item.bytes.length;
+      const opt = await optimizeImageEntry(item);
+      if (gen !== appState.optGen) {
+        for (const u of createdUrls) URL.revokeObjectURL(u);
+        return null;
+      }
+      optImgBytes += opt.bytes.length;
+      let thumbUrl = item.thumbUrl;
+      if (opt.bytes !== item.bytes) {
+        thumbUrl = URL.createObjectURL(new Blob([opt.bytes], { type: opt.type }));
+        createdUrls.push(thumbUrl);
+      }
+      out.push({ ...item, name: opt.name, type: opt.type, bytes: opt.bytes, thumbUrl });
+    } else {
+      out.push(item);
+    }
+  }
+
+  if (gen !== appState.optGen) {
+    for (const u of createdUrls) URL.revokeObjectURL(u);
+    return null;
+  }
+
+  appState.optimizedCache = out;
+  if (imgCount > 0) {
+    if (optImgBytes < origImgBytes) {
+      const savedPct = Math.max(1, Math.round((1 - optImgBytes / origImgBytes) * 100));
+      appState.optFeedbackText = `軽量化済み（-${savedPct}% · ${formatBytes(origImgBytes)} → ${formatBytes(optImgBytes)}）`;
+    } else {
+      appState.optFeedbackText = 'すでに軽量なため元のサイズのまま送ります';
+    }
+  } else {
+    appState.optFeedbackText = '';
+  }
+  return out;
+}
+
+async function addFilesFromBlobList(fileObjs) {
+  showSendError('');
+  appState.noteComposerOpen = false;
+  appState.sendStep = 'files';
+  const wasEmpty = appState.rawEntries.length === 0;
+  let rejectedMsg = '';
+
+  for (const file of fileObjs) {
+    if (appState.rawEntries.length >= 64) {
+      rejectedMsg = '一度にまとめて送れるのは64ファイルまでです。';
+      break;
+    }
+    let buf;
+    try {
+      buf = new Uint8Array(await file.arrayBuffer());
+    } catch {
+      rejectedMsg = 'フォルダや読み取れない項目はスキップしました。ファイル単体でお選びください。';
+      continue;
+    }
+    const name = sanitizeFilename(file.name || `clipboard-${Date.now()}.png`, appState.rawEntries.length + 1);
+    let type = safeMimeType(file.type, name);
+    const imgInfo = inspectImageHeader(buf);
+    if (imgInfo && !imgInfo.safe) {
+      rejectedMsg = `画像「${name}」の解像度（${imgInfo.width}×${imgInfo.height}）が安全上限を超えているため除外しました。`;
+      continue;
+    }
+    if (type.startsWith('image/') && !imgInfo) {
+      type = 'application/octet-stream';
+    }
+    const thumbUrl = (type.startsWith('image/') && imgInfo?.safe)
+      ? URL.createObjectURL(new Blob([buf], { type }))
+      : null;
+
+    appState.rawEntries.push({
+      id: nextEntryId++,
+      name,
+      type,
+      bytes: buf,
+      isNote: false,
+      thumbUrl,
+    });
+  }
+
+  invalidateOptimizedCache();
+  if (appState.imageMode === 'compact') {
+    await ensureOptimizedEntries();
+  }
+
+  const updateUi = () => {
+    renderSendFiles();
+    updateSendSummary();
+    if (rejectedMsg) showSendError(rejectedMsg, 'other');
+  };
+
+  if (wasEmpty && appState.rawEntries.length > 0) {
+    runStageMorph(updateUi);
+  } else {
+    updateUi();
+  }
+}
+
+function renderSendFiles() {
+  const emptyWrap = $('#send-empty-wrap');
+  const noteBox = $('#send-note-composer');
+  const selectedBox = $('#send-selected');
+  const listEl = $('#send-file-list');
+  const liteBtn = $('#btn-img-lite');
+
+  if (appState.tx.running) return;
+
+  if (appState.noteComposerOpen) {
+    emptyWrap.hidden = true;
+    selectedBox.hidden = true;
+    noteBox.hidden = false;
+    syncWorkspaceChrome();
+    return;
+  }
+
+  noteBox.hidden = true;
+  const entries = getActiveSendEntries();
+  if (entries.length === 0) {
+    emptyWrap.hidden = false;
+    selectedBox.hidden = true;
+    syncWorkspaceChrome();
+    return;
+  }
+
+  emptyWrap.hidden = true;
+  selectedBox.hidden = false;
+  syncWorkspaceChrome();
+
+  const hasImages = appState.rawEntries.some(e => e.type.startsWith('image/'));
+  if (liteBtn) liteBtn.hidden = !hasImages;
+  updateSendOptionNote();
+
+  listEl.innerHTML = '';
+  entries.forEach((item, idx) => {
+    const row = document.createElement('div');
+    row.className = 'file-row';
+
+    if (item.thumbUrl && item.type.startsWith('image/')) {
+      const img = document.createElement('img');
+      img.className = 'file-thumb';
+      img.src = item.thumbUrl;
+      img.alt = item.name;
+      row.appendChild(img);
+    } else {
+      const badge = document.createElement('div');
+      badge.className = 'file-badge';
+      badge.textContent = item.type === 'application/pdf'
+        ? 'PDF'
+        : item.type.startsWith('audio/')
+          ? 'AUDIO'
+          : item.isNote
+            ? 'TXT'
+            : 'FILE';
+      row.appendChild(badge);
+    }
+
+    const info = document.createElement('div');
+    info.className = 'file-info';
+    const nameDiv = document.createElement('div');
+    nameDiv.className = 'file-name';
+    nameDiv.title = item.name;
+    nameDiv.textContent = item.name;
+
+    const subDiv = document.createElement('div');
+    subDiv.className = 'file-sub tabular';
+    subDiv.textContent = formatBytes(item.bytes.length);
+    info.append(nameDiv, subDiv);
+
+    const rmBtn = document.createElement('button');
+    rmBtn.type = 'button';
+    rmBtn.className = 'icon-circle-btn';
+    rmBtn.dataset.rmIdx = String(idx);
+    rmBtn.setAttribute('aria-label', `${item.name}を一覧から外す`);
+    rmBtn.innerHTML = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round"/></svg>';
+    rmBtn.addEventListener('click', () => {
+      const rawItem = appState.rawEntries.find(x => x.id === item.id);
+      const optItem = appState.optimizedCache?.find(x => x.id === item.id);
+      if (optItem?.thumbUrl && optItem.thumbUrl !== rawItem?.thumbUrl) URL.revokeObjectURL(optItem.thumbUrl);
+      if (rawItem?.thumbUrl) URL.revokeObjectURL(rawItem.thumbUrl);
+
+      appState.rawEntries = appState.rawEntries.filter(x => x.id !== item.id);
+      invalidateOptimizedCache();
+      const finishRemove = () => {
+        renderSendFiles();
+        updateSendSummary();
+        const remainingBtns = $$('#send-file-list .icon-circle-btn');
+        if (remainingBtns.length > 0) {
+          remainingBtns[Math.min(idx, remainingBtns.length - 1)]?.focus();
+        } else {
+          $('#btn-pick-files')?.focus();
+        }
+      };
+      if (appState.imageMode === 'compact' && appState.rawEntries.length > 0) {
+        void ensureOptimizedEntries().then(finishRemove);
+      } else {
+        finishRemove();
+      }
+    });
+
+    row.append(info, rmBtn);
+    listEl.appendChild(row);
+  });
+}
+
+function updateSendSummary() {
+  const entries = getActiveSendEntries();
+  const totalBytes = entries.reduce((sum, e) => sum + e.bytes.length, 0);
+  const est = estimateTransferTime(totalBytes, { displayFps: appState.displayHz });
+
+  const sumEl = $('#sel-summary-text');
+  const etaEl = $('#sel-eta-badge');
+  const allPhotos = entries.length > 0 && entries.every(e => e.type.startsWith('image/'));
+  const unitLabel = allPhotos ? `写真${entries.length}枚` : `${entries.length}件`;
+  if (sumEl) sumEl.textContent = `${unitLabel}（${formatBytes(totalBytes)}）`;
+
+  const etaText = appState.frameShape === 'standard' ? est.standardText : est.turboText;
+  if (etaEl) etaEl.textContent = est.overLimit ? '上限超過（最大40 MiB）' : `目安 ${etaText}`;
+
+  const phoneSumEl = $('#phone-summary-text');
+  const phoneEtaEl = $('#phone-eta-badge');
+  const phoneBackBtn = $('#btn-phone-back-files');
+  const startBtn = $('#btn-start-tx');
+  const pickFirstBtn = $('#btn-phone-pick-first');
+  const kbdHintEl = $('#phone-kbd-hint');
+
+  if (entries.length > 0) {
+    if (phoneSumEl) phoneSumEl.textContent = `${unitLabel}（${formatBytes(totalBytes)}）`;
+    if (phoneEtaEl) {
+      phoneEtaEl.hidden = false;
+      phoneEtaEl.textContent = est.overLimit ? '上限超過（最大40 MiB）' : `目安 ${etaText}`;
+    }
+    if (phoneBackBtn) phoneBackBtn.textContent = 'ファイルを変更';
+    if (startBtn) {
+      startBtn.hidden = false;
+      startBtn.disabled = est.overLimit;
+    }
+    if (pickFirstBtn) pickFirstBtn.hidden = true;
+    if (kbdHintEl) kbdHintEl.hidden = est.overLimit;
+  } else {
+    if (phoneSumEl) phoneSumEl.textContent = 'まだファイルが選ばれていません（先にスマホで受信画面を開いておけます）';
+    if (phoneEtaEl) phoneEtaEl.hidden = true;
+    if (phoneBackBtn) phoneBackBtn.textContent = '01へ戻る';
+    if (startBtn) {
+      startBtn.hidden = true;
+      startBtn.disabled = true;
+    }
+    if (pickFirstBtn) pickFirstBtn.hidden = false;
+    if (kbdHintEl) kbdHintEl.hidden = true;
+  }
+
+  syncSendStepCtaRoles(entries.length, est.overLimit);
+  syncWorkspaceChrome();
+
+  if (entries.length > 0 && !est.overLimit) {
+    void ensureOpticalLink().catch(() => {});
+  }
+  if (est.overLimit) {
+    showSendError('合計サイズが上限（40 MiB）を超えています。ファイルを減らすか「スマホ向けに軽くする」をお試しください。', 'size');
+  } else if (appState.sendErrorKind === 'size') {
+    showSendError('');
+  }
+  updateSendOptionNote();
+}
+
+function resolveReceiverQrState() {
+  const u = new URL(window.location.href);
+  const rxUrl = `${u.origin}${u.pathname}#r`;
+  const isLocal = /^(?:localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/i.test(u.hostname);
+  const devLanUrl = document.querySelector('meta[name="via0-lan-rx-url"]')?.content?.trim() || '';
+  const effectiveUrl = (isLocal && devLanUrl) ? devLanUrl : rxUrl;
+  const showQr = !isLocal || Boolean(devLanUrl);
+  return { effectiveUrl, showQr, isLocal, hasDevLan: Boolean(devLanUrl) };
+}
+
+function renderQrIntoBox(host, url, showQr) {
+  if (!host) return;
+  if (!showQr) {
+    host.innerHTML = '';
+    return;
+  }
+  try {
+    host.innerHTML = renderQrSvg(url);
+  } catch {
+    host.innerHTML = '<div style="padding:10px;font-size:11px;color:#3d4858;text-align:center">URLが長いためQRを省略しました</div>';
+  }
+}
+
+function renderPrepQr() {
+  const { effectiveUrl, showQr, isLocal, hasDevLan } = resolveReceiverQrState();
+  const card = $('#prep-qr-card');
+  card?.classList.toggle('is-no-qr', !showQr);
+  renderQrIntoBox($('#prep-qr-svg'), effectiveUrl, showQr);
+  const urlEl = $('#prep-qr-url');
+  if (urlEl) urlEl.textContent = effectiveUrl;
+  const warnEl = $('#prep-qr-local-warn');
+  if (warnEl) warnEl.hidden = showQr;
+  const lanInfoEl = $('#prep-qr-lan-info');
+  if (lanInfoEl) lanInfoEl.hidden = !(isLocal && hasDevLan);
+}
+
+// ~300-400KB 2400x1600 camera-grade sample canvases so "スマホ向けに軽くする" (maxEdge 2048px, q=0.86) shows real ~40%+ reduction
+async function generateSamplePhotos() {
+  const specs = [
+    { name: '01-morning-blue.jpg', title: 'Morning Desk', c0: '#dbeafe', c1: '#3b82f6', c2: '#1e3a8a', accent: '#0ea5e9', seed: 101 },
+    { name: '02-glass-light.jpg',  title: 'Glass Light',  c0: '#f1f5f9', c1: '#64748b', c2: '#0f172a', accent: '#1d74e8', seed: 202 },
+    { name: '03-warm-dusk.jpg',    title: 'Warm Dusk',    c0: '#fef3c7', c1: '#f97316', c2: '#9f1239', accent: '#d97706', seed: 303 },
+  ];
+  const files = [];
+  for (const s of specs) {
+    const c = document.createElement('canvas');
+    c.width = 2400;
+    c.height = 1600;
+    const ctx = c.getContext('2d');
+
+    const bg = ctx.createLinearGradient(0, 0, c.width, c.height);
+    bg.addColorStop(0, s.c0);
+    bg.addColorStop(0.55, s.c1);
+    bg.addColorStop(1, s.c2);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    ctx.fillStyle = s.accent;
+    ctx.globalAlpha = 0.78;
+    ctx.beginPath();
+    ctx.arc(1660, 740, 420, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.globalAlpha = 0.85;
+    ctx.fillRect(280, 380, 780, 820);
+    ctx.globalAlpha = 1;
+
+    ctx.strokeStyle = 'rgba(15, 20, 28, 0.85)';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(96, 96, c.width - 192, c.height - 192);
+
+    ctx.fillStyle = '#0f141c';
+    ctx.font = '700 80px system-ui, sans-serif';
+    ctx.fillText(s.title, 180, 260);
+    ctx.font = '500 38px ui-monospace, monospace';
+    ctx.fillText('2400×1600 · VIA0 SAMPLE PHOTO', 180, 1420);
+
+    // Light subtle grain gives realistic photo entropy (~300-400 KB at 2400x1600 q=0.92)
+    const imgData = ctx.getImageData(0, 0, c.width, c.height);
+    const px = imgData.data;
+    let seed = (s.seed * 2654435761) >>> 0;
+    for (let i = 0; i < px.length; i += 4) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const g = ((seed >>> 24) & 15) - 8;
+      px[i]     = Math.max(0, Math.min(255, px[i] + g));
+      px[i + 1] = Math.max(0, Math.min(255, px[i + 1] + g));
+      px[i + 2] = Math.max(0, Math.min(255, px[i + 2] + g));
+    }
+    ctx.putImageData(imgData, 0, 0);
+
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+    files.push(new File([blob], s.name, { type: 'image/jpeg' }));
+  }
+  return files;
+}
+
+async function generateSamplePdf() {
+  const c = document.createElement('canvas');
+  c.width = 1654;
+  c.height = 2339;
+  const ctx = c.getContext('2d');
+  if (!ctx) return new File([createSamplePdfBytes()], 'via0-sample-sheet.pdf', { type: 'application/pdf' });
+
+  // Crisp A4 editorial specification & calibration sheet (~1.0 MB real JPEG-embedded PDF)
+  ctx.fillStyle = '#F8F9FA';
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  // Subtle architectural grid
+  ctx.strokeStyle = 'rgba(24, 26, 30, 0.06)';
+  ctx.lineWidth = 1;
+  for (let x = 110; x <= c.width - 110; x += 64) {
+    ctx.beginPath(); ctx.moveTo(x, 110); ctx.lineTo(x, c.height - 110); ctx.stroke();
+  }
+  for (let y = 110; y <= c.height - 110; y += 64) {
+    ctx.beginPath(); ctx.moveTo(110, y); ctx.lineTo(c.width - 110, y); ctx.stroke();
+  }
+
+  // Outer frame + header bar
+  ctx.strokeStyle = '#181A1E';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(110, 110, c.width - 220, c.height - 220);
+  ctx.fillStyle = '#181A1E';
+  ctx.fillRect(110, 110, c.width - 220, 74);
+
+  ctx.fillStyle = '#F4F5F7';
+  ctx.font = '600 30px ui-monospace, monospace';
+  ctx.fillText('via0.sample · OPTICAL TRANSFER SPEC SHEET (A4)', 150, 158);
+
+  // Main title & copy
+  ctx.fillStyle = '#181A1E';
+  ctx.font = '700 68px system-ui, sans-serif';
+  ctx.fillText('Optical File Delivery', 160, 310);
+  ctx.fillStyle = '#4B5565';
+  ctx.font = '400 32px system-ui, sans-serif';
+  ctx.fillText('Delivered directly from screen light to smartphone camera.', 160, 376);
+  ctx.fillText('External server traffic: 0 B · Dual SHA-256 verified on device.', 160, 424);
+
+  // Spec figures
+  const specs = [
+    ['0 B', 'External Server'],
+    ['0 deps', 'Rust Wasm Core'],
+    ['60 fps', 'Color Tile Stream'],
+  ];
+  specs.forEach(([val, lbl], idx) => {
+    const sx = 160 + idx * 450;
+    ctx.fillStyle = '#181A1E';
+    ctx.font = '700 60px ui-monospace, monospace';
+    ctx.fillText(val, sx, 560);
+    ctx.fillStyle = '#4B5565';
+    ctx.font = '500 26px system-ui, sans-serif';
+    ctx.fillText(lbl, sx, 604);
+  });
+
+  // Color tile reference chart (visual verification target)
+  const palette = ['#1F5FD1', '#0EA5E9', '#EAB308', '#F43F5E', '#181A1E', '#64748B', '#E2E8F0', '#FFFFFF'];
+  const chartY = 700;
+  const cols = 8;
+  const rows = 5;
+  const cellW = 156;
+  const cellH = 128;
+  for (let r = 0; r < rows; r++) {
+    for (let col = 0; col < cols; col++) {
+      const cx = 160 + col * (cellW + 10);
+      const cy = chartY + r * (cellH + 10);
+      ctx.fillStyle = palette[(r * 3 + col) % palette.length];
+      ctx.fillRect(cx, cy, cellW, cellH);
+      ctx.strokeStyle = 'rgba(24, 26, 30, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(cx, cy, cellW, cellH);
+    }
+  }
+
+  // Lower gradient calibration strip + note
+  const grad = ctx.createLinearGradient(160, 0, c.width - 160, 0);
+  grad.addColorStop(0, '#181A1E');
+  grad.addColorStop(0.35, '#1F5FD1');
+  grad.addColorStop(0.7, '#0EA5E9');
+  grad.addColorStop(1, '#F5F3EE');
+  ctx.fillStyle = grad;
+  ctx.fillRect(160, 1460, c.width - 320, 96);
+
+  ctx.fillStyle = '#181A1E';
+  ctx.font = '600 32px ui-monospace, monospace';
+  ctx.fillText('VERIFICATION CHECKLIST', 160, 1660);
+  ctx.fillStyle = '#374151';
+  ctx.font = '400 28px system-ui, sans-serif';
+  const notes = [
+    '01. Crisp A4 page rendered locally in browser without network requests.',
+    '02. Packed in VIA0B1 container with per-file and bundle SHA-256 digests.',
+    '03. Sized around 1 MB so optical transfer progress and speed are visible.',
+    '04. MIT License open-source core · via0 OpticalLink Gen-5.',
+  ];
+  notes.forEach((line, i) => ctx.fillText(line, 160, 1730 + i * 62));
+
+  // Fine paper grain so JPEG compresses realistically to ~1.0 MB
+  const imgData = ctx.getImageData(0, 0, c.width, c.height);
+  const px = imgData.data;
+  let seed = (404 * 2654435761) >>> 0;
+  for (let i = 0; i < px.length; i += 4) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const g = ((seed >>> 24) & 15) - 8;
+    px[i]     = Math.max(0, Math.min(255, px[i] + g));
+    px[i + 1] = Math.max(0, Math.min(255, px[i + 1] + g));
+    px[i + 2] = Math.max(0, Math.min(255, px[i + 2] + g));
+  }
+  ctx.putImageData(imgData, 0, 0);
+
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.90));
+  if (!blob) return new File([createSamplePdfBytes()], 'via0-sample-sheet.pdf', { type: 'application/pdf' });
+  const jpegBytes = new Uint8Array(await blob.arrayBuffer());
+  const pdfBytes = createSamplePdfWithJpegBytes(jpegBytes, c.width, c.height);
+  return new File([pdfBytes], 'via0-sample-sheet.pdf', { type: 'application/pdf' });
+}
+
+function syncTxLiveChrome() {
+  const running = Boolean(appState.tx.running);
+  const streaming = running && !appState.tx.paused;
+  document.documentElement.classList.toggle('is-tx-streaming', streaming);
+  const frameEl = $('#tx-canvas-frame');
+  if (frameEl) {
+    frameEl.classList.toggle('is-live-cursor', streaming);
+    frameEl.classList.toggle('is-square', appState.frameShape === 'standard');
+  }
+}
+
+function drawCurrentTxFrame(canvas, enc) {
+  let drawn = false;
+  if (appState.tx.glState) {
+    drawn = appState.tx.glState.draw(enc.nextPixels(), enc.width, enc.height);
+    if (!drawn) {
+      appState.tx.glState = null;
+      appState.tx.ctx2d = canvas.getContext('2d');
+    }
+  }
+  if (!drawn && appState.tx.ctx2d) {
+    if (canvas.width !== enc.width || canvas.height !== enc.height) {
+      canvas.width = enc.width;
+      canvas.height = enc.height;
+    }
+    appState.tx.ctx2d.putImageData(enc.nextFrame(), 0, 0);
+  }
+}
+
+function updateTxSummaryBar() {
+  const header = appState.tx.header;
+  if (!header) return;
+  const est = estimateTransferTime(header.totalBytes, { displayFps: appState.displayHz });
+  const isSq = appState.frameShape === 'standard';
+  const etaStr = isSq ? est.standardText : est.turboText;
+  const shapeLabel = isSq ? '正方形' : 'ワイド';
+  $('#tx-summary-title').textContent = `${header.files.length}件を画面に映しています（${formatBytes(header.totalBytes)}）`;
+  $('#tx-summary-sub').textContent = `スマホの受信カメラで白い四隅すべてを映し、保存できたら「送信をとめる」を押してください（${shapeLabel} · 目安 ${etaStr}）`;
+}
+
+function setFrameShape(nextShape) {
+  if (nextShape !== 'turbo' && nextShape !== 'standard') return;
+  if (appState.frameShape === nextShape) return;
+  appState.frameShape = nextShape;
+  for (const btn of $$('[data-tx-shape]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.txShape === nextShape));
+  }
+  updateSendSummary();
+  syncTxLiveChrome();
+  if (appState.tx.running && appState.tx.packet) {
+    appState.tx.encoder?.close?.();
+    const nextEnc = new globalThis.OpticalLink.BinaryEncoder(appState.tx.packet, {
+      mode: nextShape,
+      displayFps: appState.displayHz,
+    });
+    appState.tx.encoder = nextEnc;
+    updateTxSummaryBar();
+    const canvas = $('#tx-canvas');
+    if (canvas) drawCurrentTxFrame(canvas, nextEnc);
+  }
+}
+
+function scheduleTxLoop() {
+  if (appState.tx.rafId) {
+    cancelAnimationFrame(appState.tx.rafId);
+    appState.tx.rafId = 0;
+  }
+  const canvas = $('#tx-canvas');
+  let last = 0;
+  let hz = appState.displayHz || 60;
+  const periods = [];
+  const tick = now => {
+    appState.tx.rafId = 0;
+    if (!appState.tx.running || appState.tx.paused || !appState.tx.encoder) return;
+    const enc = appState.tx.encoder;
+    const elapsed = now - last;
+    if (last && elapsed > 2 && elapsed < 35) {
+      periods.push(elapsed);
+      if (periods.length > 24) periods.shift();
+      if (periods.length >= 4) {
+        const sorted = [...periods].sort((a, b) => a - b);
+        const rate = 1000 / sorted[Math.floor(sorted.length / 4)];
+        const nearest = [60, 90, 120, 144, 240].reduce((a, b) => Math.abs(a - rate) < Math.abs(b - rate) ? a : b);
+        if (nearest !== hz) {
+          hz = nearest;
+          appState.displayHz = nearest;
+          enc.setDisplayFps?.(nearest);
+        }
+      }
+    }
+    last = now;
+    drawCurrentTxFrame(canvas, enc);
+    appState.tx.rafId = requestAnimationFrame(tick);
+  };
+  appState.tx.rafId = requestAnimationFrame(tick);
+}
+
+async function startTransmission() {
+  const entries = getActiveSendEntries();
+  if (!entries.length) return;
+  showSendError('');
+
+  const gen = ++appState.txGen;
+
+  try {
+    const [, { packet, header }] = await Promise.all([ensureOpticalLink(), packBundle(entries)]);
+    if (gen !== appState.txGen || appState.viewMode !== 'site') return;
+
+    stopTransmission({ keepView: true, restoreFocus: false, bumpGen: false });
+
+    const encoder = new globalThis.OpticalLink.BinaryEncoder(packet, {
+      mode: appState.frameShape,
+      displayFps: appState.displayHz,
+    });
+
+    const canvas = $('#tx-canvas');
+    if (!appState.tx.glState && !appState.tx.ctx2d) {
+      appState.tx.glState = initWebGLBlitter(canvas);
+      if (!appState.tx.glState) appState.tx.ctx2d = canvas.getContext('2d');
+    }
+
+    const wakeLock = await acquireWakeLock();
+    if (gen !== appState.txGen || appState.viewMode !== 'site') {
+      encoder.close();
+      wakeLock?.release?.().catch(() => {});
+      return;
+    }
+
+    appState.tx.encoder = encoder;
+    appState.tx.packet = packet;
+    appState.tx.header = header;
+    appState.tx.running = true;
+    appState.tx.paused = false;
+    appState.tx.pausedByQr = false;
+    appState.tx.wakeLock = wakeLock;
+    appState.sendStep = 'stream';
+    appState.hasCompletedTxOnce = true;
+
+    updateTxSummaryBar();
+    $('#tx-live-dot')?.classList.remove('is-paused');
+
+    $('#send-empty-wrap').hidden = true;
+    $('#send-note-composer').hidden = true;
+    $('#send-selected').hidden = true;
+    $('#workspace')?.classList.add('is-expanded');
+    syncTxLiveChrome();
+    syncWorkspaceChrome();
+    $('#tx-summary-title')?.focus({ preventScroll: true });
+
+    scheduleTxLoop();
+  } catch (err) {
+    if (gen !== appState.txGen) return;
+    showSendError(err.message || '送信データの準備に失敗しました。');
+  }
+}
+
+function stopTransmission({ keepView = false, restoreFocus = true, bumpGen = true, nextStep = 'files' } = {}) {
+  if (bumpGen) appState.txGen++;
+  appState.tx.running = false;
+  appState.tx.paused = false;
+  appState.tx.pausedByQr = false;
+  if (appState.tx.rafId) cancelAnimationFrame(appState.tx.rafId);
+  appState.tx.rafId = 0;
+  appState.tx.encoder?.close?.();
+  appState.tx.encoder = null;
+  appState.tx.packet = null;
+  appState.tx.header = null;
+  appState.tx.wakeLock?.release?.().catch(() => {});
+  appState.tx.wakeLock = null;
+  syncTxLiveChrome();
+
+  if (!keepView) {
+    appState.sendStep = nextStep === 'phone' ? 'phone' : 'files';
+    $('#tx-active-stage').hidden = true;
+    $('#workspace')?.classList.remove('is-expanded');
+    if (appState.sendStep === 'phone' && !$('#prep-qr-svg')?.firstElementChild) {
+      renderPrepQr();
+    }
+    renderSendFiles();
+    updateSendSummary();
+    if (restoreFocus) {
+      if (appState.sendStep === 'phone') {
+        $('#phone-step-title')?.focus({ preventScroll: true });
+      } else {
+        (appState.rawEntries.length > 0 ? getPrimaryFileActionBtn() : $('#btn-pick-files'))?.focus({ preventScroll: true });
+      }
+    }
+  }
+}
+
+// ============================================================================
+// Receive Flow (Unified VideoFrame/Canvas Pump + Cover Crop Transform + SR Milestones)
+// ============================================================================
+function revokeReceivedUrls() {
+  for (const u of appState.rx.receivedUrls) URL.revokeObjectURL(u);
+  appState.rx.receivedUrls = [];
+}
+
+function clearRxOverlay() {
+  const overlay = $('#cam-overlay');
+  if (!overlay) return;
+  const ctx = overlay.getContext('2d');
+  ctx?.clearRect(0, 0, overlay.width, overlay.height);
+}
+
+function mapCornerToVideo(nx, ny, fw, fh, vw, vh) {
+  if (fw && fh && vw && vh && (fw > fh) !== (vw > vh)) {
+    const ang = screen.orientation?.angle ?? window.orientation ?? 0;
+    return (ang === 180 || ang === -90 || ang === 270) ? [ny, 1 - nx] : [1 - ny, nx];
+  }
+  return [nx, ny];
+}
+
+function showRxTip(msg) {
+  const el = $('#rx-tip-banner');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.hidden = !msg;
+}
+
+function fitCamViewport() {
+  const video = $('#cam-video');
+  const vp = $('#cam-viewport');
+  if (!video || !vp || !video.videoWidth || !video.videoHeight) return;
+  vp.dataset.hasStream = 'true';
+}
+
+function resetCamViewport() {
+  const vp = $('#cam-viewport');
+  if (!vp) return;
+  delete vp.dataset.hasStream;
+}
+
+// Accurate object-fit: contain coordinate mapping from raw camera sensor (0..1) into visible overlay canvas.
+// Zero static inner guide brackets when unlocked so users fill ~90-95% of the sensor instead of backing away.
+function drawRxGuideOverlay(progress) {
+  const overlay = $('#cam-overlay');
+  const video = $('#cam-video');
+  if (!overlay) return;
+
+  const rect = overlay.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const targetW = Math.max(320, Math.min(1280, Math.round(rect.width * dpr)));
+  const targetH = Math.max(200, Math.min(1280, Math.round(rect.height * dpr)));
+  if (overlay.width !== targetW || overlay.height !== targetH) {
+    overlay.width = targetW;
+    overlay.height = targetH;
+  }
+
+  const ctx = overlay.getContext('2d');
+  const w = overlay.width;
+  const h = overlay.height;
+  ctx.clearRect(0, 0, w, h);
+
+  if (progress?.corners && progress.corners.length === 8) {
+    const c = progress.corners;
+    const vidW = video?.videoWidth || progress.width || w;
+    const vidH = video?.videoHeight || progress.height || h;
+    const scale = Math.min(w / vidW, h / vidH);
+    const ox = (w - vidW * scale) / 2;
+    const oy = (h - vidH * scale) / 2;
+    const mapPt = i => {
+      const [mx, my] = mapCornerToVideo(c[i * 2], c[i * 2 + 1], progress.width, progress.height, vidW, vidH);
+      return [mx * vidW * scale + ox, my * vidH * scale + oy];
+    };
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.lineWidth = 5 * (dpr / 1.5);
+    ctx.beginPath();
+    const p0 = mapPt(0), p1 = mapPt(1), p2 = mapPt(2), p3 = mapPt(3);
+    ctx.moveTo(p0[0], p0[1]);
+    ctx.lineTo(p1[0], p1[1]);
+    ctx.lineTo(p2[0], p2[1]);
+    ctx.lineTo(p3[0], p3[1]);
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 3 * (dpr / 1.5);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+async function copyTextWithFallback(text) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fallback below for non-HTTPS LAN environments
+    }
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+async function renderReceivedBundle(bytes, gen) {
+  showRxError('');
+  const elapsedSec = appState.rx.startedAt > 0
+    ? Math.max(0.05, (performance.now() - appState.rx.startedAt) / 1000)
+    : 0;
+  const avgDecodeMs = appState.rx.decodeFrames > 0
+    ? appState.rx.decodeMsSum / appState.rx.decodeFrames
+    : 0;
+  try {
+    const bundle = await unpackBundle(bytes);
+    if (gen !== appState.rxGen) return;
+
+    stopCameraReceive({ keepResult: true, restoreFocus: false });
+    const camVp = $('#cam-viewport');
+    if (camVp) camVp.hidden = true;
+    const idleBox = $('#cam-idle-prompt');
+    if (idleBox) idleBox.hidden = true;
+    revokeReceivedUrls();
+
+    const sustainedKbps = elapsedSec > 0 ? (bundle.totalBytes / 1024) / elapsedSec : 0;
+    const kbpsText = sustainedKbps >= 100 ? String(Math.round(sustainedKbps)) : sustainedKbps.toFixed(1);
+
+    $('#rx-bar-fill').style.width = '100%';
+    $('#rx-progress-bar')?.setAttribute('aria-valuenow', '100');
+    $('#rx-pct').textContent = '100%';
+    $('#rx-status-label').textContent = '受け取りが完了しました';
+    const speedEl = $('#rx-speed');
+    if (speedEl) {
+      speedEl.textContent = elapsedSec > 0
+        ? `実効 ${kbpsText} KB/s · ${elapsedSec.toFixed(2)}秒${avgDecodeMs > 0 ? ` · 1コマ平均 ${avgDecodeMs.toFixed(1)}ms` : ''}`
+        : '完了';
+    }
+    announceRx(`受け取りが完了しました。${bundle.files.length}件、欠けなし確認済みです。`);
+
+    const host = $('#rx-result-host');
+    host.innerHTML = '';
+
+    const banner = document.createElement('div');
+    banner.className = 'verified-banner tabular';
+    banner.textContent = elapsedSec > 0
+      ? `欠けなし確認済み · ${bundle.files.length}件（${formatBytes(bundle.totalBytes)} · ${elapsedSec.toFixed(2)}秒 · ${kbpsText} KB/s）`
+      : `欠けなし確認済み · ${bundle.files.length}件（${formatBytes(bundle.totalBytes)}）`;
+    host.appendChild(banner);
+
+    // Reuse File instances (File extends Blob) for both Web Share API and Object URLs to avoid duplicating 40MB RAM
+    const shareFiles = bundle.files.map(f => new File([f.bytes], f.name, { type: f.type }));
+    const fileUrls = shareFiles.map(sf => {
+      const u = URL.createObjectURL(sf);
+      appState.rx.receivedUrls.push(u);
+      return u;
+    });
+
+    const canWebShareFiles = typeof navigator.canShare === 'function' && (() => {
+      try { return navigator.canShare({ files: shareFiles }); } catch { return false; }
+    })();
+
+    if (canWebShareFiles) {
+      const shareBtn = document.createElement('button');
+      shareBtn.type = 'button';
+      shareBtn.className = 'btn btn--primary';
+      shareBtn.textContent = bundle.kind === 'photos'
+        ? `${bundle.files.length}枚の写真をまとめて保存・共有`
+        : 'ファイルをまとめて保存・共有';
+      shareBtn.addEventListener('click', async () => {
+        try {
+          await navigator.share({ files: shareFiles, title: 'via0で受け取ったファイル' });
+        } catch (err) {
+          if (err?.name !== 'AbortError') {
+            showRxError('共有メニューを開けませんでした。下のボタンから個別に保存できます。');
+          }
+        }
+      });
+      host.appendChild(shareBtn);
+    } else if (bundle.files.length > 1) {
+      const dlAllBtn = document.createElement('button');
+      dlAllBtn.type = 'button';
+      dlAllBtn.className = 'btn btn--primary';
+      dlAllBtn.textContent = `${bundle.files.length}件すべて保存`;
+      dlAllBtn.addEventListener('click', () => {
+        host.querySelectorAll('a[data-rx-dl]').forEach((a, i) => setTimeout(() => a.click(), i * 180));
+      });
+      host.appendChild(dlAllBtn);
+    }
+
+    const appendReceiveAgain = () => {
+      const againBtn = document.createElement('button');
+      againBtn.type = 'button';
+      againBtn.id = 'btn-rx-again';
+      againBtn.className = 'btn btn--sec';
+      againBtn.textContent = '続けて別のファイルを受け取る';
+      againBtn.addEventListener('click', () => void startCameraReceive());
+      host.appendChild(againBtn);
+    };
+
+    if (bundle.kind === 'photos' && bundle.files.every(f => f.previewSafe)) {
+      const gal = document.createElement('div');
+      gal.className = 'rx-gallery';
+      bundle.files.forEach((f, idx) => {
+        const url = fileUrls[idx];
+        const card = document.createElement('div');
+        card.className = 'rx-photo-card';
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = f.name;
+        const dl = document.createElement('a');
+        dl.className = 'btn btn--sec btn--sm';
+        dl.href = url;
+        dl.download = f.name;
+        dl.dataset.rxDl = '1';
+        dl.textContent = '保存';
+        card.append(img, dl);
+        gal.appendChild(card);
+      });
+      host.appendChild(gal);
+      appendReceiveAgain();
+      return;
+    }
+
+    if (bundle.kind === 'note' && bundle.files.length === 1) {
+      const f = bundle.files[0];
+      const text = new TextDecoder().decode(f.bytes);
+      const box = document.createElement('div');
+      box.className = 'rx-note-box';
+      box.textContent = text;
+      const row = document.createElement('div');
+      row.className = 'action-row';
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'btn btn--primary btn--sm';
+      copyBtn.textContent = 'テキストをコピー';
+      copyBtn.addEventListener('click', async () => {
+        const ok = await copyTextWithFallback(text);
+        if (ok) {
+          copyBtn.textContent = 'コピーしました';
+          setTimeout(() => { copyBtn.textContent = 'テキストをコピー'; }, 1800);
+        } else {
+          showRxError('自動コピーできませんでした。上の枠内からテキストを選択してコピーしてください。');
+        }
+      });
+      const dl = document.createElement('a');
+      dl.className = 'btn btn--sec btn--sm';
+      dl.href = fileUrls[0];
+      dl.download = f.name;
+      dl.textContent = '.txtを保存';
+      row.append(copyBtn, dl);
+      host.append(box, row);
+      appendReceiveAgain();
+      return;
+    }
+
+    const list = document.createElement('div');
+    list.className = 'file-list';
+    bundle.files.forEach((f, idx) => {
+      const url = fileUrls[idx];
+
+      if (f.type.startsWith('audio/')) {
+        const audio = document.createElement('audio');
+        audio.controls = true;
+        audio.src = url;
+        audio.className = 'rx-audio-player';
+        host.appendChild(audio);
+      }
+
+      const row = document.createElement('div');
+      row.className = 'file-row';
+      if (f.type.startsWith('image/') && f.previewSafe) {
+        const img = document.createElement('img');
+        img.className = 'file-thumb';
+        img.src = url;
+        img.alt = f.name;
+        row.appendChild(img);
+      } else {
+        const badge = document.createElement('div');
+        badge.className = 'file-badge';
+        badge.textContent = f.type === 'application/pdf' ? 'PDF' : f.type.startsWith('audio/') ? 'AUDIO' : 'FILE';
+        row.appendChild(badge);
+      }
+
+      const info = document.createElement('div');
+      info.className = 'file-info';
+      const nm = document.createElement('div');
+      nm.className = 'file-name';
+      nm.textContent = f.name;
+      const sub = document.createElement('div');
+      sub.className = 'file-sub tabular';
+      sub.textContent = formatBytes(f.size);
+      info.append(nm, sub);
+
+      const actWrap = document.createElement('div');
+      actWrap.className = 'action-row';
+      if (f.type === 'application/pdf') {
+        const openLink = document.createElement('a');
+        openLink.className = 'btn btn--sec btn--sm';
+        openLink.href = url;
+        openLink.target = '_blank';
+        openLink.rel = 'noopener';
+        openLink.textContent = '開く';
+        actWrap.appendChild(openLink);
+      }
+      const dl = document.createElement('a');
+      dl.className = 'btn btn--sec btn--sm';
+      dl.href = url;
+      dl.download = f.name;
+      dl.dataset.rxDl = '1';
+      dl.textContent = '保存';
+      actWrap.appendChild(dl);
+
+      row.append(info, actWrap);
+      list.appendChild(row);
+    });
+    host.appendChild(list);
+    appendReceiveAgain();
+  } catch (err) {
+    if (gen !== appState.rxGen) return;
+    stopCameraReceive({ keepResult: false, restoreFocus: true });
+    showRxError(err.message || '受信データの確認に失敗しました。もう一度読み取ってください。');
+  }
+}
+
+async function startCameraReceive() {
+  showRxError('');
+
+  if (!navigator.mediaDevices?.getUserMedia) {
+    showRxError('このブラウザではカメラを利用できません。HTTPSのSafariまたはChromeから開いてください。');
+    return;
+  }
+
+  stopCameraReceive({ keepResult: false, restoreFocus: false });
+  const gen = ++appState.rxGen;
+
+  try {
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+          frameRate: { exact: 60 },
+        },
+      });
+    } catch (err) {
+      if (err?.name !== 'OverconstrainedError' && err?.name !== 'NotFoundError') throw err;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+            frameRate: { ideal: 60 },
+          },
+        });
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
+      }
+    }
+
+    if (gen !== appState.rxGen || appState.viewMode !== 'receive') {
+      stream.getTracks().forEach(t => t.stop());
+      return;
+    }
+
+    const video = $('#cam-video');
+    $('#cam-idle-prompt').hidden = true;
+    $('#cam-viewport').hidden = false;
+    video.onloadedmetadata = fitCamViewport;
+    video.onresize = fitCamViewport;
+    video.srcObject = stream;
+    await video.play();
+    fitCamViewport();
+
+    if (gen !== appState.rxGen || appState.viewMode !== 'receive') {
+      stream.getTracks().forEach(t => t.stop());
+      video.srcObject = null;
+      resetCamViewport();
+      return;
+    }
+
+    const wakeLock = await acquireWakeLock();
+    if (gen !== appState.rxGen || appState.viewMode !== 'receive') {
+      stream.getTracks().forEach(t => t.stop());
+      video.srcObject = null;
+      resetCamViewport();
+      wakeLock?.release?.().catch(() => {});
+      return;
+    }
+
+    const worker = new Worker('./sdk/camera-worker.js');
+    appState.rx.worker = worker;
+    appState.rx.stream = stream;
+    appState.rx.active = true;
+    document.documentElement.classList.add('is-rx-camera');
+    appState.rx.busy = false;
+    appState.rx.reqSeq = 0;
+    appState.rx.sessionBytes = 0;
+    appState.rx.startedAt = 0;
+    appState.rx.decodeMsSum = 0;
+    appState.rx.decodeFrames = 0;
+    appState.rx.wakeLock = wakeLock;
+    appState.rx.lastMilestonePct = -1;
+    appState.rx.lastLockState = null;
+
+    const [videoTrack] = stream.getVideoTracks();
+    videoTrack?.addEventListener('ended', () => {
+      if (gen !== appState.rxGen || !appState.rx.active) return;
+      stopCameraReceive({ keepResult: true, restoreFocus: true });
+      showRxError('カメラ映像が中断されました。もう一度「カメラを起動して受け取る」を押してください。');
+    }, { once: true });
+
+    // Two-phase 720p + persistent short-exposure assist for 30fps Android cameras (no auto-zoom: always 1.0x)
+    let slowFrames = 0;
+    let downscaled = false;
+    let exposureAdv = null;
+    let expBusy = false;
+    let lastExpCheckAt = 0;
+    let supportsShortExp = false;
+    let wbManual = false;
+    let wbContinuous = false;
+    let wbLocked = false;
+    let wbBusy = false;
+    let trackCaps = null;
+    let unlockedSince = performance.now();
+    let tipShown = false;
+    showRxTip('');
+    const applyShortExposure = async () => {
+      if (!videoTrack?.applyConstraints || !supportsShortExp || !trackCaps) return;
+      if (gen !== appState.rxGen || !appState.rx.active || videoTrack.readyState !== 'live') return;
+      const s = videoTrack.getSettings?.() || {};
+      const targetExp = Math.max(trackCaps.exposureTime.min, Math.min(trackCaps.exposureTime.max, 75));
+      const adv = { exposureMode: 'manual', exposureTime: targetExp };
+      if (trackCaps.iso && trackCaps.iso.max > trackCaps.iso.min) {
+        const baseEv = (s.iso > 0 && s.exposureTime > 0) ? Math.max(18000, s.iso * s.exposureTime) : 22500;
+        adv.iso = Math.max(trackCaps.iso.min, Math.min(trackCaps.iso.max, Math.min(800, Math.round(baseEv / targetExp))));
+      }
+      const sizePart = downscaled ? { width: { ideal: 1280 }, height: { ideal: 720 } } : {};
+      const attempts = [
+        { ...sizePart, advanced: [adv] },
+        { advanced: [adv] },
+      ];
+      if (adv.iso !== undefined) {
+        const noIso = { exposureMode: 'manual', exposureTime: targetExp };
+        attempts.push({ ...sizePart, advanced: [noIso] }, { advanced: [noIso] });
+      }
+      for (const c of attempts) {
+        try {
+          await videoTrack.applyConstraints(c);
+          exposureAdv = c.advanced[0];
+          return;
+        } catch {}
+      }
+    };
+    if (videoTrack?.applyConstraints) {
+      try { trackCaps = videoTrack.getCapabilities?.(); } catch {}
+      const initSettings = videoTrack.getSettings?.() || {};
+      const initPx = (initSettings.width || 0) * (initSettings.height || 0);
+      downscaled = initPx > 0 && initPx <= 1000000;
+      const maxFps = initSettings.frameRate || trackCaps?.frameRate?.max || 60;
+      supportsShortExp = Boolean(
+        trackCaps?.exposureMode?.includes('manual') && trackCaps?.exposureTime?.max >= 1000 && maxFps <= 45
+      );
+      wbManual = Boolean(trackCaps?.whiteBalanceMode?.includes('manual'));
+      wbContinuous = Boolean(trackCaps?.whiteBalanceMode?.includes('continuous'));
+      if (supportsShortExp) {
+        tipShown = true;
+        showRxTip('30fpsカメラではPC側を「正方形」に切り替えると安定して読み取れます。');
+        void (async () => {
+          await new Promise(r => setTimeout(r, 50));
+          if (gen !== appState.rxGen || !appState.rx.active || videoTrack.readyState !== 'live') return;
+          if (!downscaled) {
+            downscaled = true;
+            try { await videoTrack.applyConstraints({ width: { ideal: 1280 }, height: { ideal: 720 } }); } catch {}
+          }
+          await new Promise(r => setTimeout(r, 350));
+          if (gen !== appState.rxGen || !appState.rx.active || videoTrack.readyState !== 'live') return;
+          await applyShortExposure();
+          await new Promise(r => setTimeout(r, 1200));
+          if (gen !== appState.rxGen || !appState.rx.active || videoTrack.readyState !== 'live') return;
+          const cur = videoTrack.getSettings?.() || {};
+          if (cur.exposureTime > 110 || cur.exposureMode === 'continuous') {
+            await applyShortExposure();
+          }
+        })();
+      }
+    }
+
+    $('#cam-idle-prompt').hidden = true;
+    $('#rx-progress-wrap').hidden = false;
+    $('#rx-status-label').textContent = 'カラーコードを探しています…';
+    $('#rx-bar-fill').style.width = '0%';
+    $('#rx-progress-bar')?.setAttribute('aria-valuenow', '0');
+    $('#rx-pct').textContent = '0%';
+    $('#rx-speed').textContent = 'ピントが合い、白い四隅が切れない範囲でなるべく大きく映してください';
+    announceRx('カメラを起動しました。PC画面のカラーコードに向けてください。');
+    drawRxGuideOverlay(null);
+
+    const capCanvas = document.createElement('canvas');
+    const capCtx = capCanvas.getContext('2d', { willReadFrequently: true });
+    let workerFrameCapture = typeof VideoFrame === 'function';
+    let latestMediaTime = -1;
+
+    const scheduleNextFrame = fn => {
+      if (!appState.rx.active || gen !== appState.rxGen) return;
+      if (typeof video.requestVideoFrameCallback === 'function') {
+        appState.rx.pumpMode = 'rvfc';
+        appState.rx.pumpHandle = video.requestVideoFrameCallback((now, meta) => fn(now, meta));
+      } else {
+        appState.rx.pumpMode = 'raf';
+        appState.rx.pumpHandle = requestAnimationFrame(now => fn(now, null));
+      }
+    };
+
+    // Unified frame pump (mediaTime dedup + VideoFrame zero-copy transfer -> RGBA fallback, fail-safe busy reset)
+    const pumpFrame = (_now, metadata) => {
+      if (!appState.rx.active || gen !== appState.rxGen) return;
+      const imageTime = metadata?.mediaTime ?? video.currentTime;
+      if (!appState.rx.busy && video.readyState >= 2 && video.videoWidth > 0 && imageTime !== latestMediaTime) {
+        latestMediaTime = imageTime;
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        const ts = Number.isFinite(imageTime) && imageTime > 0
+          ? Math.round(imageTime * 1e6)
+          : Math.round(performance.now() * 1000);
+        const reqId = ++appState.rx.reqSeq;
+        appState.rx.busy = true;
+
+        let posted = false;
+        if (workerFrameCapture) {
+          let vf = null;
+          try {
+            vf = new VideoFrame(video, { timestamp: ts });
+            worker.postMessage({ type: 'video-frame', frame: vf, request: reqId }, [vf]);
+            posted = true;
+          } catch {
+            vf?.close?.();
+            workerFrameCapture = false;
+          }
+        }
+
+        if (!posted) {
+          try {
+            const scale = Math.min(1, 1280 / Math.max(vw, vh));
+            const cw = Math.max(16, Math.round(vw * scale) & ~1);
+            const ch = Math.max(16, Math.round(vh * scale) & ~1);
+            if (capCanvas.width !== cw || capCanvas.height !== ch) {
+              capCanvas.width = cw;
+              capCanvas.height = ch;
+            }
+            capCtx.drawImage(video, 0, 0, cw, ch);
+            const rgba = capCtx.getImageData(0, 0, cw, ch).data;
+            worker.postMessage({ type: 'rgba', rgba, width: cw, height: ch, timestamp: ts, request: reqId }, [rgba.buffer]);
+          } catch {
+            appState.rx.busy = false;
+          }
+        }
+      }
+      scheduleNextFrame(pumpFrame);
+    };
+
+    let mainPumpStarted = false;
+    const startMainPump = () => {
+      if (mainPumpStarted || !appState.rx.active || gen !== appState.rxGen) return;
+      mainPumpStarted = true;
+      scheduleNextFrame(pumpFrame);
+    };
+
+    worker.onmessage = ({ data: ev }) => {
+      if (gen !== appState.rxGen || !appState.rx.active) return;
+      if (!ev || typeof ev !== 'object') return;
+
+      if (ev.type === 'capabilities') {
+        if (ev.track && typeof videoTrack?.clone === 'function') {
+          let clone = null;
+          try {
+            clone = videoTrack.clone();
+            worker.postMessage({ type: 'track', track: clone }, [clone]);
+            return;
+          } catch {
+            clone?.stop?.();
+          }
+        }
+        startMainPump();
+        return;
+      }
+      if (ev.type === 'use-canvas') {
+        startMainPump();
+        return;
+      }
+      if (ev.type === 'capture-started') {
+        return;
+      }
+
+      if (ev.type === 'capture-error') {
+        appState.rx.busy = false;
+        return;
+      }
+      if (ev.type === 'session') {
+        appState.rx.sessionBytes = ev.lengths?.[1] || ev.lengths?.[0] || 0;
+        appState.rx.startedAt = performance.now();
+        appState.rx.decodeMsSum = 0;
+        appState.rx.decodeFrames = 0;
+        return;
+      }
+      if (ev.type === 'progress') {
+        appState.rx.busy = false;
+        const p = ev.progress;
+        if (mainPumpStarted && !downscaled && videoTrack?.applyConstraints && p?.width && p?.height && p.width * p.height > 1000000) {
+          if (Number.isFinite(p.decodeMs) && p.decodeMs > 45) {
+            if (++slowFrames >= 10) {
+              downscaled = true;
+              const downC = exposureAdv
+                ? { width: { ideal: 1280 }, height: { ideal: 720 }, advanced: [exposureAdv] }
+                : { width: { ideal: 1280 }, height: { ideal: 720 } };
+              videoTrack.applyConstraints(downC).then(() => {
+                if (supportsShortExp) setTimeout(() => void applyShortExposure(), 350);
+              }).catch(() => {});
+            }
+          } else {
+            slowFrames = 0;
+          }
+        }
+        if (supportsShortExp && exposureAdv && !expBusy && videoTrack?.readyState === 'live') {
+          const nowMs = performance.now();
+          if (nowMs - lastExpCheckAt >= 2000) {
+            lastExpCheckAt = nowMs;
+            const cur = videoTrack.getSettings?.() || {};
+            if (cur.exposureTime > 110 || cur.exposureMode === 'continuous') {
+              expBusy = true;
+              void applyShortExposure().finally(() => { expBusy = false; });
+            }
+          }
+        }
+        const isLockedNow = Boolean(p?.corners && p.inliers >= 14);
+        if (wbManual && !supportsShortExp && !wbBusy && isLockedNow !== wbLocked && videoTrack?.applyConstraints && videoTrack.readyState === 'live') {
+          wbLocked = isLockedNow;
+          const wbAdv = {};
+          if (isLockedNow) {
+            wbAdv.whiteBalanceMode = 'manual';
+            const s = videoTrack.getSettings?.() || {};
+            if (Number.isFinite(s.colorTemperature) && s.colorTemperature > 0) {
+              wbAdv.colorTemperature = s.colorTemperature;
+            }
+          } else if (wbContinuous) {
+            wbAdv.whiteBalanceMode = 'continuous';
+          }
+          if (Object.keys(wbAdv).length) {
+            wbBusy = true;
+            videoTrack.applyConstraints({ advanced: [wbAdv] }).catch(() => {}).finally(() => { wbBusy = false; });
+          }
+        }
+        if (isLockedNow) {
+          unlockedSince = performance.now();
+        } else if (!tipShown && performance.now() - unlockedSince >= 5000) {
+          tipShown = true;
+          showRxTip('PC画面のカラーコード全体が枠に入る距離に調整してください。読み取りにくいときはPC側を「正方形」にすると安定します。');
+        }
+        if (appState.rx.startedAt > 0 && Number.isFinite(p?.decodeMs)) {
+          appState.rx.decodeMsSum += p.decodeMs;
+          appState.rx.decodeFrames += 1;
+        }
+        drawRxGuideOverlay(p);
+        if (p?.required > 0) {
+          const rank = Math.min(p.required, p.rank || 0);
+          const pct = Math.min(99, Math.round((rank / p.required) * 100));
+          $('#rx-bar-fill').style.width = `${pct}%`;
+          $('#rx-progress-bar')?.setAttribute('aria-valuenow', String(pct));
+          $('#rx-pct').textContent = `${pct}%`;
+
+          const locked = Boolean(p.inliers);
+          $('#rx-status-label').textContent = locked
+            ? `読み取り中 · ${rank}/${p.required}ブロック`
+            : '画面へ戻すと続きから再開します';
+
+          // Throttled SR announcements at milestones only (no 60fps aria-live spam)
+          const milestone = Math.floor(pct / 25) * 25;
+          if (locked && appState.rx.lastLockState !== true) {
+            appState.rx.lastLockState = true;
+            announceRx('カラーコードを捉えました。読み取り中です。');
+          } else if (!locked && appState.rx.lastLockState === true) {
+            appState.rx.lastLockState = false;
+            announceRx('画面から外れました。もう一度かざすと続きから再開します。');
+          } else if (milestone >= 25 && milestone > appState.rx.lastMilestonePct) {
+            appState.rx.lastMilestonePct = milestone;
+            announceRx(`読み取り ${milestone}%`);
+          }
+
+          if (appState.rx.startedAt > 0 && appState.rx.sessionBytes > 0 && pct > 2) {
+            const elapsed = (performance.now() - appState.rx.startedAt) / 1000;
+            const gotBytes = (appState.rx.sessionBytes * rank) / p.required;
+            const kbps = Math.round(gotBytes / 1024 / Math.max(0.1, elapsed));
+            const remSec = Math.max(0.2, ((appState.rx.sessionBytes - gotBytes) / 1024) / Math.max(40, kbps));
+            $('#rx-speed').textContent = `${kbps}KB/s · 残りおよそ${Math.ceil(remSec)}秒`;
+          }
+        }
+        return;
+      }
+      if (ev.type === 'final' && ev.bytes) {
+        void renderReceivedBundle(new Uint8Array(ev.bytes), gen);
+      }
+    };
+
+    worker.onerror = () => {
+      if (gen !== appState.rxGen) return;
+      appState.rx.busy = false;
+      stopCameraReceive({ keepResult: false, restoreFocus: true });
+      showRxError('読み取り処理でエラーが発生しました。もう一度「カメラを起動して受け取る」をお試しください。');
+    };
+
+    worker.onmessageerror = () => {
+      appState.rx.busy = false;
+    };
+
+    worker.postMessage({ type: 'probe' });
+  } catch (err) {
+    if (gen !== appState.rxGen) return;
+    const denied = err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError';
+    showRxError(denied
+      ? 'カメラの使用が許可されませんでした。ブラウザのカメラ権限をオンにしてお試しください。'
+      : 'カメラを起動できませんでした。別のアプリがカメラを使用中でないかご確認ください。');
+    stopCameraReceive({ keepResult: false, restoreFocus: true });
+  }
+}
+
+function stopCameraReceive({ keepResult = false, restoreFocus = false } = {}) {
+  appState.rxGen++;
+  appState.rx.active = false;
+  appState.rx.busy = false;
+  document.documentElement.classList.remove('is-rx-camera');
+
+  const video = $('#cam-video');
+  if (appState.rx.pumpHandle) {
+    if (appState.rx.pumpMode === 'rvfc' && typeof video?.cancelVideoFrameCallback === 'function') {
+      video.cancelVideoFrameCallback(appState.rx.pumpHandle);
+    } else if (appState.rx.pumpMode === 'raf') {
+      cancelAnimationFrame(appState.rx.pumpHandle);
+    }
+    appState.rx.pumpHandle = 0;
+    appState.rx.pumpMode = '';
+  }
+
+  appState.rx.worker?.postMessage({ type: 'reset' });
+  appState.rx.worker?.terminate();
+  appState.rx.worker = null;
+
+  if (appState.rx.stream) {
+    for (const t of appState.rx.stream.getTracks()) t.stop();
+    appState.rx.stream = null;
+  }
+  if (video) {
+    video.onloadedmetadata = null;
+    video.onresize = null;
+    video.srcObject = null;
+  }
+  resetCamViewport();
+
+  appState.rx.wakeLock?.release?.().catch(() => {});
+  appState.rx.wakeLock = null;
+  clearRxOverlay();
+  showRxTip('');
+
+  const camVp = $('#cam-viewport');
+  if (camVp) camVp.hidden = true;
+  $('#rx-progress-wrap').hidden = true;
+  $('#rx-speed').textContent = 'ピントが合い、白い四隅が切れない範囲でなるべく大きく映してください';
+  if (!keepResult) {
+    revokeReceivedUrls();
+    const host = $('#rx-result-host');
+    if (host) host.innerHTML = '';
+    $('#cam-idle-prompt').hidden = false;
+    $('#rx-status-label').textContent = '待機中';
+    $('#rx-bar-fill').style.width = '0%';
+    $('#rx-progress-bar')?.setAttribute('aria-valuenow', '0');
+    $('#rx-pct').textContent = '0%';
+  } else {
+    const hasResult = Boolean($('#rx-result-host')?.childElementCount);
+    $('#cam-idle-prompt').hidden = hasResult;
+  }
+  if (restoreFocus) $('#btn-start-cam')?.focus();
+}
+
+function setupSmoothAccordions() {
+  for (const details of $$('.faq-list details')) {
+    const summary = details.querySelector('summary');
+    const body = details.querySelector('.faq-ans');
+    const inner = details.querySelector('.faq-ans-inner');
+    if (!summary || !body || !inner) continue;
+
+    summary.addEventListener('click', e => {
+      e.preventDefault();
+      if (prefersReducedMotion() || typeof body.animate !== 'function') {
+        details.classList.remove('is-closing');
+        details.open = !details.open;
+        return;
+      }
+
+      const isOpening = !details.open || details.classList.contains('is-closing');
+      const liveRectH = details.open ? body.getBoundingClientRect().height : 0;
+      const liveOp = details.open ? (parseFloat(getComputedStyle(body).opacity) || 0) : 0;
+
+      if (details._anim) {
+        details._anim.cancel();
+        details._anim = null;
+      }
+
+      if (isOpening) {
+        details.classList.remove('is-closing');
+        details.open = true;
+        const targetH = inner.offsetHeight;
+        const startH = Math.min(liveRectH, targetH);
+        const startOp = liveRectH > 0 ? liveOp : 0;
+        const anim = body.animate(
+          [
+            { height: `${startH}px`, opacity: startOp },
+            { height: `${targetH}px`, opacity: 1 },
+          ],
+          { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+        );
+        details._anim = anim;
+        anim.onfinish = () => {
+          if (details._anim !== anim) return;
+          details._anim = null;
+          anim.cancel();
+        };
+      } else {
+        const startH = liveRectH || inner.offsetHeight;
+        const startOp = liveOp || 1;
+        details.classList.add('is-closing');
+        const anim = body.animate(
+          [
+            { height: `${startH}px`, opacity: startOp },
+            { height: '0px', opacity: 0 },
+          ],
+          { duration: 200, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+        );
+        details._anim = anim;
+        anim.onfinish = () => {
+          if (details._anim !== anim) return;
+          details._anim = null;
+          details.open = false;
+          details.classList.remove('is-closing');
+          anim.cancel();
+        };
+      }
+    });
+  }
+}
+
+// ============================================================================
+// Wire DOM Events & Initialization
+// ============================================================================
+function init() {
+  initAtmosphere();
+  detectDisplayHz();
+  if (document.documentElement.dataset.view !== 'receive') {
+    renderPrepQr();
+  }
+  setupSmoothAccordions();
+
+  // Re-render prep QR if dev:lan meta override is injected or updated dynamically
+  if (typeof MutationObserver === 'function' && document.head) {
+    new MutationObserver(muts => {
+      if (muts.some(m => [...m.addedNodes, ...m.removedNodes].some(n => n.nodeName === 'META') || m.target?.nodeName === 'META')) {
+        renderPrepQr();
+      }
+    }).observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ['content'] });
+  }
+
+  // Re-acquire WakeLock cleanly after tab background/foreground transitions
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (appState.tx.running && !appState.tx.paused && !appState.tx.wakeLock) {
+      void acquireWakeLock().then(wl => {
+        if (wl && appState.tx.running && !appState.tx.paused) appState.tx.wakeLock = wl;
+        else wl?.release?.().catch(() => {});
+      });
+    }
+    if (appState.rx.active && !appState.rx.wakeLock) {
+      void acquireWakeLock().then(wl => {
+        if (wl && appState.rx.active) appState.rx.wakeLock = wl;
+        else wl?.release?.().catch(() => {});
+      });
+    }
+  });
+
+  // Release all Blob URLs & codecs on page unload
+  window.addEventListener('pagehide', () => {
+    revokeAllSendUrls();
+    revokeReceivedUrls();
+    stopTransmission({ keepView: true, restoreFocus: false, bumpGen: false });
+    stopCameraReceive({ keepResult: false, restoreFocus: false });
+  });
+
+  const fileInput = $('#file-input');
+  $('#btn-pick-files')?.addEventListener('click', () => fileInput?.click());
+  $('#btn-add-more')?.addEventListener('click', () => fileInput?.click());
+  fileInput?.addEventListener('change', async () => {
+    if (fileInput.files?.length) {
+      await addFilesFromBlobList(Array.from(fileInput.files));
+      fileInput.value = '';
+    }
+  });
+
+  $('#btn-clear-files')?.addEventListener('click', () => {
+    revokeAllSendUrls();
+    appState.rawEntries = [];
+    appState.optimizedCache = null;
+    appState.optFeedbackText = '';
+    appState.optGen++;
+    appState.imageMode = 'original';
+    $('#btn-img-lite')?.setAttribute('aria-pressed', 'false');
+    showSendError('');
+    runStageMorph(() => {
+      renderSendFiles();
+      updateSendSummary();
+    }, () => {
+      $('#btn-pick-files')?.focus();
+    });
+  });
+
+  // Flicker-free drag-and-drop using dragDepth counter + tactile pane illumination
+  const dropZone = $('#send-drop-zone');
+  const sendPane = $('#pc-stage-box');
+  const stage = $('.glass-tray');
+  const setDragVisual = on => {
+    dropZone?.classList.toggle('is-dragover', on);
+    sendPane?.classList.toggle('is-dragover', on);
+  };
+  if (stage) {
+    stage.addEventListener('dragenter', e => {
+      e.preventDefault();
+      dragDepth++;
+      setDragVisual(true);
+    });
+    stage.addEventListener('dragover', e => {
+      e.preventDefault();
+      setDragVisual(true);
+    });
+    stage.addEventListener('dragleave', e => {
+      e.preventDefault();
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) setDragVisual(false);
+    });
+    stage.addEventListener('drop', async e => {
+      e.preventDefault();
+      dragDepth = 0;
+      setDragVisual(false);
+      if (e.dataTransfer?.files?.length) {
+        const dropped = Array.from(e.dataTransfer.files);
+        if (appState.tx.running) stopTransmission({ restoreFocus: false });
+        await addFilesFromBlobList(dropped);
+      }
+    });
+  }
+
+  // Escape closes Note Composer / Step 02; Space & Enter start TX on Step 02 when tray is in view
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (appState.noteComposerOpen) {
+        appState.noteComposerOpen = false;
+        renderSendFiles();
+        $('#btn-open-note')?.focus();
+      } else if (appState.viewMode === 'site' && appState.sendStep === 'phone' && !appState.tx.running) {
+        setSendStep('files');
+      }
+      return;
+    }
+
+    if ((e.key === ' ' || e.key === 'Enter')
+      && appState.viewMode === 'site'
+      && appState.sendStep === 'phone'
+      && !appState.tx.running
+      && appState.rawEntries.length > 0
+      && !$('#btn-start-tx')?.disabled
+      && !e.repeat
+      && !e.metaKey
+      && !e.ctrlKey
+      && !e.altKey
+      && !e.defaultPrevented) {
+      const active = document.activeElement;
+      if (active?.closest?.('button, a, input, textarea, select, summary, [contenteditable="true"]')) return;
+      const trayRect = $('#glass-tray')?.getBoundingClientRect();
+      if (!trayRect || trayRect.top >= window.innerHeight * 0.85 || trayRect.bottom <= 80) return;
+      e.preventDefault();
+      void startTransmission();
+    }
+  });
+
+  // Global Ctrl+V / Cmd+V screenshot paste into PC Sender
+  window.addEventListener('paste', async e => {
+    if (appState.viewMode !== 'site' || isTouchPhone()) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === 'TEXTAREA' || tag === 'INPUT') return;
+    const items = Array.from(e.clipboardData?.items || []);
+    const files = items.filter(it => it.kind === 'file').map(it => it.getAsFile()).filter(Boolean);
+    if (files.length) {
+      e.preventDefault();
+      if (appState.tx.running) stopTransmission({ restoreFocus: false });
+      await addFilesFromBlobList(files);
+    }
+  });
+
+  // Note composer (reliable focus inside and after View Transition)
+  $('#btn-open-note')?.addEventListener('click', () => {
+    showSendError('');
+    runStageMorph(() => {
+      appState.noteComposerOpen = true;
+      renderSendFiles();
+    }, () => {
+      $('#note-textarea')?.focus();
+    });
+  });
+  $('#btn-cancel-note')?.addEventListener('click', () => {
+    showSendError('');
+    runStageMorph(() => {
+      appState.noteComposerOpen = false;
+      renderSendFiles();
+    }, () => {
+      (appState.rawEntries.length > 0 ? getPrimaryFileActionBtn() : $('#btn-open-note'))?.focus();
+    });
+  });
+  $('#btn-save-note')?.addEventListener('click', () => {
+    const val = ($('#note-textarea')?.value || '').trim();
+    if (!val) {
+      showSendError('送るテキストを入力してください。');
+      $('#note-textarea')?.focus();
+      return;
+    }
+    const bytes = new TextEncoder().encode(val);
+    appState.rawEntries.push({
+      id: nextEntryId++,
+      name: `memo-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}.txt`,
+      type: 'text/plain',
+      bytes,
+      isNote: true,
+      thumbUrl: null,
+    });
+    $('#note-textarea').value = '';
+    appState.noteComposerOpen = false;
+    appState.sendStep = 'files';
+    invalidateOptimizedCache();
+    showSendError('');
+    renderSendFiles();
+    updateSendSummary();
+    getPrimaryFileActionBtn()?.focus();
+  });
+
+  // Quick samples (Photos, PDF, Audio) + Bento Card 1 real-sample connection
+  $('#sample-photos')?.addEventListener('click', async () => {
+    const photos = await generateSamplePhotos();
+    await addFilesFromBlobList(photos);
+  });
+  $('#btn-try-sample-photos')?.addEventListener('click', async () => {
+    scrollWorkspaceIntoView();
+    if (appState.tx.running) stopTransmission({ restoreFocus: false });
+    revokeAllSendUrls();
+    appState.rawEntries = [];
+    invalidateOptimizedCache();
+    appState.imageMode = 'original';
+    $('#btn-img-lite')?.setAttribute('aria-pressed', 'false');
+    const photos = await generateSamplePhotos();
+    await addFilesFromBlobList(photos);
+  });
+  $('#sample-pdf')?.addEventListener('click', async () => {
+    const pdf = await generateSamplePdf();
+    await addFilesFromBlobList([pdf]);
+  });
+  $('#sample-audio')?.addEventListener('click', async () => {
+    const wav = new File([createSampleWavBytes()], 'sample-chime.wav', { type: 'audio/wav' });
+    await addFilesFromBlobList([wav]);
+  });
+
+  // Progressive toggles
+  $('#btn-img-lite')?.addEventListener('click', async e => {
+    const btn = e.currentTarget;
+    const next = appState.imageMode !== 'compact';
+    appState.imageMode = next ? 'compact' : 'original';
+    btn.setAttribute('aria-pressed', String(next));
+    if (next) {
+      appState.optFeedbackText = '最適化しています…';
+      updateSendOptionNote();
+      await ensureOptimizedEntries();
+    } else {
+      appState.optFeedbackText = '';
+    }
+    renderSendFiles();
+    updateSendSummary();
+  });
+
+  $$('[data-tx-shape]').forEach(btn => {
+    btn.addEventListener('click', () => setFrameShape(btn.dataset.txShape));
+  });
+
+  $('#btn-rx-to-site')?.addEventListener('click', () => {
+    try { history.replaceState(null, '', `${window.location.pathname}${window.location.search}#about`); } catch {}
+    setViewMode('site');
+    window.scrollTo(0, 0);
+  });
+  for (const rxTrigger of [$('#btn-open-rx-hero'), $('#btn-tray-open-rx')]) {
+    rxTrigger?.addEventListener('click', e => {
+      e.preventDefault();
+      if (window.location.hash !== '#r') {
+        window.location.hash = '#r';
+      } else {
+        setViewMode('receive', { focusPrimary: true });
+      }
+    });
+  }
+
+  // Step Rail & 3-Step Flow Controls
+  $('#btn-step-files')?.addEventListener('click', () => setSendStep('files'));
+  $('#btn-step-phone')?.addEventListener('click', () => setSendStep('phone'));
+  $('#btn-step-stream')?.addEventListener('click', () => {
+    if (!appState.tx.running && appState.rawEntries.length > 0 && !$('#btn-step-stream')?.disabled) {
+      void startTransmission();
+    }
+  });
+  $('#btn-to-phone-step')?.addEventListener('click', () => setSendStep('phone'));
+  $('#btn-quick-start-tx')?.addEventListener('click', () => void startTransmission());
+  $('#btn-phone-back-files')?.addEventListener('click', () => setSendStep('files'));
+  $('#btn-phone-pick-first')?.addEventListener('click', () => setSendStep('files'));
+
+  // TX Controls (2 focused controls: Shape, Stop; Step 02 rail returns to QR)
+  $('#btn-start-tx')?.addEventListener('click', () => void startTransmission());
+  $('#btn-tx-back')?.addEventListener('click', () => stopTransmission());
+
+  // Camera Receive Controls
+  $('#btn-start-cam')?.addEventListener('click', () => void startCameraReceive());
+  $('#btn-stop-cam')?.addEventListener('click', () => stopCameraReceive({ keepResult: true, restoreFocus: true }));
+
+  // Interactive 3D Teardown diagram highlight (hover preview + click/keyboard pin)
+  const howSection = $('#how');
+  const stepBtns = $$('[data-step-target]');
+  const syncFocusPart = hoverTarget => {
+    if (!howSection) return;
+    const active = hoverTarget || appState.pinnedStepTarget;
+    if (active) howSection.dataset.focusPart = active;
+    else delete howSection.dataset.focusPart;
+  };
+  stepBtns.forEach(btn => {
+    const target = btn.dataset.stepTarget;
+    btn.addEventListener('mouseenter', () => syncFocusPart(target));
+    btn.addEventListener('mouseleave', () => syncFocusPart(''));
+    btn.addEventListener('focusin', () => syncFocusPart(target));
+    btn.addEventListener('focusout', () => syncFocusPart(''));
+    btn.addEventListener('click', () => {
+      appState.pinnedStepTarget = appState.pinnedStepTarget === target ? '' : target;
+      stepBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stepTarget === appState.pinnedStepTarget)));
+      syncFocusPart('');
+    });
+  });
+
+  // Device & URL hash routing:
+  // - Touch smartphones default directly to Receive View (#rx-page) on / and #r/#receive
+  // - Desktop/tablets default to Site View (with Send-only #tool) unless #r/#receive is opened
+  const explicitSiteHashes = new Set(['#about', '#tool', '#principle', '#oss', '#faq', '#notes']);
+  const applyHashView = () => {
+    const h = window.location.hash;
+    if (h === '#r' || h === '#receive' || (isTouchPhone() && !explicitSiteHashes.has(h))) {
+      setViewMode('receive');
+      return;
+    }
+    setViewMode('site');
+  };
+  applyHashView();
+  window.addEventListener('hashchange', () => { applyHashView(); });
+
+  renderSendFiles();
+  updateSendSummary();
+
+  // Offline Service Worker registration — only show "準備OK" once SW is genuinely active/ready
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    navigator.serviceWorker.register('./sw.js')
+      .then(() => navigator.serviceWorker.ready)
+      .then(() => {
+        const swNote = $('#sw-status-text');
+        if (swNote) swNote.textContent = 'オフライン動作準備OK';
+      })
+      .catch(() => {});
+  }
+}
+
+init();

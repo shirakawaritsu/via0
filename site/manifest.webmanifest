@@ -1,0 +1,29 @@
+{
+  "name": "via0 — PC画面の光でスマートフォンへファイルを送る",
+  "short_name": "via0",
+  "description": "動くカラーコードが運ぶのはURLではなくファイルの中身そのものです。スマートフォンで受信画面を開いてPC画面へかざすと、写真やPDFや音声が外部サーバーを1バイトも通らずに届きます。",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#A4C8D6",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

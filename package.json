@@ -1,0 +1,20 @@
+{
+  "name": "via0",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "白川 律 (shirakawaritsu)",
+  "description": "Zero-server optical file transfer from PC screen to smartphone camera",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shirakawaritsu/via0.git"
+  },
+  "scripts": {
+    "diagrams": "node scripts/build-diagrams.mjs",
+    "dev": "node scripts/dev-server.mjs",
+    "dev:lan": "node scripts/serve-lan-https.mjs",
+    "test:sdk": "node tests/test-sdk.mjs",
+    "audit": "node tests/audit-all.mjs"
+  }
+}

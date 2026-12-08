@@ -1,0 +1,1359 @@
+<!doctype html>
+<html lang="ja" data-view="site">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; worker-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="theme-color" content="#A4C8D6" id="meta-theme-color">
+  <title>via0 — PC画面の光でスマートフォンへファイルを送る</title>
+  <meta name="description" content="動くカラーコードが運ぶのはURLではなくファイルの中身そのものです。スマートフォンで受信画面を開いてPC画面へかざすと、写真やPDFや音声が外部サーバーを1バイトも通らずに届きます。">
+  <link rel="canonical" href="https://via0.lolipop-now.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="via0">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:title" content="via0 — PC画面の光でスマートフォンへファイルを送る">
+  <meta property="og:description" content="動くカラーコードが運ぶのはURLではなくファイルの中身そのものです。専用アプリもログインも不要で、外部サーバーを1バイトも通らずに届きます。">
+  <meta property="og:url" content="https://via0.lolipop-now.app/">
+  <meta property="og:image" content="https://via0.lolipop-now.app/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="via0 — PC画面の光でスマートフォンへファイルを送る（外部通信 0 B / MIT OSS）">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="via0 — PC画面の光でスマートフォンへファイルを送る">
+  <meta name="twitter:description" content="動くカラーコードが運ぶのはURLではなくファイルの中身そのものです。外部サーバーを1バイトも通らずに届きます。">
+  <meta name="twitter:image" content="https://via0.lolipop-now.app/assets/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="preload" href="./assets/fonts/dotgothic16-ui.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./styles/tokens.css">
+  <link rel="stylesheet" href="./styles/main.css">
+  <script src="./app/boot.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">送信エリアへ移動</a>
+
+  <div class="sky-backdrop" id="sky-backdrop" aria-hidden="true">
+    <div class="cloud-layer">
+      <div class="cloud-strip cloud-strip-a"></div>
+    </div>
+    <div class="sky-fade"></div>
+    <canvas id="sky-grain"></canvas>
+  </div>
+
+  <main id="top">
+    <!-- =========================================================
+         ACT 1: EDITORIAL MASTHEAD + RETRO-PC PIXEL PREVIEW (OVER DAYLIGHT SKY)
+         ========================================================= -->
+    <section class="act-hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <div class="masthead-brand">
+            <svg width="20" height="20" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="2" y="2" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"/>
+              <rect x="6" y="6" width="4" height="4" fill="var(--accent)"/>
+            </svg>
+            <span class="masthead-name">via0</span>
+            <span class="masthead-meta">· MIT OSS</span>
+            <span class="masthead-meta" aria-hidden="true">·</span>
+            <a class="masthead-link" href="https://github.com/shirakawaritsu/via0" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
+          <h1 class="hero-h1">PC画面の光で、スマートフォンへファイルを送る。</h1>
+          <p class="hero-lead">
+            動くカラーコードが運ぶのはURLではなくファイルの中身そのものです。専用アプリもログインも不要で、ファイル本体は外部サーバーを1バイトも通らずに届きます。
+          </p>
+          <p class="hero-specs">
+            <span>Wi-Fi不要</span>
+            <span aria-hidden="true">·</span>
+            <span>ログイン不要</span>
+            <span aria-hidden="true">·</span>
+            <span>転送時の外部通信 0 B</span>
+          </p>
+          <div class="hero-mobile-only-cta">
+            <a class="btn-primary hero-mobile-rx-btn" id="btn-open-rx-hero" href="#r">受信画面へ戻る</a>
+          </div>
+        </div>
+
+        <aside class="pc-win hero-preview-win" aria-label="via0 光転送のドット絵プレビュー">
+          <div class="pc-bar">
+            <div class="pc-bar-left">
+              <span>via0.preview</span>
+            </div>
+          </div>
+          <div class="hero-preview-body">
+            <canvas id="hero-visual" width="420" height="224" aria-label="PC画面の光コードからスマートフォンカメラへファイルが直接届くドット絵アニメーション"></canvas>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         DEDICATED SMARTPHONE RECEIVER VIEW (#r / #receive / mobile root)
+         3-State UX: Idle 1-Screen -> Fullscreen Camera Viewfinder -> Light Result
+         ========================================================= -->
+    <div class="act-receive" id="rx-page" role="region" aria-label="via0 受信画面">
+      <div class="wrap rx-wrap">
+        <div class="rx-head">
+          <div class="masthead-brand rx-brand">
+            <svg width="18" height="18" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="2" y="2" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"/>
+              <rect x="6" y="6" width="4" height="4" fill="var(--accent)"/>
+            </svg>
+            <span class="masthead-name">via0</span>
+            <span class="masthead-meta">· OPTICAL RECEIVER</span>
+          </div>
+          <h1 class="rx-title">PC画面の光を受け取る</h1>
+          <p class="rx-lead">カメラ映像は端末内だけで処理され、外部へは1バイトも送信されません。</p>
+        </div>
+
+        <div class="pc-win rx-win">
+          <div class="pc-bar">
+            <div class="pc-bar-left">
+              <span>via0 · カメラ受信</span>
+            </div>
+          </div>
+
+          <div class="glass-well rx-well">
+            <div class="rx-layout">
+              <div class="rx-idle" id="cam-idle-prompt">
+                <ol class="rx-steps" aria-label="受け取りの手順">
+                  <li>
+                    <span class="rx-step-num">01</span>
+                    <div class="rx-step-text">
+                      <strong>PC画面にカラーコードを映す</strong>
+                      <span>PCのvia0で送るファイルを選び、「画面に映して送る」を押します。</span>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="rx-step-num">02</span>
+                    <div class="rx-step-text">
+                      <strong>白い四隅が切れない範囲で大きく映す</strong>
+                      <span>カメラが全画面で開きます。白い四隅がすべて入り、ピントが合う範囲でなるべく大きく映してください。</span>
+                    </div>
+                  </li>
+                </ol>
+                <div class="rx-launch-actions">
+                  <button type="button" class="btn btn--primary rx-start-btn" id="btn-start-cam">カメラを起動して受け取る</button>
+                </div>
+              </div>
+
+              <p class="sr-only" id="rx-live-status" role="status" aria-live="polite"></p>
+              <div class="error-banner" id="rx-error" role="alert"></div>
+              <div class="received-output" id="rx-result-host"></div>
+            </div>
+          </div>
+
+          <div class="tray-foot rx-tray-foot">
+            <span class="tray-foot-label">転送時の外部通信 0 B · 端末内 SHA-256 照合</span>
+            <button type="button" class="rx-site-link" id="btn-rx-to-site">via0について読む</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fullscreen Camera-App Viewfinder Overlay (State B: zero scroll, zero inner margin box) -->
+      <div class="cam-viewport" id="cam-viewport" hidden>
+        <video class="cam-video" id="cam-video" playsinline muted></video>
+        <canvas class="cam-overlay" id="cam-overlay" width="960" height="600" aria-hidden="true"></canvas>
+
+        <div class="cam-hud-top">
+          <div class="cam-hud-pill">
+            <span class="cam-live-dot" aria-hidden="true"></span>
+            <span id="rx-status-label">待機中</span>
+          </div>
+          <button type="button" class="cam-close-btn" id="btn-stop-cam" aria-label="カメラを閉じて待機画面へ戻る">× とじる</button>
+        </div>
+
+        <div class="cam-hud-bottom">
+          <div class="cam-tip-toast" id="rx-tip-banner" hidden></div>
+          <div class="cam-hud-panel tabular" id="rx-progress-wrap" hidden>
+            <div class="cam-progress-meta">
+              <span id="rx-speed">ピントが合い、白い四隅が切れない範囲でなるべく大きく映してください</span>
+              <span class="cam-pct" id="rx-pct">0%</span>
+            </div>
+            <div class="rx-bar-track cam-bar-track" id="rx-progress-bar" role="progressbar" aria-label="受信の進み具合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="rx-bar-fill" id="rx-bar-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         ACT 2: SINGLE-PURPOSE PC OPTICAL SENDER (CALM WARM STONE)
+         ========================================================= -->
+    <section class="act-tool" id="tool">
+      <div class="wrap">
+        <div class="stage-shell" id="workspace" tabindex="-1">
+          <!-- Touch Smartphone viewing #about: Receive-only redirect card -->
+          <div class="pc-win mobile-rx-only-card">
+            <div class="pc-bar">
+              <div class="pc-bar-left">
+                <span>via0 · カメラ受信</span>
+              </div>
+            </div>
+            <div class="glass-well mobile-rx-card-body">
+              <p class="drop-heading">スマートフォンは受信専用です</p>
+              <p class="drop-sub">PCでvia0を開いてファイルを画面に映し、スマートフォンの受信画面からカメラを向けて受け取ってください。</p>
+              <a class="btn btn--primary" id="btn-tray-open-rx" href="#r">カメラ受信画面を開く</a>
+            </div>
+          </div>
+
+          <!-- Desktop / Tablet: Clean Classic-PC Architectural Split Window -->
+          <div class="pc-win glass-tray pc-send-only" id="glass-tray">
+            <div class="pc-bar">
+              <div class="pc-bar-left">
+                <span>via0 · 光学ファイル送信</span>
+              </div>
+              <span class="pc-state sr-only" id="win-state-bar">READY · 0 B EXTERNAL</span>
+            </div>
+
+            <input type="file" id="file-input" multiple hidden>
+
+            <!-- Single-Column 3-Step Optical Sender (01 Choose -> 02 Open Phone -> 03 Stream) -->
+            <div class="pc-stage-box" id="pc-stage-box">
+              <nav class="step-rail" id="tx-step-rail" aria-label="送信の手順">
+                <ol class="step-rail-list">
+                  <li class="step-rail-item" data-step-item="files">
+                    <button type="button" class="step-rail-btn" id="btn-step-files" aria-current="step">
+                      <span class="step-rail-num">01</span>
+                      <span class="step-rail-text">ファイルを選ぶ</span>
+                    </button>
+                  </li>
+                  <li class="step-rail-sep" aria-hidden="true">
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke-linecap="square"/></svg>
+                  </li>
+                  <li class="step-rail-item" data-step-item="phone">
+                    <button type="button" class="step-rail-btn" id="btn-step-phone">
+                      <span class="step-rail-num">02</span>
+                      <span class="step-rail-text">スマホで開く</span>
+                    </button>
+                  </li>
+                  <li class="step-rail-sep" aria-hidden="true">
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke-linecap="square"/></svg>
+                  </li>
+                  <li class="step-rail-item" data-step-item="stream">
+                    <button type="button" class="step-rail-btn" id="btn-step-stream" disabled>
+                      <span class="step-rail-num">03</span>
+                      <span class="step-rail-text">光で送る</span>
+                    </button>
+                  </li>
+                </ol>
+              </nav>
+
+              <!-- STEP 01: Choose Files / Note / Selected List -->
+              <div class="pc-step-pane" id="send-step-files">
+                <div id="send-empty-wrap">
+                  <div class="drop-zone" id="send-drop-zone">
+                    <svg class="drop-reticle" width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M4.5 8V4.5H8M16 4.5h3.5V8M19.5 16v3.5H16M8 19.5H4.5V16" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>
+                      <rect x="8.2" y="8.2" width="3.3" height="3.3" fill="var(--ray-blue)"/>
+                      <rect x="12.5" y="8.2" width="3.3" height="3.3" fill="var(--ray-sky)"/>
+                      <rect x="8.2" y="12.5" width="3.3" height="3.3" fill="var(--ray-amber)"/>
+                      <rect x="12.5" y="12.5" width="3.3" height="3.3" fill="var(--ray-rose)"/>
+                    </svg>
+                    <div>
+                      <p class="drop-heading">写真やファイルをここへドロップ</p>
+                      <p class="drop-sub">複数ファイルの選択・ドロップに対応しています。</p>
+                    </div>
+                    <div class="drop-actions">
+                      <button type="button" class="btn btn--primary btn--icon-lead" id="btn-pick-files">
+                        <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                          <path d="M9 3.5v11M3.5 9h11" stroke-linecap="square"/>
+                        </svg>
+                        <span>ファイルを選ぶ</span>
+                      </button>
+                      <button type="button" class="btn btn--sec btn--icon-lead" id="btn-open-note">
+                        <svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
+                          <rect x="3" y="2.8" width="12" height="12.4"/>
+                          <path d="M6.2 6.8h5.6M6.2 10h4" stroke-linecap="square"/>
+                        </svg>
+                        <span>メモを書く</span>
+                      </button>
+                    </div>
+                    <p class="drop-limit-note">合計サイズ上限 40 MiB（最大64ファイル）</p>
+                  </div>
+
+                  <div class="sample-inline" id="tray-quick-bar">
+                    <span class="sample-inline-label">サンプルで試す：</span>
+                    <button type="button" class="sample-link" id="sample-photos">写真3枚 (2.7MB)</button>
+                    <span class="sample-sep" aria-hidden="true">·</span>
+                    <button type="button" class="sample-link" id="sample-pdf">PDF (0.9MB)</button>
+                    <span class="sample-sep" aria-hidden="true">·</span>
+                    <button type="button" class="sample-link" id="sample-audio">音声 (1.7MB)</button>
+                  </div>
+                </div>
+
+                <div class="note-composer" id="send-note-composer" hidden>
+                  <label class="field-label" for="note-textarea">
+                    <span>メモや長文テキストを送る</span>
+                    <span class="file-sub">静止QRに入らない長文もそのまま送れます</span>
+                  </label>
+                  <textarea class="note-textarea" id="note-textarea" placeholder="例：会場のWi-Fi情報やURL一覧など"></textarea>
+                  <div class="action-row">
+                    <button type="button" class="btn btn--primary btn--sm" id="btn-save-note">リストへ追加</button>
+                    <button type="button" class="btn btn--sec btn--sm" id="btn-cancel-note">戻る</button>
+                  </div>
+                </div>
+
+                <div class="selected-view" id="send-selected" hidden>
+                  <div class="sel-header">
+                    <div class="sel-summary tabular">
+                      <span class="sel-count" id="sel-summary-text">0件（0 B）</span>
+                      <span class="eta-pill" id="sel-eta-badge">目安 約1秒</span>
+                    </div>
+                    <div class="sel-head-actions">
+                      <button type="button" class="quiet-btn" id="btn-add-more">追加</button>
+                      <button type="button" class="quiet-btn" id="btn-clear-files">クリア</button>
+                    </div>
+                  </div>
+
+                  <div class="file-list" id="send-file-list"></div>
+
+                  <div class="sel-footer">
+                    <div class="sel-options-wrap">
+                      <div class="sel-options">
+                        <div class="shape-seg" role="group" aria-label="表示サイズ">
+                          <button type="button" class="shape-seg-btn" data-tx-shape="turbo" aria-pressed="true">ワイド</button>
+                          <button type="button" class="shape-seg-btn" data-tx-shape="standard" aria-pressed="false">正方形</button>
+                        </div>
+                        <button type="button" class="toggle-chip" id="btn-img-lite" aria-pressed="false" hidden title="長辺2048pxに縮小して転送時間を短縮">
+                          <span class="chip-ring" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2.2 6.2l2.5 2.5 5.1-5.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                          <span>スマホ向けに軽くする</span>
+                        </button>
+                      </div>
+                      <p class="sel-option-hint">通常は「ワイド」が最速です。ウィンドウが狭いときや読み取りにくい端末では「正方形」が安定します（送信中も切替可）。</p>
+                      <p class="sel-option-note" id="sel-option-note"></p>
+                    </div>
+                    <div class="sel-cta-group">
+                      <button type="button" class="btn btn--sec is-secondary-action" id="btn-quick-start-tx">スマホ準備済み・すぐ映す</button>
+                      <button type="button" class="btn btn--primary is-primary-action" id="btn-to-phone-step">次へ：スマホで開く</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- STEP 02: Open Receiver on Smartphone (Dedicated Spacious QR Stage) -->
+              <div class="pc-step-pane pc-step-phone" id="send-step-phone" hidden>
+                <div class="phone-step-bar">
+                  <div class="sel-summary tabular">
+                    <span class="sel-count" id="phone-summary-text">ファイル未選択</span>
+                    <span class="eta-pill" id="phone-eta-badge" hidden>目安 約1秒</span>
+                  </div>
+                  <button type="button" class="quiet-btn" id="btn-phone-back-files">ファイルを変更</button>
+                </div>
+
+                <div class="phone-step-grid" id="prep-qr-card">
+                  <div class="prep-qr-frame" id="prep-qr-frame">
+                    <div class="prep-qr-box" id="prep-qr-svg"></div>
+                  </div>
+                  <div class="phone-step-guide">
+                    <h3 class="phone-step-heading" id="phone-step-title" tabindex="-1">スマホの標準カメラで受信画面を開く</h3>
+                    <ol class="phone-guide-steps">
+                      <li>
+                        <span class="phone-guide-num">01</span>
+                        <span>左の白黒QRをスマートフォンの標準カメラで読み取り、受信専用ページを開きます。</span>
+                      </li>
+                      <li>
+                        <span class="phone-guide-num">02</span>
+                        <span>開いたら「カメラを起動して受け取る」を押して待機してください。</span>
+                      </li>
+                    </ol>
+                    <p class="prep-qr-sub">動くカラーコードは標準カメラでは読めません。</p>
+                    <div class="qr-warn" id="prep-qr-local-warn" hidden>localhost のURLはスマホから開けません。ローカル実機テストは <code>npm run dev:lan</code> を使うか、公開HTTPS URLで開いてください。</div>
+                    <p class="prep-qr-lan-note" id="prep-qr-lan-info" hidden>LANテスト中：初回のみスマホの証明書警告で「詳細を表示 → 閲覧」を選んでください。</p>
+                    <div class="prep-qr-url" id="prep-qr-url"></div>
+                  </div>
+                </div>
+
+                <div class="phone-step-footer">
+                  <p class="phone-kbd-hint" id="phone-kbd-hint">カメラを起動できたら、右のボタンまたは <kbd class="kbd-chip">Space</kbd> / <kbd class="kbd-chip">Enter</kbd> で開始できます</p>
+                  <div class="phone-step-actions">
+                    <button type="button" class="btn btn--primary" id="btn-start-tx">カメラを起動できたら映す</button>
+                    <button type="button" class="btn btn--primary" id="btn-phone-pick-first" hidden>送るファイルを選ぶ</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="error-banner" id="send-error" role="alert"></div>
+
+              <!-- STEP 03: Active Optical Streaming State (2 Focused Controls: Shape, Stop) -->
+              <div class="tx-active-stage" id="tx-active-stage" hidden>
+                <div class="tx-top-bar">
+                  <div class="tx-heading-col">
+                    <div class="tx-title-row">
+                      <span class="tx-live-dot" id="tx-live-dot" aria-hidden="true"></span>
+                      <h3 class="tx-title tabular" id="tx-summary-title" tabindex="-1">画面に映しています</h3>
+                    </div>
+                    <p class="tx-sub" id="tx-summary-sub">スマホの受信カメラで白い四隅すべてを映し、保存できたら「送信をとめる」を押してください</p>
+                  </div>
+                  <div class="tx-controls">
+                    <div class="shape-seg shape-seg--sm" role="group" aria-label="送信中の表示サイズ">
+                      <button type="button" class="shape-seg-btn" data-tx-shape="turbo" aria-pressed="true">ワイド</button>
+                      <button type="button" class="shape-seg-btn" data-tx-shape="standard" aria-pressed="false">正方形</button>
+                    </div>
+                    <div class="tx-action-group">
+                      <button type="button" class="btn btn--stop btn--sm" id="btn-tx-back">送信をとめる</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="tx-stage-well">
+                  <div class="tx-canvas-frame" id="tx-canvas-frame">
+                    <canvas class="tx-canvas" id="tx-canvas" width="1632" height="1080" aria-label="送信中の動くカラーコード映像"></canvas>
+                  </div>
+                </div>
+
+                <div class="tx-foot-note">
+                  <span>画面を少し明るくして照明の映り込みを避けると速く読み取れます</span>
+                  <span>読み取りにくいときは上の「正方形」へ切り替えられます</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ACT 3: 30-SECOND REVEAL & ALTERNATING EDITORIAL MANUAL SPREAD
+         ========================================================= -->
+    <section class="act-principle" id="principle">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-kicker">01 · MECHANISM</span>
+          <h2 class="sec-title">QRコードは引換券、via0は現物</h2>
+          <p class="sec-sub">白黒QRで受信ページを開き、動くカラーコードでファイル本体を受け取ります。</p>
+        </div>
+
+        <div class="two-col ticket-vs-payload">
+          <div class="prose-col prose-col--ticket">
+            <span class="ink-chip">引換券方式</span>
+            <h3>普段のQRやペアリング光は裏側で別回線を使っている</h3>
+            <p>
+              一般的な静止QRコード1枚に入るデータ量は、最大でも約3 KB（2,953バイト）です。スマートフォンの写真1枚（約3 MB）は静止QR1,000枚分以上にあたるため、お店のメニューQRやChromeの「このページのQRコードを作成」が渡しているのはURL（ネット上の住所）だけです。
+            </p>
+            <p>
+              またデジカメやプリンターの転送QRは臨時Wi-Fiの接続設定を渡し、iPhoneの機種変更やApple Watchに出てくるモヤモヤした光の粒も、最初の認証鍵だけを渡し、データ本体はBluetoothやWi-Fiに切り替えて送ります。
+            </p>
+          </div>
+          <div class="prose-col prose-col--payload">
+            <span class="ink-chip">現物直送</span>
+            <h3>via0は画面の光そのものにファイル本体を乗せる</h3>
+            <p>
+              via0も最初の1回だけは白黒QRで受信ページを開きます。違いはそこからです。ページが開いたあとは写真やPDFの中身そのものを多層のカラータイルに変えて毎秒60コマで映し、外部サーバーもWi-Fi切替も使わずに目の前のカメラへ直接手渡します。
+            </p>
+            <p>
+              CSPで <code>connect-src 'none'</code> を指定して外部への通信を禁止しており、ページ読み込み後の転送は開発者ツールの Network タブで外部通信 0 B を確かめられます。
+            </p>
+          </div>
+        </div>
+
+        <!-- Static Diagram 1: Data Route Comparison -->
+        <div class="pc-win route-win" id="route-diagram" role="region" aria-label="一般的なQR・クラウド共有とvia0光転送の経路比較">
+          <div class="pc-bar">
+            <div class="pc-bar-left">
+              <span>route.compare · データの通り道の違い</span>
+            </div>
+          </div>
+
+          <div class="route-body">
+            <div class="route-lane route-lane--cloud">
+              <div class="route-lane-head">
+                <span class="route-lane-title">一般的なQR・クラウド共有</span>
+                <span class="route-lane-meta">外部サーバー経由（アップロード＆取得が発生）</span>
+              </div>
+              <div class="route-flow">
+                <div class="route-node">
+                  <svg class="px-ico" width="18" height="18" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                    <path d="M1 2h14v10H1V2zm2 2v6h10V4H3zm3 9h4v1H6v-1zm-2 1h8v1H4v-1z" fill="currentColor"/>
+                  </svg>
+                  <strong>PC</strong>
+                  <span>ファイル本体</span>
+                </div>
+                <div class="route-arrow" aria-hidden="true">
+                  <span class="route-arrow-label">アップロード</span>
+                  <span class="route-arrow-line"><i class="route-packet route-packet--up"></i></span>
+                </div>
+                <div class="route-node route-node--server">
+                  <svg class="px-ico" width="18" height="18" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                    <path d="M2 2h12v5H2V2zm2 2v1h2V4H4zm6 0v1h2V4h-2zM2 9h12v5H2V9zm2 2v1h2v-1H4zm6 0v1h2v-1h-2z" fill="currentColor"/>
+                  </svg>
+                  <strong>外部サーバー</strong>
+                  <span>一時保存・通信発生</span>
+                </div>
+                <div class="route-arrow" aria-hidden="true">
+                  <span class="route-arrow-label">URLのQR → 取得</span>
+                  <span class="route-arrow-line"><i class="route-packet route-packet--down"></i></span>
+                </div>
+                <div class="route-node">
+                  <svg class="px-ico" width="18" height="18" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                    <path d="M4 1h8v14H4V1zm2 2v9h4V3H6zm1 10h2v1H7v-1z" fill="currentColor"/>
+                  </svg>
+                  <strong>スマホ</strong>
+                  <span>ダウンロード</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="route-lane route-lane--via0">
+              <div class="route-lane-head">
+                <span class="route-lane-title">via0 の光転送</span>
+                <span class="route-lane-meta route-lane-meta--accent">外部通信 0 B · 目の前の光だけで直渡し</span>
+              </div>
+              <div class="route-flow route-flow--direct">
+                <div class="route-node route-node--via0">
+                  <svg class="px-ico" width="18" height="18" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                    <path d="M1 2h14v10H1V2zm2 2v6h10V4H3zm3 9h4v1H6v-1zm-2 1h8v1H4v-1z" fill="currentColor"/>
+                    <rect x="4" y="5" width="3" height="2" fill="var(--ray-blue)"/>
+                    <rect x="9" y="5" width="3" height="2" fill="var(--ray-sky)"/>
+                    <rect x="4" y="7" width="3" height="2" fill="var(--ray-amber)"/>
+                    <rect x="9" y="7" width="3" height="2" fill="var(--ray-rose)"/>
+                  </svg>
+                  <strong>PC画面</strong>
+                  <span>動くカラーコード（60fps）</span>
+                </div>
+                <div class="route-arrow route-arrow--beam" aria-hidden="true">
+                  <span class="route-arrow-label route-arrow-label--accent">サーバー経由なし · ファイル本体が光で直接届く</span>
+                  <span class="route-beam-line">
+                    <i class="route-pulse route-pulse--1"></i>
+                    <i class="route-pulse route-pulse--2"></i>
+                    <i class="route-pulse route-pulse--3"></i>
+                    <i class="route-pulse route-pulse--4"></i>
+                  </span>
+                </div>
+                <div class="route-node route-node--via0">
+                  <svg class="px-ico" width="18" height="18" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                    <path d="M4 1h8v14H4V1zm2 2v9h4V3H6zm1 10h2v1H7v-1z" fill="currentColor"/>
+                    <rect x="7" y="5" width="2" height="2" fill="var(--accent)"/>
+                    <rect x="7" y="8" width="2" height="1" fill="var(--ray-sky)"/>
+                  </svg>
+                  <strong>スマホカメラ</strong>
+                  <span>端末内で復元・SHA-256照合</span>
+                </div>
+              </div>
+            </div>
+
+            <p class="route-note">
+              ※最初の1回だけ白黒QRで受信ページを読み込みます。ページが開いたあとのファイル転送はサーバーを通らず、開発者ツールの Network タブで外部通信 0 B をそのまま確かめられます。
+            </p>
+          </div>
+        </div>
+
+        <!-- Editorial Narrative Bridge on Shared narrative-start Axis (breaks up consecutive diagrams) -->
+        <div class="rail-split principle-bridge">
+          <div class="rail-col">
+            <span class="ink-chip">4 STAGES</span>
+            <span class="rail-sub">送信から保存までの工程</span>
+          </div>
+          <div class="narrative-col">
+            <h3 class="bridge-title">数MBのファイルをどうやって画面の光だけで運ぶのか</h3>
+            <p class="bridge-lead">
+              URLではなくファイル本体を光に乗せるため、画面の描画からスマートフォン内の保存まで4つの工程をかみ合わせています。下の 01〜04 を押すと、立体図の対応する工程が切り替わります。
+            </p>
+          </div>
+        </div>
+
+        <!-- Technical Drafting Plate & 4 Interactive Step Controls -->
+        <div class="how-block" id="how">
+          <div class="diagram-tray">
+            <div class="diagram-well">
+              <!-- INLINE_TEARDOWN_SVG -->
+            </div>
+            <p class="diagram-hint">※下の 01〜04 をクリックすると、上の図で対応する工程が強調されます。</p>
+          </div>
+
+          <div class="steps-grid">
+            <button type="button" class="step-card" data-step-target="payload" aria-pressed="false">
+              <span class="step-key-row"><span class="ink-chip step-key-cap">01</span><span class="step-num">ブロックへ分割</span></span>
+              <span class="step-desc">ファイルを小さな独立ブロックへ分け、順番を問わずループ送出します。途中からかざしても抜けた分だけあとから集めて復元します。</span>
+            </button>
+            <button type="button" class="step-card" data-step-target="display" aria-pressed="false">
+              <span class="step-key-row"><span class="ink-chip step-key-cap">02</span><span class="step-num">画面の模様へ変換</span></span>
+              <span class="step-desc">毎秒60コマのカラータイルと一緒に基準色を映し、夜間モードや照明による色転びを毎フレーム補正します。</span>
+            </button>
+            <button type="button" class="step-card" data-step-target="camera" aria-pressed="false">
+              <span class="step-key-row"><span class="ink-chip step-key-cap">03</span><span class="step-num">カメラで4隅を追尾</span></span>
+              <span class="step-desc">斜めに持ったときの傾きを追いかけながら、距離に合わせて読み取り密度を自動で切り替えます。</span>
+            </button>
+            <button type="button" class="step-card" data-step-target="verified" aria-pressed="false">
+              <span class="step-key-row"><span class="ink-chip step-key-cap">04</span><span class="step-num">端末内で復号と照合</span></span>
+              <span class="step-desc">約506 KBのWebAssemblyエンジンがブラウザ内で復号し、ファイル別と全体の二重SHA-256で1ビットの欠けもないか確かめてから保存します。</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Asymmetric Split on Shared narrative-start Axis: Left Question & Prose / Right Fountain Window -->
+        <div class="rail-split fountain-spread">
+          <div class="rail-col fountain-story-rail">
+            <span class="ink-chip">FOUNTAIN</span>
+            <h3 class="rail-heading">途中で手が揺れたら0%からやり直し？</h3>
+            <p class="rail-prose">
+              スマートフォンを手で持っていれば、通知や手ブレや照明の反射で何コマか読み落とすこともあります。via0は1番から順番通りに送り直すのではなく、独立ブロックを噴水のように混ぜて流し続け、欠けた穴だけを次の周回で埋めます。
+            </p>
+          </div>
+
+          <div class="narrative-col">
+            <!-- Fountain Code Out-of-Order Recovery -->
+            <div class="pc-win fountain-win" id="fountain-diagram" role="region" aria-label="手ブレや照明反射で1コマ欠けても最初からやり直さない噴水符号の仕組み">
+              <div class="pc-bar">
+                <div class="pc-bar-left">
+                  <span>fountain.recovery · 噴水符号の補完</span>
+                </div>
+              </div>
+
+              <div class="fountain-body">
+                <div class="fountain-grid">
+                  <div class="fountain-col">
+                    <span class="fountain-step-tag">STEP 01 · PC画面</span>
+                    <span class="fountain-col-head">順番不問でループ送出</span>
+                    <div class="fountain-blocks" aria-hidden="true">
+                      <span class="f-blk f-blk--1">01</span>
+                      <span class="f-blk f-blk--2">02</span>
+                      <span class="f-blk f-blk--3">03</span>
+                      <span class="f-blk f-blk--4">04</span>
+                      <span class="f-blk f-blk--5">05</span>
+                    </div>
+                    <p class="fountain-col-sub">独立ブロックへ分けて流し続けます。</p>
+                  </div>
+
+                  <div class="fountain-arrow-sep" aria-hidden="true">→</div>
+
+                  <div class="fountain-mid" aria-hidden="true">
+                    <div class="fountain-lane">
+                      <span class="fountain-step-tag">STEP 02 · 途中のじゃま</span>
+                      <span class="fountain-obstacle">手ブレ・照明反射</span>
+                      <div class="fountain-pass-row">
+                        <span class="fountain-pass-label">1周目</span>
+                        <div class="fountain-stream">
+                          <span class="f-drop f-drop--ok1">01</span>
+                          <span class="f-drop f-drop--ok2">02</span>
+                          <span class="f-drop f-drop--miss">03 ×</span>
+                          <span class="f-drop f-drop--ok1">04</span>
+                          <span class="f-drop f-drop--ok2">05</span>
+                        </div>
+                      </div>
+                      <div class="fountain-pass-row">
+                        <span class="fountain-pass-label">2周目</span>
+                        <div class="fountain-stream">
+                          <span class="f-drop f-drop--recover">03 ↻ 復元</span>
+                        </div>
+                      </div>
+                    </div>
+                    <span class="fountain-mid-cap">1周目で 03 が欠けても止まらず、次の周回で欠けた分を補完</span>
+                  </div>
+
+                  <div class="fountain-arrow-sep" aria-hidden="true">→</div>
+
+                  <div class="fountain-col">
+                    <span class="fountain-step-tag">STEP 03 · スマホ内</span>
+                    <span class="fountain-col-head">欠けた穴だけ埋まる</span>
+                    <div class="fountain-slots" aria-hidden="true">
+                      <span class="f-slot is-filled">01</span>
+                      <span class="f-slot is-filled">02</span>
+                      <span class="f-slot f-slot--recover">03</span>
+                      <span class="f-slot is-filled">04</span>
+                      <span class="f-slot is-filled">05</span>
+                    </div>
+                    <p class="fountain-done-chip">全ブロック揃う → SHA-256一致 ✓</p>
+                  </div>
+                </div>
+                <p class="route-note">※番号は復元の流れを示す簡略化した例です。実際は各コマが複数ブロックを混ぜて運び、必要な数が集まれば元のファイルへ戻せます。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Open Field Manual Sheet (Aligned to split-seam) -->
+        <div class="two-col field-manual-sheet">
+          <div class="prose-col field-manual-pane">
+            <div class="field-manual-bar">
+              <span class="ink-chip">向いている場面</span>
+              <h3>光だから向いている4つの場面</h3>
+            </div>
+            <p>
+              PCで書き出したイラストや写真をSNS投稿前に手元のスマホへ移して実機の色味を確かめられるほか、カフェ・ホテル・社内ゲストWi-Fiのように端末間通信が遮断された場所でも設定を触らずに渡せます。送る側は一方的に映すだけなので、受け取る人数が増えても仕組みは変わりません（複数台同時受信は未実測）。
+            </p>
+            <p>
+              また電波のように壁を越えないため、届く範囲も画面が見える場所に限られます。さらに画面からカメラへの一方通行にしかならないため、自分のアカウントでログインしたくない共有PCから控えのファイルを受け取る場面にも向いています。
+            </p>
+          </div>
+          <div class="prose-col field-manual-pane field-manual-pane--caution">
+            <div class="field-manual-bar field-manual-bar--caution">
+              <span class="ink-chip">向いていないこと</span>
+              <h3>向いていないこと</h3>
+            </div>
+            <p>
+              上限40 MiBに近い動画のような大きなファイルはAirDropやUSBケーブルのほうが速く、直射日光が強く当たる屋外では画面コントラストが落ちて読み取りにくくなります。また画面の光は暗号化されないため、周囲から画面が見える場所で機密ファイルを映す用途には適していません。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ACT 4: PRIOR OSS RESPECTFUL COMPARISON & REAL GEN-5 BENCHMARKS
+         ========================================================= -->
+    <section class="act-oss" id="oss">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-kicker">02 · COMPARISON &amp; BENCHMARKS</span>
+          <h2 class="sec-title">先行する光学転送OSSとの違い</h2>
+          <p class="sec-sub">
+            画面の光でファイルを送るオープンソース実装はすでにいくつもあります。via0が狙ったのは<strong>ふつうの60Hz液晶モニターと手持ちスマホの標準ブラウザだけで、アプリを入れずに数MBを数秒で届けること</strong>です。先行実装との違いと、via0が強い点・まだ弱い点を同じ基準で比べます。
+          </p>
+        </div>
+
+        <div class="oss-summary-grid">
+          <div class="oss-summary-card oss-summary-card--lead">
+            <span class="ink-chip">強み 01</span>
+            <strong>普通の60Hz液晶 × アプリなしで速い</strong>
+            <p>
+              白黒QRの連続表示（約1〜数十 KB/s）や既存のカラー方式（約106 KB/s・専用アプリ主体）と比べ、via0はふつうの60Hz液晶と標準ブラウザのまま高速に送れます。実測では60fps手持ちで中央値 647 KB/s・最大 1,090 KB/s、30fps機で 70〜110 KB/s が出ています。
+            </p>
+          </div>
+          <div class="oss-summary-card oss-summary-card--lead">
+            <span class="ink-chip">強み 02</span>
+            <strong>反射に強い小タイルと約506 KBの単一Wasm</strong>
+            <p>
+              1枚の大きなQRをやめて明るさと色の小タイルへ分割し、照明反射で一部が白飛びしても残りのタイルから復元を続けられる設計にしました。OpenCVなどの外部ライブラリに頼らず、純Rust Wasm単体・単一Workerで軽く動きます。
+            </p>
+          </div>
+          <div class="oss-summary-card oss-summary-card--caution">
+            <span class="ink-chip">弱点・制約</span>
+            <strong>先行OSSに一日の長がある領域も多い</strong>
+            <p>
+              多機種での長年の実績、専用アプリ、暗号化オプション、古い端末で動く単一HTMLの軽さでは先行OSSが優位です。via0は公開直後で、実機で検証できたのはまだ2機種（60fps／30fps各1台）に限られます。
+            </p>
+          </div>
+        </div>
+
+        <div class="oss-stage-mat">
+          <canvas id="oss-stipple-mat" aria-hidden="true"></canvas>
+          <div class="pc-win oss-table-wrap">
+            <div class="pc-bar">
+              <div class="pc-bar-left">
+                <span>benchmark.matrix · 公開値と実測の比較</span>
+              </div>
+            </div>
+            <div class="oss-table-scroll">
+          <table class="oss-table">
+            <thead>
+              <tr>
+                <th scope="col">ツール / 方式</th>
+                <th scope="col">送り方</th>
+                <th scope="col">受信に要るもの</th>
+                <th scope="col">公表値・実測（条件別）</th>
+                <th scope="col">得意なこと・向かない点</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="ツール / 方式"><strong>連続白黒QR系</strong><span class="oss-sub">txqr / ShadowCat 等</span></td>
+                <td data-label="送り方">白黒QRコードを1枚ずつ連続表示（1bit）</td>
+                <td data-label="受信に要るもの"><span class="oss-req-pill">ブラウザ / 専用アプリ</span><span class="oss-req-note">単一HTML版もあり</span></td>
+                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num">約1〜数十 KB/s</span><span class="oss-speed-note">ShadowCat標準 約0.8 KB/s・txqr実測 約1〜9 KB/sなど。白黒1bitの上限あり</span></td>
+                <td data-label="得意なこと・向かない点">仕組みが単純で古い端末でも動きやすい。数MBの転送には時間がかかり、照明反射がQRを横切るとコマごと失敗しやすい。</td>
+              </tr>
+              <tr>
+                <td data-label="ツール / 方式"><strong>並列高密度QR</strong><span class="oss-sub">Decimen</span></td>
+                <td data-label="送り方">高密度の白黒QRを複数並べて同時表示（gzip圧縮対応）</td>
+                <td data-label="受信に要るもの"><span class="oss-req-pill">標準ブラウザのみ</span><span class="oss-req-note">並列Worker復号</span></td>
+                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num">約129〜418.5 KB/s</span><span class="oss-speed-note">スマホ同士 2並列で 199.2 KB/s・別条件 約129 KB/s。49型高Hz大画面 4並列で持続 418.5 KB/s・最大 601.5 KB/s</span></td>
+                <td data-label="得意なこと・向かない点">アプリ不要でスマホ同士や最大64 MBまで対応。1枚のQRが大きいため、60Hz液晶では反射やシャッター継ぎ目の影響を受けやすい。</td>
+              </tr>
+              <tr>
+                <td data-label="ツール / 方式"><strong>カラー＋形状タイル</strong><span class="oss-sub">libcimbar / cimbar.org</span></td>
+                <td data-label="送り方">色とタイルの形の組み合わせ＋圧縮（zstd）</td>
+                <td data-label="受信に要るもの"><span class="oss-req-pill">専用アプリ主体</span><span class="oss-req-note">Web版もあるが高速受信はAndroidアプリ cfc 主体</span></td>
+                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num">約106 KB/s</span><span class="oss-speed-note">公式値 約850 kbps。PCモニター→スマホ・Mode B・zstd圧縮込みの持続値</span></td>
+                <td data-label="得意なこと・向かない点">カラー光学転送の定番で長年の実績と圧縮機能がある。C++＋OpenCV構成が大きく、ブラウザ単体での高速受信は不得意。</td>
+              </tr>
+              <tr>
+                <td data-label="ツール / 方式"><strong>国際規格・研究例</strong><span class="oss-sub">JAB Code / Visual MIMO</span></td>
+                <td data-label="送り方">静止多色2次元コード規格や研究用の高密度カラー通信</td>
+                <td data-label="受信に要るもの"><span class="oss-req-pill">研究ツール中心</span><span class="oss-req-note">オフライン解析や専用環境が前提</span></td>
+                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num">静止規格 / 研究 数Mbps級</span><span class="oss-speed-note">JAB Codeは静止多色コードでQR比約3倍密度。Visual MIMO研究は数kbps〜実験室最適条件で1〜10 Mbps超</span></td>
+                <td data-label="得意なこと・向かない点">国際規格化や理論限界の実証に強い。手持ち・普通の室内照明・標準ブラウザだけで日常的に使える実用ツールはほぼない。</td>
+              </tr>
+              <tr class="oss-row--via0">
+                <td data-label="ツール / 方式"><strong>via0</strong><span class="oss-sub">OpticalLink Gen-5 · MIT OSS</span></td>
+                <td data-label="送り方">明るさと色の小タイル＋毎フレーム色補正（噴水符号）</td>
+                <td data-label="受信に要るもの"><span class="oss-req-pill oss-req-pill--via0">標準ブラウザのみ</span><span class="oss-req-note">単一Wasm 約506 KB・外部依存0</span></td>
+                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num oss-speed-num--via0">70〜647 KB/s</span><span class="oss-speed-note">60Hz液晶・手持ち実測。30fps正方形で中央値 70 KB/s・最大 110、60fps正方形 407 KB/s・ワイド中央値 647 KB/s・最大 1,090 KB/s</span></td>
+                <td data-label="得意なこと・向かない点">普通の60Hz液晶×ブラウザだけで数MBを数秒で送れる。一方、実機検証はまだ2機種のみで、暗号化機能や専用アプリはない。</td>
+              </tr>
+              </tbody>
+            </table>
+            </div>
+          </div>
+        </div>
+        <p class="oss-table-note">※他OSSの数値は各公式README・公開資料・論文記載の公表値で、画面サイズ・リフレッシュレート・カメラfps・圧縮有無などの測定条件は揃っていません。via0の実機条件と未検証の環境はすぐ下に記載しています。</p>
+
+        <!-- Asymmetric Frameless Spec Figures + Ruled Engineering Test Log (Aligned to narrative-start) -->
+        <div class="rail-split spec-ledger">
+          <aside class="rail-col spec-readout-col tabular" aria-label="via0 基本仕様">
+            <div class="spec-readout-item">
+              <div class="stat-val">0 B</div>
+              <p class="stat-desc">ページ読み込み完了後のファイル転送における外部サーバー通信量です。</p>
+            </div>
+            <div class="spec-readout-item">
+              <div class="stat-val">0 deps</div>
+              <p class="stat-desc">Rustの外部クレートにもnpmの外部パッケージにも依存せず、難読化バンドルも行っていません。DevToolsでそのまま中身を確かめられます。</p>
+            </div>
+            <div class="spec-readout-item">
+              <div class="stat-val">40 MiB</div>
+              <p class="stat-desc">仕様上の上限は1回につき最大40 MiB（最大64ファイル）です（実機で完走を確認した最大サイズは 3 MB）。</p>
+            </div>
+          </aside>
+
+          <div class="narrative-col measure-block">
+            <h3 class="block-subhead">実機で測った数字とまだ測っていない環境</h3>
+            <div class="measure-ledger">
+              <div class="measure-row measure-row--real">
+                <div class="measure-row-head">
+                  <span class="ink-chip">実測 01</span>
+                  <span class="measure-tag">60fps iPhone（現行 Gen-5）</span>
+                </div>
+                <p>
+                  31.5インチ 4K 60Hz 非光沢IPSと iPhone 16e（iOS 18.7 Safari・生NV12）で、<strong>完走した127回（1 MB／3 MB・ワイド／正方形の合計）すべてでSHA-256が一致</strong>。
+                </p>
+                <p>
+                  3.0 MB ワイド（横持ち・28回）は <strong>最短 2.69秒（最大 1,090 KB/s・中央値 647 KB/s）</strong> で旧版Gen-3.1（8.01秒 / 持続 374.6 KB/s）から約3分の1に短縮。1.0 MB ワイド縦持ちは最大 <strong>773 KB/s</strong>、1.0 MB 正方形は <strong>最短 1.99秒（最大 492 KB/s・中央値 407 KB/s）</strong> でした。
+                </p>
+              </div>
+              <div class="measure-row measure-row--real">
+                <div class="measure-row-head">
+                  <span class="ink-chip">実測 02</span>
+                  <span class="measure-tag">30fps Android（現行 Gen-5）</span>
+                </div>
+                <p>
+                  同モニターと Redmi Note 11（Snapdragon 680 / Android Chrome / 30fps I420）で計測。720p自動切替と 7.5 ms 短露光アシストにより、<strong>1.0 MB 正方形で5回連続完走・全回SHA-256一致</strong>（<strong>最短 8.91秒 / 最大 110 KB/s・中央値 70 KB/s</strong>）を確認しています。
+                </p>
+              </div>
+              <div class="measure-row measure-row--todo">
+                <div class="measure-row-head">
+                  <span class="ink-chip">未検証・試算</span>
+                  <span class="measure-tag">較正シミュレータ値と未検証の環境</span>
+                </div>
+                <p>
+                  実機59枚の生フレームで較正したシミュレータの予測（60HzワイドIPS 1,248.6 KB/s、120/144/240Hz条件）とデスクトップChromiumのWasm復号ベンチ（平均 4.4〜4.6 ms）は、実機転送とは別枠で管理しています。
+                </p>
+                <p>
+                  <strong>未検証・今後の課題</strong>：MacBook等の光沢（グレア）液晶での実測、60fps撮影対応Android機でのワイド実測、低スペック30fps端末でのさらなる高速化、複数台同時受信や機内モード再起動の実機網羅。
+                </p>
+              </div>
+            </div>
+            <p class="measure-footnote">※速度の KB/s は 1 KB = 1,024 B（KiB/s）換算、カメラが4隅をロックしてから復元完了までの実効値です。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ACT 5: PRACTICAL FAQ (ASYMMETRIC RAIL + ZERO-JUMP ACCORDION)
+         ========================================================= -->
+    <section class="act-faq" id="faq">
+      <div class="wrap">
+        <div class="rail-split faq-split">
+          <div class="rail-col faq-rail">
+            <span class="sec-kicker">03 · FAQ</span>
+            <h2 class="sec-title">よくある質問</h2>
+          </div>
+
+          <div class="narrative-col faq-inner">
+            <div class="faq-list">
+            <details open>
+              <summary>本当にインターネットなしで送れますか？最初にページを開くときは必要ですよね？</summary>
+              <div class="faq-ans">
+                <div class="faq-ans-inner">
+                  <p>はい、はじめて使う1回目だけはスマートフォンでvia0の受信ページを読み込むためにネット接続が必要です。スマートフォンの標準カメラが直接読めるのは白黒の静止QRコードに限られるためです。</p>
+                  <p>一度ページが開いたあとはファイル本体の送受信にネットは使いません。PC側が未ログインやオフラインでも、PCとスマートフォンが別のネットワークにいても届きます。Service Workerによるオフラインキャッシュにも対応しているため、通常モードで一度開いて「ホーム画面に追加」しておけば2回目以降はオフラインでも開けます（※プライベートブラウズやサイトデータ削除時を除く）。また送受信エンジンはMITライセンスの汎用コアのため、PCソフトやスマートフォンアプリへ組み込めば初回の読み込みも不要にできる設計です（組み込み版は未提供）。</p>
+                </div>
+              </div>
+            </details>
+
+            <details>
+              <summary>どの端末やブラウザで使えますか？</summary>
+              <div class="faq-ans">
+                <div class="faq-ans-inner">
+                  <p>送信側は Windows の Chrome / Edge や Mac の主要ブラウザで表示を確認しています。受信側の実機計測は iPhone 16e（Safari・60fps ワイド／正方形）と Redmi Note 11（Android Chrome・30fps 正方形）の2機種で行いました。専用アプリのインストールは不要です。60fps撮影対応のAndroid機種でのワイド転送や、光沢（グレア）のノートPC画面での実測はまだ行っておらず、今後の課題です。</p>
+                </div>
+              </div>
+            </details>
+
+            <details>
+              <summary>途中で手が揺れたりカメラが外れたりしてデータが破損しませんか？</summary>
+              <div class="faq-ans">
+                <div class="faq-ans-inner">
+                  <p>ファイルを小さな独立ブロックへ分けて噴水符号で送るため、通知や手ブレでカメラが一時的に外れても、もう一度かざせば欠けた分だけを次の周回から拾って復元します。最後に端末内でファイル別と全体の二重SHA-256を照合し、1ビットでも食い違えば保存しない設計です（※「スマホ向けに軽くする」をオンにした場合は縮小後のファイルに対して照合します）。</p>
+                </div>
+              </div>
+            </details>
+
+            <details>
+              <summary>共有PCで使っても安全ですか？写真の位置情報や危険なファイル対策はどうなっていますか？</summary>
+              <div class="faq-ans">
+                <div class="faq-ans-inner">
+                  <p>送受信するファイルはブラウザのメモリ上だけで処理され、外部サーバーへ預けません。また他人の画面を読み取ったときの安全策として、パス区切りや拡張子偽装の制御文字（<code>U+202E</code>）の無害化、HTMLやSVGを実行しない安全なMIME扱い、幅・高さ16,384pxまたは総画素数67MPを超える過大な画像展開の拒否、40 MiB上限チェックを組み込んでいます。</p>
+                  <p>ただし受信側で保存したファイル自体は受信端末に残り、写真に含まれるEXIFの位置情報も改変せず元のまま渡ります。人に見られたくないファイルは周囲から画面が見えない場所でお使いください。</p>
+                </div>
+              </div>
+            </details>
+
+            <details>
+              <summary>一度に送れる上限とライセンスを教えてください。</summary>
+              <div class="faq-ans">
+                <div class="faq-ans-inner">
+                  <p>仕様上の上限は1回につき最大40 MiB（最大64ファイル）です（実機での完走確認は最大3 MBまで）。外部のAPIやCDNには依存しておらず、コア実装はMITライセンスのオープンソースソフトウェアです。</p>
+                </div>
+              </div>
+              </details>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ACT 6: OPEN LONG-FORM EDITORIAL STORY (5-BAND VISUAL RHYTHM)
+         ========================================================= -->
+    <canvas class="dither-seam" data-seam-from="#F8FAFC" data-seam-to="#F5F3EE" height="20" aria-hidden="true"></canvas>
+    <section class="act-notes" id="notes">
+      <!-- BAND A: PROLOGUE (WARM EDITORIAL PAPER #F5F3EE) -->
+      <div class="story-band story-band--paper">
+        <div class="wrap">
+          <div class="story-header">
+            <div class="story-header-copy">
+              <span class="sec-kicker">04 · DEVELOPMENT STORY</span>
+              <h2 class="sec-title">CSSの数値を変えていた延長で</h2>
+              <p class="story-subtitle">描いた絵をスマホで見たいだけの小さな不便が、第5世代の光モデムになるまでの記録。</p>
+            </div>
+            <div class="emblem-wrap">
+              <canvas class="night-emblem" id="night-emblem" width="32" height="32" aria-label="1-bit光学球図版"></canvas>
+              <span class="emblem-cap">32×32 BAYER</span>
+            </div>
+          </div>
+
+          <article class="story-chapter">
+            <div class="story-rail">
+              <span class="story-tag">PROLOGUE</span>
+              <span class="story-rail-sub">原点と立ち位置</span>
+            </div>
+            <div class="story-body">
+              <h3>描いた絵をスマホで見たかっただけでした</h3>
+              <p>
+                僕はエンジニアでもデザイナーでもありません。プログラミングの経験といえば、昔ドットインストールでHTMLとCSSとJavaScriptを1周してすぐ忘れ、ロリポップの月数百円のサーバーを借りてWordPressでブログを作り、ネットで見つけたコードを貼り付けて「余白の数値が変わった」と試していたくらいです。
+              </p>
+              <p>
+                AIが出てきてからも、その立ち位置や感覚はあまり変わっていません。「ここを変えたらどう動くのだろう」とAIとやり取りしながら試しているうちに、WebサイトからWebサービス、パソコン用のソフト、スマートフォンアプリへと作るものが少しずつ広がっていきました。
+              </p>
+              <p>
+                via0を作るきっかけになったのは、自分用のお絵描きソフトをAIと作っていたときのことです。そもそも絵を始めようとしたのに、既存ソフトの多機能さも入門書の内容もよく分からず、「それなら自分で作ろう」と始めたのが発端でした。描いた絵をスマートフォンからSNSへ投稿しようとPCから移すたび、ケーブルを探したり自分宛てのチャットやクラウドへログインして送り直したりするのが面倒でした。目の前に画面とカメラがあるなら、光だけで直接渡せるはずだ。ついでにスマホ画面での色の見え方も確かめられる。そう考えて、画面の光で送る仕組みを作り始めました。
+              </p>
+
+              <div class="story-motif-strip" aria-label="制作の広がりの流れ">
+                <div class="motif-node">
+                  <span class="motif-step">01</span>
+                  <span class="motif-label">1px の CSS 調整</span>
+                </div>
+                <span class="motif-sep" aria-hidden="true">→</span>
+                <div class="motif-node">
+                  <span class="motif-step">02</span>
+                  <span class="motif-label">自分用のお絵描きソフト</span>
+                </div>
+                <span class="motif-sep" aria-hidden="true">→</span>
+                <div class="motif-node">
+                  <span class="motif-step">03</span>
+                  <span class="motif-label">光だけで渡す発想</span>
+                </div>
+                <span class="motif-sep" aria-hidden="true">→</span>
+                <div class="motif-node motif-node--accent">
+                  <span class="motif-step">04</span>
+                  <span class="motif-label">実測だけを頼りに Gen-5</span>
+                </div>
+              </div>
+
+              <blockquote class="story-callout">
+                Rustのコードや数学の計算式は、今もAIが書いています。僕はコードの中身を自分の目で読んで正しさを保証できないからこそ、「実際にモニターへスマホをかざして届くか」「復元したファイルのSHA-256が1ビットも違わず一致するか」「1コマ何ミリ秒かかったか」という、ごまかしのきかない実測結果だけを頼りに方向を決めてきました。
+              </blockquote>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <canvas class="dither-seam" data-seam-from="#F5F3EE" data-seam-to="#EFF4F8" height="20" aria-hidden="true"></canvas>
+
+      <!-- BAND B: CHAPTER 01 (COOL BLUEPRINT SLATE #EFF4F8) -->
+      <div class="story-band story-band--blueprint">
+        <div class="wrap">
+          <article class="story-chapter">
+            <div class="story-rail">
+              <span class="story-tag">CHAPTER 01</span>
+              <span class="story-rail-sub">Gen-1 → Gen-3.1 → 59枚解析</span>
+            </div>
+            <div class="story-body">
+              <h3>白いモニター枠で0%に止まった日と59枚の生フレーム解析</h3>
+              <p>
+                最初の試作（Gen-1）は手元のシミュレータをすべて通過していました。ところが31.5インチの4Kモニターへ縦に持ったiPhone 16eをかざしてみると、まったく読めませんでした。白い枠の前ではロック率0%で止まり、枠の影響を除いて読ませても、縦持ち時のローリングシャッターと非光沢液晶のにじみ・広角レンズ歪みが重なってタイル単位のエラー率は30%に達しました。
+              </p>
+              <p>
+                そこで実機の失敗をもとに4隅マーカー・レンズ歪み補正・距離連動の階層変調・VA液晶パネルで起きやすい黒にじみも避ける配色をAIに実装してもらい、Gen-3.1で41回連続のSHA-256一致までこぎ着けました。それでも、初期シミュレータ予測（706 KB/s）に対して実機の持続速度（374.6 KB/s）は約半分にとどまっていました。
+              </p>
+              <p>
+                この差の正体を突き止めるため、iPhone実機から59枚の生のNV12カメラフレームを採取してAIと調べたところ、シミュレータになかった原因が4つ見つかりました。
+              </p>
+
+              <div class="physics-grid" role="list" aria-label="実機59枚の生フレームから特定した4つの物理原因">
+                <div class="physics-card" role="listitem">
+                  <div class="physics-head">
+                    <span class="physics-num">01</span>
+                    <svg class="physics-svg" width="56" height="32" viewBox="0 0 56 32" shape-rendering="crispEdges" aria-hidden="true">
+                      <rect x="2" y="2" width="52" height="28" fill="#F4F4F0" stroke="#9AA4B4" stroke-width="1"/>
+                      <rect x="10" y="6" width="36" height="20" fill="#121316"/>
+                      <rect x="12" y="8" width="4" height="4" fill="#FFFFFF"/>
+                      <rect x="40" y="8" width="4" height="4" fill="#FFFFFF"/>
+                      <rect x="12" y="20" width="4" height="4" fill="#FFFFFF"/>
+                      <rect x="40" y="20" width="4" height="4" fill="#FFFFFF"/>
+                      <rect x="20" y="12" width="16" height="8" fill="#1F5FD1"/>
+                    </svg>
+                  </div>
+                  <strong>白いモニター枠での輪郭誤認</strong>
+                  <p>暗い枠を前提にした検出が白ベゼルに吸われてロック率0%に。背景色に依存しない4隅独立マーカーへ刷新しました。</p>
+                </div>
+                <div class="physics-card" role="listitem">
+                  <div class="physics-head">
+                    <span class="physics-num">02</span>
+                    <svg class="physics-svg" width="56" height="32" viewBox="0 0 56 32" aria-hidden="true">
+                      <rect x="2" y="2" width="52" height="28" fill="#F7F9FC" stroke="#DCE0E7" stroke-width="1"/>
+                      <line x1="8" y1="26" x2="48" y2="6" stroke="#1F5FD1" stroke-width="1.5" stroke-dasharray="3 2"/>
+                      <path d="M8 26 Q 32 24 48 6" fill="none" stroke="#E11D48" stroke-width="1.8"/>
+                    </svg>
+                  </div>
+                  <strong>γ≒2.2 による色→明るさへの漏れ</strong>
+                  <p>sRGBで色だけ変えたつもりが、モニターの非線形発光で輝度信号まで揺らしていた現象。線形光子空間の変換テーブルで相殺しました。</p>
+                </div>
+                <div class="physics-card" role="listitem">
+                  <div class="physics-head">
+                    <span class="physics-num">03</span>
+                    <svg class="physics-svg" width="56" height="32" viewBox="0 0 56 32" shape-rendering="crispEdges" aria-hidden="true">
+                      <rect x="16" y="2" width="24" height="28" fill="#121316"/>
+                      <rect x="18" y="5" width="20" height="22" fill="#E6EEF6"/>
+                      <rect x="18" y="8" width="20" height="3" fill="#0EA5E9"/>
+                      <rect x="18" y="14" width="20" height="3" fill="#1F5FD1"/>
+                      <rect x="18" y="20" width="20" height="3" fill="#0EA5E9"/>
+                    </svg>
+                  </div>
+                  <strong>縦持ち時のシャッター走査軸</strong>
+                  <p>スマホを縦に持つと露光の継ぎ目が画面の横方向へ走ります。画面座標ではなくセンサー物理軸に沿って時間の混ざりを分離しました。</p>
+                </div>
+                <div class="physics-card" role="listitem">
+                  <div class="physics-head">
+                    <span class="physics-num">04</span>
+                    <svg class="physics-svg" width="56" height="32" viewBox="0 0 56 32" shape-rendering="crispEdges" aria-hidden="true">
+                      <rect x="2" y="2" width="52" height="28" fill="#F7F9FC" stroke="#DCE0E7" stroke-width="1"/>
+                      <rect x="8" y="8" width="4" height="16" fill="#B91C1C" opacity="0.35"/>
+                      <rect x="14" y="8" width="2" height="16" fill="#B91C1C" opacity="0.65"/>
+                      <rect x="19" y="8" width="5" height="16" fill="#B91C1C" opacity="0.35"/>
+                      <path d="M28 16h4m-2-2l2 2-2 2" stroke="#121316" stroke-width="1.4" fill="none"/>
+                      <rect x="36" y="8" width="3" height="16" fill="#1F5FD1"/>
+                      <rect x="41" y="8" width="3" height="16" fill="#1F5FD1"/>
+                      <rect x="46" y="8" width="3" height="16" fill="#1F5FD1"/>
+                    </svg>
+                  </div>
+                  <strong>Windows拡大モアレとVSync落ち</strong>
+                  <p>125%・150%表示の縮小モアレと描画19ms遅延によるコマ落ちを、WebGL2ゼロコピー描画と線形補間・基底クロック分離で解消しました。</p>
+                </div>
+              </div>
+
+              <p>
+                これら4つの原因とお絵描き用ペンディスプレイの非光沢によるにじみをシミュレータへ組み込んで較正し、シミュレータ上の240Hz条件での重複誤認修正やAndroid 30fpsの時間ノイズ除去（TNR）をすり抜ける隣接2群の更新ずらしを統合したのが現行のGen-5です（途中のGen-2・Gen-4は検証で捨てた試作です）。シミュレータ上の明るさ揺れ指標（マクロフリッカ標準偏差）も、旧世代の3.89から1.99へとほぼ半減させました。
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- BAND C: CHAPTER 02 (CRISP STUDIO WHITE #FFFFFF) -->
+      <div class="story-band story-band--white">
+        <div class="wrap">
+          <article class="story-chapter">
+            <div class="story-rail">
+              <span class="story-tag">CHAPTER 02</span>
+              <span class="story-rail-sub">平均解を破る道具づくり</span>
+            </div>
+            <div class="story-body">
+              <h3>反復回数を減らすと、なぜ読み取りまで悪くなったのか</h3>
+              <p>
+                Gen-5の開発中、受信側Wasmの処理に1コマ平均12.3〜12.8 ms（終盤には最大81.2 msのスパイク）かかり、60fpsの1コマ予算（16.67 ms）に余裕がない壁にぶつかりました。速くする方法をコードで指示できないため目標の数値だけをAIへ伝えると、AIは「誤り訂正の反復回数を6回に制限する」ような教科書通りの無難な案ばかりを出しました。実際に測ってみると10.8〜11.4 msにしか縮まらず、しかも中程度のピントぼけ環境で読めるタイル数が5.7%減ってしまったため、その案は捨てました。
+              </p>
+              <p>
+                そこで一度開発を止め、AIには手がかりを伏せた問題文だけを渡し、その答えへ別のAIに反論させ、行き詰まったら視点を変えさせる検証スキル <code>uncanon</code> を自作しました。この仕組みを通してプロファイリングさせた結果、①ワイドモードの条件分岐1行によって色差の高速経路が使われず、毎フレーム3.3 MBのメモリ再確保（約5.72 ms）が発生していたこと、②ビルド設定でSIMDを有効化していたのに実装側でスカラー処理が走っていたこと、③終盤に重い行列計算が集中していたことの3点が判明しました。
+              </p>
+
+              <!-- Visual Anchor: Wasm Decode Time Before -> After vs 16.67ms 60fps Budget -->
+              <div class="pc-win story-viz-win" role="region" aria-label="PCブラウザでの受信映像1コマ処理時間 BeforeとAfterの比較">
+                <div class="pc-bar">
+                  <div class="pc-bar-left">
+                    <span>wasm.bench · 受信1コマ処理時間（60fps制限 <span class="nowrap">16.67 ms</span>）</span>
+                  </div>
+                </div>
+                <div class="wasm-viz-body">
+                  <div class="wasm-row">
+                    <div class="wasm-label-row">
+                      <span class="wasm-name">改善前（平均）</span>
+                      <span class="wasm-val">12.3〜12.8 ms <em class="wasm-badge wasm-badge--warn">終盤スパイク最大 81.2 ms</em></span>
+                    </div>
+                    <div class="wasm-track">
+                      <div class="wasm-budget-line" aria-hidden="true"></div>
+                      <div class="wasm-bar wasm-bar--before" style="width: 72%"></div>
+                    </div>
+                  </div>
+                  <div class="wasm-row">
+                    <div class="wasm-label-row">
+                      <span class="wasm-name">反復回数を6回に制限した案</span>
+                      <span class="wasm-val">10.8〜11.4 ms <em class="wasm-badge wasm-badge--muted">中程度のピンぼけで読取タイル -5.7%（却下）</em></span>
+                    </div>
+                    <div class="wasm-track">
+                      <div class="wasm-budget-line" aria-hidden="true"></div>
+                      <div class="wasm-bar wasm-bar--mid" style="width: 63%"></div>
+                    </div>
+                  </div>
+                  <div class="wasm-row">
+                    <div class="wasm-label-row">
+                      <span class="wasm-name"><strong>改善後（3箇所の詰まり解消）</strong></span>
+                      <span class="wasm-val wasm-val--good">4.4〜4.6 ms <em class="wasm-badge wasm-badge--good">終盤94%条件でも平均 2.81 ms に抑制</em></span>
+                    </div>
+                    <div class="wasm-track">
+                      <div class="wasm-budget-line" aria-hidden="true"></div>
+                      <div class="wasm-bar wasm-bar--after" style="width: 26%"></div>
+                    </div>
+                  </div>
+                  <p class="wasm-footnote">点線＝60fpsで次のコマが来るまでの制限時間（16.67 ms）。デスクトップChromium計測、テスト用の送信映像12本すべてで復号結果のSHA-256が一致。</p>
+                </div>
+              </div>
+
+              <p>
+                これらを解消したところ、送信側の映像を1ビットも変えないまま（テスト映像12本すべてでSHA-256が一致）、デスクトップChromium上の復号時間は平均12.3〜12.8 msから<strong>4.4〜4.6 ms（約2.8倍の高速化、終盤94%条件での平均も2.81 ms）</strong>へ短縮できました。
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <canvas class="dither-seam" data-seam-from="#FFFFFF" data-seam-to="#121620" height="20" aria-hidden="true"></canvas>
+
+      <!-- BAND D: CHAPTER 03 (DEEP NIGHT WORKBENCH #121620) -->
+      <div class="story-band story-band--night">
+        <div class="wrap">
+          <article class="story-chapter">
+            <div class="story-rail">
+              <span class="story-tag">CHAPTER 03</span>
+              <span class="story-rail-sub">Gen-5 実機検証の明暗</span>
+            </div>
+            <div class="story-body">
+              <h3>3MBが2.69秒で届いた日とAndroidが数%で止まった夜</h3>
+              <p>
+                いよいよGen-5を実際のモニターとスマホへ持ち込んだ日、進捗バーが一気に伸びて、同じ3 MB（ワイド・横持ち）を送る時間が旧版の8.01秒から<strong>最短 2.69秒</strong>（28回の中央値でも647 KB/s）へ縮まりました。サイズや向きを変えた試験を含め、完走した計127回すべてでSHA-256が一致したときは、机の上で思わず声が出ました。
+              </p>
+              <p>
+                ところが同じ机で試した30fpsのミドル帯Android（Redmi Note 11 / Chrome）は、4隅をきちんとロックしているのに進捗が数%でピタリと止まりました。受信ログと生のカメラ映像を調べてみると、理由は2つありました。1つはAndroid Chromeの縦持ちバッファ（1080×1920）が事前に回転済みでローリングシャッターの走査軸が横（X方向）になっていたこと。もう1つはカメラの自動露出が 25 ms（60Hz画面の1.5コマ分）もシャッターを開けっ放しにしてしまい、前後のコマの色が混ざって色差信号がほぼゼロまで落ちていたことです。
+              </p>
+              <p>
+                そこで縦持ちバッファ時の走査軸対称化、平面 I420 の固定小数点高速化、そして30fpsカメラ向けの 720p 自動切替＋ 7.5 ms 短露光アシストを受信側へ組み込んだところ、止まっていた Redmi Note 11 でも <strong>1.0 MB の正方形転送が5回連続で完走（最短 8.91秒 / 最大 110 KB/s・全回SHA-256一致）</strong>するようになりました。シミュレータだけでは見つけられなかった現実の癖を、実機ログがそのまま教えてくれました。
+              </p>
+
+              <!-- Visual Anchor: Night Real-Device Split (placed after narrative twist for natural reading flow) -->
+              <div class="night-compare-grid" role="region" aria-label="Gen-5実機テストのiPhone高速化とAndroid短露光修正の図解">
+                <div class="night-card">
+                  <span class="night-card-kicker">iPhone 16e · 3.0 MB ワイド横持ち（28回計測）</span>
+                  <div class="night-stat-bars">
+                    <div class="night-bar-item">
+                      <span class="night-bar-cap">旧版 Gen-3.1</span>
+                      <div class="night-bar-track"><span class="night-bar-fill night-bar-fill--old" style="width: 100%"></span></div>
+                      <span class="night-bar-num">8.01秒</span>
+                    </div>
+                    <div class="night-bar-item">
+                      <span class="night-bar-cap">現行 Gen-5</span>
+                      <div class="night-bar-track"><span class="night-bar-fill night-bar-fill--new" style="width: 34%"></span></div>
+                      <span class="night-bar-num night-bar-num--hi">最短 2.69秒</span>
+                    </div>
+                  </div>
+                  <p class="night-card-note">旧版（実測 8.01秒 / 持続 374.6 KB/s）から最短で約3分の1、中央値（647 KB/s）でも約1.7倍へ高速化。他サイズを含む計127回すべてでSHA-256一致。</p>
+                </div>
+
+                <div class="night-card">
+                  <span class="night-card-kicker">Redmi Note 11 · シャッター時間（露光）と <span class="nowrap">60Hzコマ</span></span>
+                  <div class="shutter-diagram" aria-hidden="true">
+                    <div class="shutter-row">
+                      <span class="shutter-lbl">60Hz画面</span>
+                      <div class="shutter-frames">
+                        <span>コマ1 (16.7ms)</span>
+                        <span>コマ2 (16.7ms)</span>
+                      </div>
+                    </div>
+                    <div class="shutter-row">
+                      <span class="shutter-lbl">自動 25ms</span>
+                      <div class="shutter-bar shutter-bar--bad">前後のコマの色が混ざる ×</div>
+                    </div>
+                    <div class="shutter-row">
+                      <span class="shutter-lbl">短露光 7.5ms</span>
+                      <div class="shutter-bar shutter-bar--ok">前後の色が混ざりにくい ✓</div>
+                    </div>
+                  </div>
+                  <p class="night-card-note">短露光アシストと走査軸対称化・720p自動切替の組み合わせにより、1.0 MB 正方形の完走へ到達しました。</p>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <canvas class="dither-seam" data-seam-from="#121620" data-seam-to="#F5F3EE" height="20" aria-hidden="true"></canvas>
+
+      <!-- BAND E: EPILOGUE & PRACTICAL USE CASES (WARM DAWN PAPER #F5F3EE) -->
+      <div class="story-band story-band--dawn">
+        <div class="wrap">
+          <article class="story-chapter story-chapter--epilogue">
+            <div class="story-rail">
+              <span class="story-tag">EPILOGUE</span>
+              <span class="story-rail-sub">守ったルールと使いどころ</span>
+            </div>
+            <div class="story-body">
+              <h3>コードを読んで確かめられない作り手が守った3つのルール</h3>
+              <p>
+                公開する道具として、自分でコードを読んで保証できないからこそ最初に決めたルールが3つあります。第1に、ファイルを処理するサーバーを持たない静的配信と外部通信なしの構成にすること（送るファイルをサーバーに預けず、転送用サーバーの運用も不要になります）。第2に、安全に関わる条件（危険なファイル名や巨大な画像の拒否、二重SHA-256照合など）は自分の目視ではなく自動テストで繰り返し確かめること。第3に、実機で測った数字とシミュレータや未検証の環境を絶対に混ぜないことです。
+              </p>
+            </div>
+
+            <div class="usecases-block">
+              <div class="usecases-head">
+                <span class="future-kicker">USE CASES</span>
+                <h4 class="usecases-title">この仕組みが使える場面</h4>
+                <p class="future-intro">
+                  ログインもケーブルも要らず、画面に映すだけで数MBを一方通行で渡せます。Webツールのまま使うほか、MITライセンスの部品として別のソフトへ組み込むこともできます。
+                </p>
+              </div>
+
+              <div class="usecase-grid" role="list">
+                <div class="usecase-card" role="listitem">
+                  <div class="usecase-top">
+                    <div class="usecase-tag-row">
+                      <span class="ink-chip">01</span>
+                      <span class="usecase-meta">1画面 → 1台（一方通行）</span>
+                    </div>
+                    <svg class="usecase-ico" viewBox="0 0 92 26" width="92" height="26" fill="none" aria-hidden="true">
+                      <rect x="2" y="3" width="28" height="18" stroke="#181A1E" stroke-width="1.5" fill="#F4F6FA"/>
+                      <line x1="11" y1="23" x2="21" y2="23" stroke="#181A1E" stroke-width="1.5"/>
+                      <rect x="6" y="7" width="8" height="8" fill="#1F5FD1" opacity="0.22" stroke="#1F5FD1" stroke-width="1"/>
+                      <line x1="36" y1="12" x2="62" y2="12" stroke="#1F5FD1" stroke-width="1.5" stroke-dasharray="3 2"/>
+                      <polyline points="58,8 63,12 58,16" stroke="#1F5FD1" stroke-width="1.5" stroke-linecap="square"/>
+                      <rect x="70" y="3" width="16" height="20" rx="1.5" stroke="#181A1E" stroke-width="1.5" fill="#FFFFFF"/>
+                      <rect x="73" y="6" width="10" height="12" fill="#E6EEF6"/>
+                    </svg>
+                  </div>
+                  <strong>ネット隔離やUSB禁止の端末からファイルを取り出す</strong>
+                  <p>
+                    工場や研究室のオフラインPCや来客用の共用端末など、外部ネットワークやUSBメモリを使えない環境で、持ち出しが認められたログや報告書を画面に映してスマートフォンで受け取れます。通信は画面からカメラへの一方通行に限られます。
+                  </p>
+                </div>
+
+                <div class="usecase-card" role="listitem">
+                  <div class="usecase-top">
+                    <div class="usecase-tag-row">
+                      <span class="ink-chip">02</span>
+                      <span class="usecase-meta">1画面 → 複数台（一斉配布）</span>
+                    </div>
+                    <svg class="usecase-ico" viewBox="0 0 92 26" width="92" height="26" fill="none" aria-hidden="true">
+                      <rect x="2" y="3" width="32" height="19" stroke="#181A1E" stroke-width="1.5" fill="#EFF5FC"/>
+                      <rect x="6" y="7" width="24" height="11" stroke="#1F5FD1" stroke-width="1" fill="#1F5FD1" opacity="0.14"/>
+                      <line x1="38" y1="12" x2="58" y2="6" stroke="#1F5FD1" stroke-width="1.4" stroke-dasharray="2.5 2"/>
+                      <line x1="38" y1="13" x2="58" y2="13" stroke="#1F5FD1" stroke-width="1.4" stroke-dasharray="2.5 2"/>
+                      <line x1="38" y1="14" x2="58" y2="20" stroke="#1F5FD1" stroke-width="1.4" stroke-dasharray="2.5 2"/>
+                      <rect x="63" y="1" width="9" height="10" stroke="#181A1E" stroke-width="1.3" fill="#FFFFFF"/>
+                      <rect x="75" y="8" width="9" height="10" stroke="#181A1E" stroke-width="1.3" fill="#FFFFFF"/>
+                      <rect x="63" y="15" width="9" height="10" stroke="#181A1E" stroke-width="1.3" fill="#FFFFFF"/>
+                    </svg>
+                  </div>
+                  <strong>プロジェクターや案内画面から複数の人へ同時に配る</strong>
+                  <p>
+                    勉強会や授業のスライド、展示会の案内画面に資料や設定ファイルを映しておけば、会場の参加者がカメラを向けるだけで同じファイルを受け取れます。Wi-Fiの混雑やURLの手入力を避けられます（複数台での同時受信は未実測）。
+                  </p>
+                </div>
+
+                <div class="usecase-card" role="listitem">
+                  <div class="usecase-top">
+                    <div class="usecase-tag-row">
+                      <span class="ink-chip">03</span>
+                      <span class="usecase-meta">ログイン・連絡先不要</span>
+                    </div>
+                    <svg class="usecase-ico" viewBox="0 0 92 26" width="92" height="26" fill="none" aria-hidden="true">
+                      <rect x="2" y="4" width="26" height="17" stroke="#181A1E" stroke-width="1.5" fill="#F4F6FA"/>
+                      <line x1="33" y1="13" x2="64" y2="13" stroke="#1F5FD1" stroke-width="1.5"/>
+                      <polyline points="60,9 65,13 60,17" stroke="#1F5FD1" stroke-width="1.5" stroke-linecap="square"/>
+                      <rect x="41" y="6" width="16" height="13" fill="#FFFFFF" stroke="#1F5FD1" stroke-width="1.1"/>
+                      <text x="49" y="15" text-anchor="middle" fill="#164EB5" font-family="monospace" font-size="7.5" font-weight="700">0B</text>
+                      <rect x="71" y="3" width="15" height="20" rx="1.5" stroke="#181A1E" stroke-width="1.5" fill="#FFFFFF"/>
+                      <rect x="74" y="6" width="9" height="12" fill="#E6EEF6"/>
+                    </svg>
+                  </div>
+                  <strong>連絡先を交換せずにその場で数MBだけ渡す</strong>
+                  <p>
+                    WindowsからiPhoneへ写真を数枚送るときや、一時的な貸出PC・初対面の相手からPDFを受け取るときに、クラウドへのアップロードやアカウント登録を省けます。ファイルは外部サーバーを経由せずその場で受け渡しが終わります。
+                  </p>
+                </div>
+
+                <div class="usecase-card" role="listitem">
+                  <div class="usecase-top">
+                    <div class="usecase-tag-row">
+                      <span class="ink-chip">04</span>
+                      <span class="usecase-meta">MIT Wasm（約506 KB・依存0）</span>
+                    </div>
+                    <svg class="usecase-ico" viewBox="0 0 92 26" width="92" height="26" fill="none" aria-hidden="true">
+                      <rect x="6" y="3" width="80" height="20" stroke="#181A1E" stroke-width="1.5" fill="#FFFFFF"/>
+                      <line x1="6" y1="8.5" x2="86" y2="8.5" stroke="#181A1E" stroke-width="1.1"/>
+                      <rect x="11" y="11.5" width="32" height="8" fill="#EFF5FC" stroke="#1F5FD1" stroke-width="1.2"/>
+                      <text x="27" y="17.8" text-anchor="middle" fill="#164EB5" font-family="monospace" font-size="7" font-weight="700">WASM</text>
+                      <line x1="48" y1="15.5" x2="78" y2="15.5" stroke="#94A3B8" stroke-width="1.5"/>
+                    </svg>
+                  </div>
+                  <strong>MITライセンスの送受信部品を別の道具へ組み込む</strong>
+                  <p>
+                    送受信の核は外部依存ゼロの純Rust Wasm（約506 KB）で公開しています。業務ツールやスマートフォンアプリの両側へ組み込めば、初回に受信ページを開くQR手順も省いた光学転送機能を作れます（組み込み版は未提供）。
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <p class="story-closing">
+              コードも仕組みもMITライセンスで公開しています。ちょっとした受け渡しに使ってもらったり、別の道具づくりの材料にしてもらったり、何かの役に立てばうれしいです。
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Deep Night Obsidian Finale Footer + Luminous Optical-Blue Bayer Horizon -->
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="foot-word">via0</div>
+      <div class="foot-meta">
+        <a class="foot-link" href="https://github.com/shirakawaritsu/via0" target="_blank" rel="noopener noreferrer">GitHub (MIT License)</a>
+        <span aria-hidden="true">·</span>
+        <span>外部依存 0（Rust + WebAssembly）</span>
+        <span aria-hidden="true">·</span>
+        <span>転送時の外部通信 0 B</span>
+        <span aria-hidden="true">·</span>
+        <span id="sw-status-text">オフライン対応</span>
+      </div>
+      <p class="foot-note">点滅に敏感な方は画面から目を離すか、いつでも「送信をとめる」で停止できます。</p>
+      <a class="foot-back" href="#top">↑ 送信ツールへ戻る</a>
+    </div>
+    <canvas id="footer-horizon" aria-hidden="true"></canvas>
+  </footer>
+
+  <script type="module" src="./app/main.js"></script>
+</body>
+</html>
