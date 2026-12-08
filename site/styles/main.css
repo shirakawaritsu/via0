@@ -2594,6 +2594,7 @@ html.is-rx-camera body {
   color: var(--muted);
   min-width: 32px;
   text-align: right;
+  white-space: nowrap;
 }
 
 .fountain-stream {
@@ -3907,10 +3908,33 @@ html.is-tx-streaming .f-slot--recover {
 /* =========================================================
    RESPONSIVE & ACCESSIBILITY
    ========================================================= */
-@media (max-width: 1080px) {
-  .fountain-spread {
-    grid-template-columns: 1fr;
-    gap: 18px;
+@media (min-width: 901px) and (max-width: 1080px) {
+  .fountain-body {
+    padding: 14px;
+  }
+  .fountain-grid {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.38fr) auto minmax(0, 1fr);
+    gap: 6px;
+  }
+  .fountain-col {
+    padding: 10px 8px;
+  }
+  .fountain-lane {
+    padding: 10px 6px;
+  }
+  .fountain-pass-row {
+    gap: 4px;
+  }
+  .fountain-stream {
+    gap: 3px;
+  }
+  .f-drop {
+    padding: 2px 5px;
+    font-size: 0.68rem;
+  }
+  .fountain-blocks,
+  .fountain-slots {
+    gap: 4px;
   }
 }
 

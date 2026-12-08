@@ -881,6 +881,32 @@ try {
       assert.equal(metrics.ossClip, false, `OSS table must not clip horizontally at ${vp.name}`);
     }
 
+    if (vp.name === 'tablet_landscape') {
+      const grid1024 = await vPage.evaluate(() => {
+        const rectOf = el => {
+          el.scrollIntoView({ behavior: 'instant', block: 'center' });
+          return el.getBoundingClientRect();
+        };
+        const frameStart = rectOf(document.querySelector('.act-hero .wrap')).left;
+        const nodes = [
+          { s: 'principle-bridge', el: document.querySelector('#principle .principle-bridge .narrative-col') },
+          { s: 'fountain-spread', el: document.querySelector('#principle .fountain-spread .narrative-col') },
+          { s: 'spec-ledger', el: document.querySelector('#oss .spec-ledger .narrative-col') },
+          { s: 'faq-split', el: document.querySelector('#faq .faq-split .narrative-col') },
+          { s: 'story-body[0]', el: document.querySelector('#notes .story-chapter .story-body') },
+        ].map(n => ({ s: n.s, dx: rectOf(n.el).left - frameStart }));
+        const fd = document.querySelector('#fountain-diagram');
+        fd.scrollIntoView({ behavior: 'instant', block: 'center' });
+        const fOverflow = fd.scrollWidth > fd.clientWidth + 1;
+        return { nodes, fOverflow };
+      });
+      for (const n of grid1024.nodes) {
+        assert.ok(Math.abs(n.dx - 268) <= 1, `1024px narrative-start mismatch on ${n.s}: dx=${n.dx}`);
+      }
+      assert.equal(grid1024.fOverflow, false, '#fountain-diagram must not overflow horizontally at 1024px');
+      await vPage.screenshot({ path: resolve(shotDir, '10_tablet_1024_fountain.png') });
+    }
+
     if (vp.name === 'mobile_390') {
       // Root / on touch phone is already the Smartphone Receiver View!
       const rxMob = await vPage.evaluate(() => ({
