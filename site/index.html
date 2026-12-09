@@ -22,15 +22,15 @@
   <meta name="twitter:title" content="via0 — PC画面の光でスマートフォンへファイルを送る">
   <meta name="twitter:description" content="動くカラーコードが運ぶのはURLではなくファイルの中身そのものです。外部サーバーを1バイトも通らずに届きます。">
   <meta name="twitter:image" content="https://via0.lolipop-now.app/assets/og-image.png">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=50">
-  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=50">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=51">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=51">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="preload" href="./assets/fonts/dotgothic16-ui.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css?v=50">
-  <link rel="stylesheet" href="./styles/main.css?v=50">
-  <script src="./app/boot.js?v=50"></script>
+  <link rel="stylesheet" href="./styles/tokens.css?v=51">
+  <link rel="stylesheet" href="./styles/main.css?v=51">
+  <script src="./app/boot.js?v=51"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">送信エリアへ移動</a>
@@ -801,9 +801,12 @@
                 <p>
                   31.5インチ 4K 60Hz 非光沢IPSと iPhone 16e（iOS 18.7 Safari・生NV12）で、<strong>完走した126回（0.1〜3 MB・ワイド57回／正方形69回）すべてでSHA-256が一致</strong>（下のAndroid 5回と合わせた2機種計131回で全回一致）。
                 </p>
-                <p>
-                  3.0 MB ワイド（19回）は <strong>最短 2.69秒（最大 1,090 KB/s・約8.9 Mbps／中央値 749 KB/s・約6.1 Mbps）</strong> で旧版Gen-3.1（8.01秒 / 持続 374.6 KB/s）から最短で約3分の1、中央値でも約2.0倍へ短縮。1.0 MB ワイド（29回）は中央値 <strong>706 KB/s</strong>・最大 <strong>941 KB/s</strong>、1.0 MB 正方形（52回）は <strong>最短 1.96秒（最大 499 KB/s・中央値 398 KB/s）</strong>、3.0 MB 正方形（9回）は中央値 <strong>383 KB/s</strong>・最大 <strong>481 KB/s</strong> でした。
-                </p>
+                <ul class="measure-list">
+                  <li><strong>3.0 MB ワイド（19回）</strong>：<strong>最短 2.69秒（最大 1,090 KB/s・約8.9 Mbps／中央値 749 KB/s・約6.1 Mbps）</strong>。旧版Gen-3.1（8.01秒 / 持続 374.6 KB/s）から最短で約3分の1、中央値でも約2.0倍へ短縮</li>
+                  <li><strong>1.0 MB ワイド（29回）</strong>：中央値 <strong>706 KB/s</strong>・最大 <strong>941 KB/s</strong></li>
+                  <li><strong>1.0 MB 正方形（52回）</strong>：<strong>最短 1.96秒（最大 499 KB/s・中央値 398 KB/s）</strong></li>
+                  <li><strong>3.0 MB 正方形（9回）</strong>：中央値 <strong>383 KB/s</strong>・最大 <strong>481 KB/s</strong></li>
+                </ul>
               </div>
               <div class="measure-row measure-row--real">
                 <div class="measure-row-head">
@@ -851,7 +854,9 @@
               <div class="faq-ans">
                 <div class="faq-ans-inner">
                   <p>はい、はじめて使う1回目だけはスマートフォンでvia0の受信ページを読み込むためにネット接続が必要です。スマートフォンの標準カメラが直接読めるのは白黒の静止QRコードに限られるためです。</p>
-                  <p>一度ページが開いたあとはファイル本体の送受信にネットは使いません。PC側が未ログインやオフラインでも、PCとスマートフォンが別のネットワークにいても届きます。Service Workerによるオフラインキャッシュにも対応しているため、通常モードで一度開いて「ホーム画面に追加」しておけば2回目以降はオフラインでも開けます（※プライベートブラウズやサイトデータ削除時を除く）。また送受信エンジンはMITライセンスの汎用コアのため、PCソフトやスマートフォンアプリへ組み込めば初回の読み込みも不要にできる設計です（組み込み版は未提供）。</p>
+                  <p>一度ページが開いたあとはファイル本体の送受信にネットは使いません。PC側が未ログインやオフラインでも、PCとスマートフォンが別のネットワークにいても届きます。</p>
+                  <p>Service Workerによるオフラインキャッシュにも対応しているため、通常モードで一度開いて「ホーム画面に追加」しておけば2回目以降はオフラインでも開けます（※プライベートブラウズやサイトデータ削除時を除く）。</p>
+                  <p>また送受信エンジンはMITライセンスの汎用コアのため、PCソフトやスマートフォンアプリへ組み込めば初回の読み込みも不要にできる設計です（組み込み版は未提供）。</p>
                 </div>
               </div>
             </details>
@@ -932,7 +937,10 @@
                 AIが出てきてからも、その立ち位置や感覚はあまり変わっていません。「ここを変えたらどう動くのだろう」とAIとやり取りしながら試しているうちに、WebサイトからWebサービス、パソコン用のソフト、スマートフォンアプリへと作るものが少しずつ広がっていきました。
               </p>
               <p>
-                via0を作るきっかけになったのは、自分用のお絵描きソフトをAIと作っていたときのことです。そもそも絵を始めようとしたのに、既存ソフトの多機能さも入門書の内容もよく分からず、「それなら自分で作ろう」と始めたのが発端でした。描いた絵をスマートフォンからSNSへ投稿しようとPCから移すたび、ケーブルを探したり自分宛てのチャットやクラウドへログインして送り直したりするのが面倒でした。目の前に画面とカメラがあるなら、光だけで直接渡せるはずだ。ついでにスマホ画面での色の見え方も確かめられる。そう考えて、画面の光で送る仕組みを作り始めました。
+                via0を作るきっかけになったのは、自分用のお絵描きソフトをAIと作っていたときのことです。そもそも絵を始めようとしたのに、既存ソフトの多機能さも入門書の内容もよく分からず、「それなら自分で作ろう」と始めたのが発端でした。
+              </p>
+              <p>
+                描いた絵をスマートフォンからSNSへ投稿しようとPCから移すたび、ケーブルを探したり自分宛てのチャットやクラウドへログインして送り直したりするのが面倒でした。目の前に画面とカメラがあるなら、光だけで直接渡せるはずだ。ついでにスマホ画面での色の見え方も確かめられる。そう考えて、画面の光で送る仕組みを作り始めました。
               </p>
 
               <div class="story-motif-strip" aria-label="制作の広がりの流れ">
@@ -1068,11 +1076,19 @@
             <div class="story-body">
               <h3>反復回数を減らすと、なぜ読み取りまで悪くなったのか</h3>
               <p>
-                Gen-5の開発中、受信側Wasmの処理に1コマ平均12.3〜12.8 ms（終盤には最大81.2 msのスパイク）かかり、60fpsの1コマ予算（16.67 ms）に余裕がない壁にぶつかりました。速くする方法をコードで指示できないため目標の数値だけをAIへ伝えると、AIは「誤り訂正の反復回数を6回に制限する」ような教科書通りの無難な案ばかりを出しました。実際に測ってみると10.8〜11.4 msにしか縮まらず、しかも中程度のピントぼけ環境で読めるタイル数が5.7%減ってしまったため、その案は捨てました。
+                Gen-5の開発中、受信側Wasmの処理に1コマ平均12.3〜12.8 ms（終盤には最大81.2 msのスパイク）かかり、60fpsの1コマ予算（16.67 ms）に余裕がない壁にぶつかりました。
               </p>
               <p>
-                そこで一度開発を止め、AIには手がかりを伏せた問題文だけを渡し、その答えへ別のAIに反論させ、行き詰まったら視点を変えさせる検証スキル <a class="story-inline-link story-inline-link--mono" href="https://github.com/shirakawaritsu/uncanon" target="_blank" rel="noopener noreferrer">uncanon</a> を自作しました。この仕組みを通してプロファイリングさせた結果、①ワイドモードの条件分岐1行によって色差の高速経路が使われず、毎フレーム3.3 MBのメモリ再確保（約5.72 ms）が発生していたこと、②ビルド設定でSIMDを有効化していたのに実装側でスカラー処理が走っていたこと、③終盤に重い行列計算が集中していたことの3点が判明しました。
+                速くする方法をコードで指示できないため目標の数値だけをAIへ伝えると、AIは「誤り訂正の反復回数を6回に制限する」ような教科書通りの無難な案ばかりを出しました。実際に測ってみると10.8〜11.4 msにしか縮まらず、しかも中程度のピントぼけ環境で読めるタイル数が5.7%減ってしまったため、その案は捨てました。
               </p>
+              <p>
+                そこで一度開発を止め、AIには手がかりを伏せた問題文だけを渡し、その答えへ別のAIに反論させ、行き詰まったら視点を変えさせる検証スキル <a class="story-inline-link story-inline-link--mono" href="https://github.com/shirakawaritsu/uncanon" target="_blank" rel="noopener noreferrer">uncanon</a> を自作しました。この仕組みを通してプロファイリングさせた結果、次の3点が判明しました。
+              </p>
+              <ol class="story-points">
+                <li><span class="story-point-num">01</span>ワイドモードの条件分岐1行によって色差の高速経路が使われず、毎フレーム3.3 MBのメモリ再確保（約5.72 ms）が発生していたこと</li>
+                <li><span class="story-point-num">02</span>ビルド設定でSIMDを有効化していたのに、実装側でスカラー処理が走っていたこと</li>
+                <li><span class="story-point-num">03</span>終盤に重い行列計算が集中していたこと</li>
+              </ol>
 
               <!-- Visual Anchor: Wasm Decode Time Before -> After vs 16.67ms 60fps Budget -->
               <div class="pc-win story-viz-win" role="region" aria-label="PCブラウザでの受信映像1コマ処理時間 BeforeとAfterの比較">
@@ -1150,8 +1166,12 @@
                 いよいよGen-5を実際のモニターとスマホへ持ち込んだ日、進捗バーが一気に伸びて、同じ3 MB（ワイド）を送る時間が旧版の8.01秒から<strong>最短 2.69秒</strong>（19回の中央値でも749 KB/s）へ縮まりました。サイズや向きを変えた試験を含め、iPhoneで完走した計126回すべてでSHA-256が一致したときは、机の上で思わず声が出ました。
               </p>
               <p>
-                ところが同じ机で試した30fpsのミドル帯Android（Redmi Note 11 / Chrome）は、4隅をきちんとロックしているのに進捗が数%でピタリと止まりました。受信ログと生のカメラ映像を調べてみると、理由は2つありました。1つはAndroid Chromeの縦持ちバッファ（1080×1920）が事前に回転済みでローリングシャッターの走査軸が横（X方向）になっていたこと。もう1つはカメラの自動露出が 25 ms（60Hz画面の1.5コマ分）もシャッターを開けっ放しにしてしまい、前後のコマの色が混ざって色差信号がほぼゼロまで落ちていたことです。
+                ところが同じ机で試した30fpsのミドル帯Android（Redmi Note 11 / Chrome）は、4隅をきちんとロックしているのに進捗が数%でピタリと止まりました。受信ログと生のカメラ映像を調べてみると、理由は2つありました。
               </p>
+              <ol class="story-points">
+                <li><span class="story-point-num">01</span>Android Chromeの縦持ちバッファ（1080×1920）が事前に回転済みで、ローリングシャッターの走査軸が横（X方向）になっていたこと</li>
+                <li><span class="story-point-num">02</span>カメラの自動露出が 25 ms（60Hz画面の1.5コマ分）もシャッターを開けっ放しにしてしまい、前後のコマの色が混ざって色差信号がほぼゼロまで落ちていたこと</li>
+              </ol>
               <p>
                 そこで縦持ちバッファ時の走査軸対称化、平面 I420 の固定小数点高速化、そして30fpsカメラ向けの 720p 自動切替＋ 7.5 ms 短露光アシストを受信側へ組み込んだところ、止まっていた Redmi Note 11 でも <strong>1.0 MB の正方形転送が5回連続で完走（最短 8.91秒 / 最大 110 KB/s・全回SHA-256一致）</strong>するようになりました。シミュレータだけでは見つけられなかった現実の癖を、実機ログがそのまま教えてくれました。
               </p>
@@ -1215,8 +1235,13 @@
             <div class="story-body">
               <h3>コードを読んで確かめられない作り手が守った3つのルール</h3>
               <p>
-                公開する道具として、自分でコードを読んで保証できないからこそ最初に決めたルールが3つあります。第1に、ファイルを処理するサーバーを持たない静的配信と外部通信なしの構成にすること（送るファイルをサーバーに預けず、転送用サーバーの運用も不要になります）。第2に、安全に関わる条件（危険なファイル名や巨大な画像の拒否、二重SHA-256照合など）は自分の目視ではなく自動テストで繰り返し確かめること。第3に、実機で測った数字とシミュレータや未検証の環境を絶対に混ぜないことです。
+                公開する道具として、自分でコードを読んで保証できないからこそ最初に決めたルールが3つあります。
               </p>
+              <ol class="story-points">
+                <li><span class="story-point-num">01</span>ファイルを処理するサーバーを持たない静的配信と外部通信なしの構成にすること（送るファイルをサーバーに預けず、転送用サーバーの運用も不要になります）</li>
+                <li><span class="story-point-num">02</span>安全に関わる条件（危険なファイル名や巨大な画像の拒否、二重SHA-256照合など）は自分の目視ではなく自動テストで繰り返し確かめること</li>
+                <li><span class="story-point-num">03</span>実機で測った数字とシミュレータや未検証の環境を絶対に混ぜないこと</li>
+              </ol>
             </div>
 
             <div class="usecases-block">
@@ -1348,6 +1373,6 @@
     <canvas id="footer-horizon" aria-hidden="true"></canvas>
   </footer>
 
-  <script type="module" src="./app/main.js?v=50"></script>
+  <script type="module" src="./app/main.js?v=51"></script>
 </body>
 </html>
