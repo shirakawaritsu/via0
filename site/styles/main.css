@@ -2863,6 +2863,12 @@ html.is-tx-streaming .f-slot--recover {
   font-size: 0.95rem;
 }
 
+.oss-speed-num--via0-peak {
+  margin-top: 2px;
+  font-size: 0.88rem;
+  color: var(--accent-ink);
+}
+
 .oss-speed-num--sub {
   margin-top: 2px;
   font-size: 0.86rem;
