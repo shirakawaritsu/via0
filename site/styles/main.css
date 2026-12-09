@@ -2179,7 +2179,7 @@ html.is-rx-camera body {
 }
 
 .prose-col p + p {
-  margin-top: 0.9em;
+  margin-top: 0;
 }
 
 .sub-para {
@@ -2795,6 +2795,7 @@ html.is-rx-camera body {
 }
 
 .field-manual-bar {
+  margin-bottom: 2px;
   padding: 0;
   background-color: transparent;
   color: var(--ink);
@@ -3168,7 +3169,7 @@ html.is-tx-streaming .f-slot--recover {
   border-top: 1px solid var(--hairline);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .measure-row:first-child {
@@ -3176,6 +3177,7 @@ html.is-tx-streaming .f-slot--recover {
 }
 
 .measure-row-head {
+  margin-bottom: 2px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -3196,7 +3198,7 @@ html.is-tx-streaming .f-slot--recover {
 }
 
 .measure-row p + p {
-  margin-top: 0.85em;
+  margin-top: 0;
 }
 
 .measure-row--real p {
@@ -3206,10 +3208,10 @@ html.is-tx-streaming .f-slot--recover {
 .measure-list {
   list-style: none;
   padding: 0;
-  margin: 0.7em 0 0;
+  margin: -2px 0 0;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
 }
 
 .measure-list li {
@@ -3307,7 +3309,7 @@ html.is-tx-streaming .f-slot--recover {
 }
 
 .faq-ans-inner {
-  padding-top: 14px;
+  padding-top: 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -3468,7 +3470,7 @@ html.is-tx-streaming .f-slot--recover {
 
 .story-points {
   list-style: none;
-  margin: -4px 0 0;
+  margin: -8px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
