@@ -9,9 +9,9 @@ import {
   safeMimeType,
   sanitizeFilename,
   unpackBundle,
-} from '../sdk/bundle.js';
-import { renderQrSvg } from '../sdk/qr.js';
-import { initAtmosphere, renderAtmosphere } from './atmosphere.js';
+} from '../sdk/bundle.js?v=38';
+import { renderQrSvg } from '../sdk/qr.js?v=38';
+import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=38';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
@@ -84,10 +84,10 @@ function ensureOpticalLink() {
   if (!opticalLinkPromise) {
     opticalLinkPromise = (async () => {
       if (!globalThis.OpticalLinkWasm) {
-        await loadClassicScript('./sdk/optical-wasm.js');
+        await loadClassicScript('./sdk/optical-wasm.js?v=38');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
-        await loadClassicScript('./sdk/opticallink.js');
+        await loadClassicScript('./sdk/opticallink.js?v=38');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
         throw new Error('送信エンジンの初期化に失敗しました。ページを再読み込みしてください。');
@@ -1435,7 +1435,7 @@ async function startCameraReceive() {
       return;
     }
 
-    const worker = new Worker('./sdk/camera-worker.js');
+    const worker = new Worker('./sdk/camera-worker.js?v=38');
     appState.rx.worker = worker;
     appState.rx.stream = stream;
     appState.rx.active = true;
@@ -2165,12 +2165,21 @@ function init() {
   applyHashView();
   window.addEventListener('hashchange', () => { applyHashView(); });
 
+  if (isTouchPhone()) {
+    appState.frameShape = 'standard';
+    for (const btn of $$('[data-tx-shape]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.txShape === 'standard'));
+    }
+    const startTxBtn = $('#btn-start-tx');
+    if (startTxBtn) startTxBtn.textContent = '光コードを映して確認する';
+  }
+
   renderSendFiles();
   updateSendSummary();
 
   // Offline Service Worker registration — only show "準備OK" once SW is genuinely active/ready
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker.register('./sw.js')
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
       .then(() => navigator.serviceWorker.ready)
       .then(() => {
         document.documentElement.dataset.swReady = '1';

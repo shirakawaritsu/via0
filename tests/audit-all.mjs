@@ -226,7 +226,8 @@ try {
     const stepPhoneHidden = document.querySelector('#send-step-phone').hidden;
     const txStageHidden = document.querySelector('#tx-active-stage').hidden;
     const winState = document.querySelector('#win-state-bar')?.textContent || '';
-    const mobileCardHidden = getComputedStyle(document.querySelector('.mobile-rx-only-card')).display === 'none';
+    const mobileCardHidden = getComputedStyle(document.querySelector('.mobile-preview-banner')).display === 'none'
+      && getComputedStyle(document.querySelector('.mobile-step2-note')).display === 'none';
     const footerInMain = Boolean(document.querySelector('main footer'));
     const wsTabIndex = document.querySelector('#workspace')?.getAttribute('tabindex');
     const stickyCount = [...document.querySelectorAll('*')].filter(el => getComputedStyle(el).position === 'sticky').length;
@@ -299,7 +300,7 @@ try {
   assert.equal(bootMetrics.fountainOk, true, '#fountain-diagram must render out-of-order fountain recovery diagram');
   assert.equal(bootMetrics.ossTableRows, 5, '#oss comparison table must contain 5 rows');
   assert.equal(bootMetrics.footerBg, 'rgb(11, 13, 18)', 'Dark finale footer must have #0B0D12 background');
-  assert.equal(bootMetrics.mobileCardHidden, true, 'Mobile-only receive redirect card must stay hidden on desktop');
+  assert.equal(bootMetrics.mobileCardHidden, true, 'Mobile preview banner & Step 02 note must stay hidden on desktop');
   assert.equal(bootMetrics.mobileHeroCtaHidden, true, 'Mobile receive CTA must be strictly hidden on desktop hero');
   assert.equal(bootMetrics.selHidden, true, 'Progressive disclosure failed: #send-selected should start hidden');
   assert.equal(bootMetrics.footerInMain, false, '<footer> must sit outside <main> for contentinfo landmark');
@@ -900,23 +901,67 @@ try {
     }
 
     if (vp.name === 'mobile_390') {
-      // Root / on touch phone opens Full Site View with Receive-only mobile CTA & card (zero PC sender on smartphone!)
+      // Root / on touch phone opens Full Site View and shows the PC Sender window with mobile preview banner + interactive flow
       const mobSite = await vPage.evaluate(() => ({
         view: document.documentElement.dataset.view,
         overflow: document.documentElement.scrollWidth > window.innerWidth,
         mobileRxHeroVisible: getComputedStyle(document.querySelector('.hero-mobile-only-cta')).display !== 'none',
-        pcSenderHidden: getComputedStyle(document.querySelector('.pc-send-only')).display === 'none',
-        mobileRxCardVisible: getComputedStyle(document.querySelector('.mobile-rx-only-card')).display !== 'none',
+        pcSenderVisible: getComputedStyle(document.querySelector('.pc-send-only')).display !== 'none',
+        mobileBannerVisible: getComputedStyle(document.querySelector('.mobile-preview-banner')).display !== 'none',
+        trayRxBtnVisible: getComputedStyle(document.querySelector('#btn-tray-open-rx')).display !== 'none',
       }));
       assert.equal(mobSite.view, 'site');
       assert.equal(mobSite.overflow, false, 'Smartphone Site View must have zero overflow at 390px');
       assert.equal(mobSite.mobileRxHeroVisible, true);
-      assert.equal(mobSite.pcSenderHidden, true, 'PC file sender must NEVER display on touch smartphone');
-      assert.equal(mobSite.mobileRxCardVisible, true, 'Touch smartphone #tool must show Receive-only redirect card');
+      assert.equal(mobSite.pcSenderVisible, true, 'PC file sender preview must display on touch smartphone');
+      assert.equal(mobSite.mobileBannerVisible, true, 'Touch smartphone #tool must show mobile preview banner');
+      assert.equal(mobSite.trayRxBtnVisible, true, 'Mobile preview banner must show camera receiver link');
+      const mobSiteContrast = await auditContrast(vPage);
+      assert.equal(mobSiteContrast.failures.length, 0, `Mobile Site contrast failures: ${JSON.stringify(mobSiteContrast.failures)}`);
       await vPage.screenshot({ path: resolve(shotDir, '09_mobile_390_hero.png') });
       await vPage.locator('#tool').scrollIntoViewIfNeeded();
       await vPage.waitForTimeout(180);
       await vPage.screenshot({ path: resolve(shotDir, '09b_mobile_390_tool.png') });
+
+      // Mobile interactive preview flow: Sample Photos -> Step 02 note & CTA -> Step 03 Square optical code
+      await vPage.click('#sample-photos');
+      await vPage.waitForSelector('#send-selected:not([hidden])');
+      await vPage.click('#btn-to-phone-step');
+      await vPage.waitForSelector('#send-step-phone:not([hidden])');
+      await vPage.waitForTimeout(180);
+      const mobStep2 = await vPage.evaluate(() => ({
+        noteVisible: getComputedStyle(document.querySelector('.mobile-step2-note')).display !== 'none',
+        startBtnText: document.querySelector('#btn-start-tx').textContent.trim(),
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
+      }));
+      assert.equal(mobStep2.noteVisible, true, 'Mobile Step 02 note must be visible on touch smartphone');
+      assert.equal(mobStep2.startBtnText, '光コードを映して確認する');
+      assert.equal(mobStep2.overflow, false, 'Mobile Step 02 must have zero horizontal overflow');
+
+      await vPage.click('#btn-start-tx');
+      await vPage.waitForSelector('#tx-active-stage:not([hidden])');
+      await vPage.waitForTimeout(360);
+      const mobTx = await vPage.evaluate(() => {
+        const c = document.querySelector('#tx-canvas');
+        return {
+          w: c.width,
+          h: c.height,
+          overflow: document.documentElement.scrollWidth > window.innerWidth,
+        };
+      });
+      assert.equal(mobTx.w, 824, `Mobile default TX must use Square 824x824 (got ${mobTx.w}x${mobTx.h})`);
+      assert.equal(mobTx.h, 824);
+      assert.equal(mobTx.overflow, false, 'Mobile Step 03 TX must have zero horizontal overflow');
+      const mobTxContrast = await auditContrast(vPage);
+      assert.equal(mobTxContrast.failures.length, 0, `Mobile TX contrast failures: ${JSON.stringify(mobTxContrast.failures)}`);
+      await vPage.locator('#workspace').scrollIntoViewIfNeeded();
+      await vPage.waitForTimeout(140);
+      await vPage.screenshot({ path: resolve(shotDir, '09c_mobile_390_tx_square.png') });
+
+      await vPage.click('#btn-tx-back');
+      await vPage.waitForSelector('#send-step-files:not([hidden])');
+      await vPage.click('#btn-clear-files');
+      await vPage.waitForTimeout(160);
 
       // Tapping hero CTA "カメラ受信画面を開く" switches to Smartphone Receiver View (#r)
       await vPage.evaluate(() => window.scrollTo(0, 0));

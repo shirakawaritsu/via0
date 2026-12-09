@@ -538,19 +538,59 @@ main {
   view-transition-name: via0-tray;
 }
 
-.mobile-rx-only-card {
+.mobile-preview-banner {
   display: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--surface-blue);
+  border-bottom: 1px solid var(--verified-border);
 }
 
-.mobile-rx-card-body {
+.mobile-preview-copy {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
+  gap: 6px;
+  min-width: 0;
 }
 
-.mobile-rx-card-body .drop-sub {
-  margin-top: 0;
+.mobile-preview-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  background: var(--surface-card);
+  border: 1px solid var(--verified-border);
+  font-family: var(--font-pixel);
+  font-size: 0.74rem;
+  letter-spacing: 0.03em;
+  color: var(--accent-ink);
+}
+
+.mobile-preview-text {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.65;
+  color: var(--ink);
+  word-break: auto-phrase;
+  text-wrap: pretty;
+}
+
+.mobile-preview-rx-btn {
+  min-height: 40px;
+}
+
+.mobile-step2-note {
+  display: none;
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: var(--surface-blue);
+  border: 1px solid var(--verified-border);
+  font-size: 0.82rem;
+  line-height: 1.65;
+  color: var(--ink);
+  word-break: auto-phrase;
 }
 
 /* Single-Column 3-Step Optical Sender (01 Choose -> 02 Open Phone -> 03 Stream) */
@@ -4073,11 +4113,11 @@ html.is-tx-streaming .f-slot--recover {
   .hero-mobile-only-cta {
     display: block;
   }
-  .pc-send-only {
-    display: none;
-  }
-  .mobile-rx-only-card {
+  .mobile-preview-banner {
     display: flex;
+  }
+  .mobile-step2-note {
+    display: block;
   }
 }
 

@@ -28,9 +28,9 @@
   <link rel="preload" href="./assets/fonts/dotgothic16-ui.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css">
-  <link rel="stylesheet" href="./styles/main.css">
-  <script src="./app/boot.js"></script>
+  <link rel="stylesheet" href="./styles/tokens.css?v=38">
+  <link rel="stylesheet" href="./styles/main.css?v=38">
+  <script src="./app/boot.js?v=38"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">送信エリアへ移動</a>
@@ -186,21 +186,7 @@
     <section class="act-tool" id="tool">
       <div class="wrap">
         <div class="stage-shell" id="workspace" tabindex="-1">
-          <!-- Touch Smartphone viewing site: Receive-only redirect card -->
-          <div class="pc-win mobile-rx-only-card">
-            <div class="pc-bar">
-              <div class="pc-bar-left">
-                <span>via0 · カメラ受信</span>
-              </div>
-            </div>
-            <div class="glass-well mobile-rx-card-body">
-              <p class="drop-heading">スマートフォンは受信専用です</p>
-              <p class="drop-sub">PCでvia0を開いてファイルを画面に映し、スマートフォンの受信画面からカメラを向けて受け取ってください。</p>
-              <a class="btn btn--primary" id="btn-tray-open-rx" href="#r">カメラ受信画面を開く</a>
-            </div>
-          </div>
-
-          <!-- Desktop / Tablet: Clean Classic-PC Architectural Split Window -->
+          <!-- Desktop / Tablet / Mobile Preview: Clean Classic-PC Architectural Split Window -->
           <div class="pc-win glass-tray pc-send-only" id="glass-tray">
             <div class="pc-bar">
               <div class="pc-bar-left">
@@ -213,6 +199,13 @@
 
             <!-- Single-Column 3-Step Optical Sender (01 Choose -> 02 Open Phone -> 03 Stream) -->
             <div class="pc-stage-box" id="pc-stage-box">
+              <div class="mobile-preview-banner" id="mobile-preview-banner" role="note" aria-label="スマートフォン向けのご案内">
+                <div class="mobile-preview-copy">
+                  <span class="mobile-preview-badge">PC送信画面</span>
+                  <p class="mobile-preview-text">通常はPC画面から送ります。スマホでも下のサンプルから画面の流れや動くカラーコードを試せます。</p>
+                </div>
+                <a class="btn btn--sec btn--sm mobile-preview-rx-btn" id="btn-tray-open-rx" href="#r">カメラ受信画面を開く</a>
+              </div>
               <nav class="step-rail" id="tx-step-rail" aria-label="送信の手順">
                 <ol class="step-rail-list">
                   <li class="step-rail-item" data-step-item="files">
@@ -346,6 +339,7 @@
                       </li>
                     </ol>
                     <p class="prep-qr-sub">動くカラーコードは標準カメラでは読めません。</p>
+                    <p class="mobile-step2-note">スマホ1台で動きを確認するときは、このまま下のボタンから動くカラーコードを映せます。別のスマホがあればQRから受け取りも試せます。</p>
                     <div class="qr-warn" id="prep-qr-local-warn" hidden>localhost のURLはスマホから開けません。ローカル実機テストは <code>npm run dev:lan</code> を使うか、公開HTTPS URLで開いてください。</div>
                     <p class="prep-qr-lan-note" id="prep-qr-lan-info" hidden>LANテスト中：初回のみスマホの証明書警告で「詳細を表示 → 閲覧」を選んでください。</p>
                     <div class="prep-qr-url" id="prep-qr-url"></div>
@@ -1340,6 +1334,6 @@
     <canvas id="footer-horizon" aria-hidden="true"></canvas>
   </footer>
 
-  <script type="module" src="./app/main.js"></script>
+  <script type="module" src="./app/main.js?v=38"></script>
 </body>
 </html>

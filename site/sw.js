@@ -1,4 +1,4 @@
-const CACHE_NAME = 'via0-static-v37';
+const CACHE_NAME = 'via0-static-v38';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -25,7 +25,9 @@ const PRECACHE_URLS = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(PRECACHE_URLS))
+      .then(cache => Promise.all(
+        PRECACHE_URLS.map(u => cache.add(new Request(u, { cache: 'no-cache' })))
+      ))
       .then(() => self.skipWaiting())
   );
 });
@@ -49,7 +51,7 @@ self.addEventListener('fetch', event => {
     const cleanPath = url.pathname.endsWith('/') ? `${url.pathname}index.html` : url.pathname;
     const cacheKey = new URL(cleanPath, self.location.origin).href;
     event.respondWith(
-      fetch(request)
+      fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' })
         .then(response => {
           if (response && response.status === 200 && response.type === 'basic') {
             const copy = response.clone();
@@ -86,7 +88,7 @@ self.addEventListener('fetch', event => {
 
   const cacheKey = new URL(url.pathname, self.location.origin).href;
   event.respondWith(
-    fetch(request)
+    fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' })
       .then(response => {
         if (response && response.status === 200 && response.type === 'basic') {
           const copy = response.clone();
