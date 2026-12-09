@@ -1,5 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
-  <rect width="16" height="16" fill="#FFFFFF"/>
-  <rect x="2" y="2" width="12" height="12" fill="none" stroke="#121316" stroke-width="2"/>
-  <rect x="6" y="6" width="4" height="4" fill="#1F5FD1"/>
+  <style>
+    .frame { stroke: #121316; }
+    .core { fill: #1F5FD1; }
+    @media (prefers-color-scheme: dark) {
+      .frame { stroke: #F4F5F7; }
+      .core { fill: #60A5FA; }
+    }
+  </style>
+  <rect class="frame" x="2" y="2" width="12" height="12" fill="none" stroke-width="2"/>
+  <rect class="core" x="6" y="6" width="4" height="4"/>
 </svg>
