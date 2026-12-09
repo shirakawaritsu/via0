@@ -304,8 +304,6 @@ main {
   line-height: 1.92;
   color: var(--ink);
   max-width: 34rem;
-  text-wrap: pretty;
-  word-break: auto-phrase;
 }
 
 .hero-specs {
@@ -454,7 +452,6 @@ main {
   font-size: 0.85rem;
   line-height: 1.82;
   color: var(--muted);
-  word-break: auto-phrase;
 }
 
 /* =========================================================
@@ -506,8 +503,6 @@ main {
   font-size: 0.93rem;
   line-height: 1.9;
   color: var(--muted);
-  text-wrap: pretty;
-  word-break: auto-phrase;
 }
 
 .stage-shell {
@@ -554,13 +549,22 @@ main {
 .mobile-preview-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  background: var(--surface-card);
-  border: 1px solid var(--verified-border);
+  gap: 6px;
+  padding: 0;
+  background: transparent;
+  border: 0;
   font-family: var(--font-pixel);
-  font-size: 0.74rem;
-  letter-spacing: 0.03em;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
   color: var(--accent-ink);
+}
+
+.mobile-preview-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  flex-shrink: 0;
 }
 
 .mobile-preview-text {
@@ -568,12 +572,11 @@ main {
   font-size: 0.84rem;
   line-height: 1.65;
   color: var(--ink);
-  word-break: auto-phrase;
-  text-wrap: pretty;
 }
 
 .mobile-preview-rx-btn {
-  min-height: 40px;
+  min-height: 42px;
+  gap: 8px;
 }
 
 .mobile-step2-note {
@@ -585,7 +588,6 @@ main {
   font-size: 0.82rem;
   line-height: 1.65;
   color: var(--ink);
-  word-break: auto-phrase;
 }
 
 /* Single-Column 3-Step Optical Sender (01 Choose -> 02 Open Phone -> 03 Stream) */
@@ -828,7 +830,6 @@ main {
   font-size: 0.88rem;
   line-height: 1.72;
   color: var(--ink);
-  word-break: auto-phrase;
 }
 
 .phone-guide-num {
@@ -842,7 +843,6 @@ main {
   font-size: 0.8rem;
   line-height: 1.65;
   color: var(--muted);
-  word-break: auto-phrase;
 }
 
 .prep-qr-lan-note {
@@ -851,7 +851,6 @@ main {
   font-size: 0.78rem;
   line-height: 1.58;
   color: var(--muted);
-  word-break: auto-phrase;
 }
 
 .prep-qr-url {
@@ -1081,7 +1080,6 @@ main {
   font-size: 0.88rem;
   color: var(--muted);
   max-width: 38rem;
-  word-break: auto-phrase;
 }
 
 .drop-limit-note {
@@ -1487,8 +1485,6 @@ main {
   font-size: 0.82rem;
   color: var(--muted);
   font-weight: 560;
-  word-break: auto-phrase;
-  text-wrap: pretty;
 }
 
 .tray-foot-actions {
@@ -1604,8 +1600,6 @@ html.is-rx-camera body {
   font-size: 0.9rem;
   line-height: 1.78;
   color: var(--ink);
-  text-wrap: pretty;
-  word-break: auto-phrase;
 }
 
 .rx-idle {
@@ -1655,15 +1649,12 @@ html.is-rx-camera body {
   font-weight: 400;
   line-height: 1.48;
   color: var(--ink);
-  word-break: auto-phrase;
-  text-wrap: pretty;
 }
 
 .rx-step-text span {
   font-size: 0.84rem;
   line-height: 1.65;
   color: var(--muted);
-  word-break: auto-phrase;
 }
 
 .rx-launch-actions {
@@ -1987,8 +1978,6 @@ html.is-rx-camera body {
   font-size: 0.91rem;
   line-height: 1.94;
   color: var(--muted);
-  text-wrap: pretty;
-  word-break: auto-phrase;
 }
 
 .prose-col p + p {
@@ -2021,7 +2010,6 @@ html.is-rx-camera body {
   font-size: 0.92rem;
   line-height: 1.92;
   color: #2B3340;
-  word-break: auto-phrase;
 }
 
 /* Static Diagram 1: Data Route Comparison */
@@ -2385,7 +2373,6 @@ html.is-rx-camera body {
   font-size: 0.83rem;
   line-height: 1.78;
   color: var(--muted);
-  word-break: auto-phrase;
 }
 
 .faq-list details:not([open]) .faq-ans {
@@ -2694,7 +2681,6 @@ html.is-tx-streaming .f-slot--recover {
   font-weight: 400;
   line-height: 1.5;
   color: var(--ink);
-  word-break: auto-phrase;
 }
 
 .oss-summary-card p {
@@ -2764,7 +2750,6 @@ html.is-tx-streaming .f-slot--recover {
   vertical-align: top;
   border-top: 1px solid var(--border);
   color: var(--muted);
-  word-break: auto-phrase;
 }
 
 .oss-table tbody td:nth-child(1) {
@@ -2923,7 +2908,6 @@ html.is-tx-streaming .f-slot--recover {
   font-size: 0.8rem;
   line-height: 1.76;
   color: var(--muted);
-  word-break: auto-phrase;
 }
 
 .measure-block {
@@ -2973,7 +2957,6 @@ html.is-tx-streaming .f-slot--recover {
   font-size: 0.87rem;
   line-height: 1.92;
   color: var(--muted);
-  word-break: auto-phrase;
 }
 
 .measure-row p + p {
@@ -3027,7 +3010,6 @@ html.is-tx-streaming .f-slot--recover {
   line-height: 1.68;
   color: var(--ink);
   cursor: pointer;
-  word-break: auto-phrase;
 }
 
 .faq-list summary::-webkit-details-marker {
@@ -3072,7 +3054,6 @@ html.is-tx-streaming .f-slot--recover {
   font-size: 0.91rem;
   line-height: 1.94;
   color: var(--muted);
-  word-break: auto-phrase;
 }
 
 /* =========================================================
@@ -3133,7 +3114,6 @@ html.is-tx-streaming .f-slot--recover {
   line-height: 1.88;
   color: var(--muted);
   max-width: 40rem;
-  word-break: auto-phrase;
 }
 
 .emblem-wrap {
@@ -3216,8 +3196,6 @@ html.is-tx-streaming .f-slot--recover {
   font-size: 0.94rem;
   line-height: 1.96;
   color: #2A303B;
-  text-wrap: pretty;
-  word-break: auto-phrase;
 }
 
 .story-body strong {
@@ -3318,7 +3296,6 @@ html.is-tx-streaming .f-slot--recover {
   font-size: 0.92rem;
   line-height: 1.94;
   color: var(--ink);
-  word-break: auto-phrase;
 }
 
 /* CHAPTER 01: Frameless 2x2 Engineering Notes (whisper-thin top rules) */
@@ -3736,7 +3713,6 @@ html.is-tx-streaming .f-slot--recover {
   font-weight: 400;
   line-height: 1.5;
   color: var(--ink);
-  word-break: auto-phrase;
 }
 
 .usecase-card p {
@@ -3779,7 +3755,6 @@ html.is-tx-streaming .f-slot--recover {
   letter-spacing: 0.03em;
   color: #EEF3FA;
   margin-bottom: 18px;
-  word-break: auto-phrase;
 }
 
 .foot-word {
@@ -3892,28 +3867,44 @@ html.is-tx-streaming .f-slot--recover {
 }
 
 @media (max-width: 960px) {
+  .oss-table-scroll {
+    background-color: var(--surface-soft);
+    padding: 12px;
+    overflow-x: visible;
+  }
   .oss-table thead {
     display: none;
   }
   .oss-table,
-  .oss-table tbody,
   .oss-table tr,
   .oss-table td {
     display: block;
+    width: 100%;
+  }
+  .oss-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
     width: 100%;
   }
   .oss-table tbody td:nth-child(n) {
     width: 100%;
   }
   .oss-table tr {
-    padding: 16px 18px;
-    border-top: 1px solid var(--border);
+    padding: 14px 16px;
+    background: var(--surface-card);
+    border: 1px solid var(--border-strong);
   }
-  .oss-table tr:first-child {
+  .oss-table tr.oss-row--via0 {
+    background: #EFF5FC;
+    border: 2px solid var(--accent);
+  }
+  .oss-table tr.oss-row--via0 td {
+    background: transparent;
     border-top: 0;
   }
   .oss-table tbody td {
-    padding: 6px 0;
+    padding: 8px 0;
     border-top: 0;
     min-width: 0;
   }
@@ -3923,8 +3914,41 @@ html.is-tx-streaming .f-slot--recover {
     font-family: var(--font-sans);
     font-size: 0.72rem;
     font-weight: 700;
-    color: var(--accent-ink);
-    margin-bottom: 2px;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .oss-table tr.oss-row--via0 td::before {
+    color: #2C333E;
+  }
+  .oss-table tbody td:first-child {
+    padding: 0 0 10px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--hairline-strong);
+  }
+  .oss-table tbody td:first-child::before {
+    display: none;
+  }
+  .oss-table tbody td:first-child strong {
+    font-size: 0.98rem;
+    line-height: 1.4;
+  }
+  .oss-table tbody td:nth-child(3) {
+    border-top: 1px solid var(--hairline);
+    padding-top: 10px;
+  }
+  .oss-table tbody td:nth-child(4) {
+    margin: 4px 0 6px;
+    padding: 10px 12px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+  }
+  .oss-table tr.oss-row--via0 td:nth-child(4) {
+    background: var(--surface-card);
+    border: 1px solid var(--verified-border);
+  }
+  .oss-table tbody td:nth-child(5) {
+    padding-bottom: 0;
   }
 }
 
@@ -3932,13 +3956,24 @@ html.is-tx-streaming .f-slot--recover {
   .oss-table tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-    gap: 12px 24px;
-    padding: 18px 20px;
+    gap: 10px 20px;
+    padding: 16px 18px;
   }
   .oss-table tbody td:first-child {
     grid-column: 1 / -1;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--hairline);
+    margin-bottom: 0;
+  }
+  .oss-table tbody td:nth-child(3) {
+    border-top: 0;
+    padding-top: 8px;
+  }
+  .oss-table tbody td:nth-child(4) {
+    margin: 0;
+  }
+  .oss-table tbody td:nth-child(5) {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--hairline);
+    padding-top: 10px;
   }
 }
 

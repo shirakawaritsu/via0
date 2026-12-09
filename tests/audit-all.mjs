@@ -923,6 +923,12 @@ try {
       await vPage.waitForTimeout(180);
       await vPage.screenshot({ path: resolve(shotDir, '09b_mobile_390_tool.png') });
 
+      await vPage.locator('#oss .oss-table-wrap').scrollIntoViewIfNeeded();
+      await vPage.waitForTimeout(180);
+      await vPage.screenshot({ path: resolve(shotDir, '09d_mobile_390_oss_table.png') });
+      await vPage.locator('#tool').scrollIntoViewIfNeeded();
+      await vPage.waitForTimeout(120);
+
       // Mobile interactive preview flow: Sample Photos -> Step 02 note & CTA -> Step 03 Square optical code
       await vPage.click('#sample-photos');
       await vPage.waitForSelector('#send-selected:not([hidden])');
