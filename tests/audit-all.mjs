@@ -254,7 +254,7 @@ try {
     const ossTableRows = document.querySelectorAll('#oss .oss-table tbody tr').length;
     const footerBg = getComputedStyle(document.querySelector('.site-footer')).backgroundColor;
 
-    const mobileHeroCtaHidden = getComputedStyle(document.querySelector('.hero-mobile-only-cta')).display === 'none';
+    const heroRxRemoved = !document.querySelector('#btn-open-rx-hero, .hero-mobile-only-cta');
     return {
       loadedFonts: [...new Set(loaded)],
       tabCount,
@@ -271,7 +271,7 @@ try {
       ossTableRows,
       footerBg,
       mobileCardHidden,
-      mobileHeroCtaHidden,
+      heroRxRemoved,
       selHidden: document.querySelector('#send-selected').hidden,
       footerInMain,
       wsTabIndex,
@@ -301,7 +301,7 @@ try {
   assert.equal(bootMetrics.ossTableRows, 5, '#oss comparison table must contain 5 rows');
   assert.equal(bootMetrics.footerBg, 'rgb(11, 13, 18)', 'Dark finale footer must have #0B0D12 background');
   assert.equal(bootMetrics.mobileCardHidden, true, 'Mobile preview banner & Step 02 note must stay hidden on desktop');
-  assert.equal(bootMetrics.mobileHeroCtaHidden, true, 'Mobile receive CTA must be strictly hidden on desktop hero');
+  assert.equal(bootMetrics.heroRxRemoved, true, 'Duplicate hero mobile receive CTA must be removed');
   assert.equal(bootMetrics.selHidden, true, 'Progressive disclosure failed: #send-selected should start hidden');
   assert.equal(bootMetrics.footerInMain, false, '<footer> must sit outside <main> for contentinfo landmark');
   assert.equal(bootMetrics.wsTabIndex, '-1', '#workspace must have tabindex="-1" for skip-link focus');
@@ -905,20 +905,20 @@ try {
       const mobSite = await vPage.evaluate(() => ({
         view: document.documentElement.dataset.view,
         overflow: document.documentElement.scrollWidth > window.innerWidth,
-        mobileRxHeroVisible: getComputedStyle(document.querySelector('.hero-mobile-only-cta')).display !== 'none',
+        hasHeroRxBtn: Boolean(document.querySelector('#btn-open-rx-hero, .hero-mobile-only-cta')),
         pcSenderVisible: getComputedStyle(document.querySelector('.pc-send-only')).display !== 'none',
         mobileBannerVisible: getComputedStyle(document.querySelector('.mobile-preview-banner')).display !== 'none',
         trayRxBtnVisible: getComputedStyle(document.querySelector('#btn-tray-open-rx')).display !== 'none',
       }));
       assert.equal(mobSite.view, 'site');
       assert.equal(mobSite.overflow, false, 'Smartphone Site View must have zero overflow at 390px');
-      assert.equal(mobSite.mobileRxHeroVisible, true);
+      assert.equal(mobSite.hasHeroRxBtn, false, 'Hero must not render duplicate mobile receive CTA');
       assert.equal(mobSite.pcSenderVisible, true, 'PC file sender preview must display on touch smartphone');
       assert.equal(mobSite.mobileBannerVisible, true, 'Touch smartphone #tool must show mobile preview banner');
       assert.equal(mobSite.trayRxBtnVisible, true, 'Mobile preview banner must show camera receiver link');
+      await vPage.screenshot({ path: resolve(shotDir, '09_mobile_390_hero.png') });
       const mobSiteContrast = await auditContrast(vPage);
       assert.equal(mobSiteContrast.failures.length, 0, `Mobile Site contrast failures: ${JSON.stringify(mobSiteContrast.failures)}`);
-      await vPage.screenshot({ path: resolve(shotDir, '09_mobile_390_hero.png') });
       await vPage.locator('#tool').scrollIntoViewIfNeeded();
       await vPage.waitForTimeout(180);
       await vPage.screenshot({ path: resolve(shotDir, '09b_mobile_390_tool.png') });
@@ -963,9 +963,9 @@ try {
       await vPage.click('#btn-clear-files');
       await vPage.waitForTimeout(160);
 
-      // Tapping hero CTA "カメラ受信画面を開く" switches to Smartphone Receiver View (#r)
-      await vPage.evaluate(() => window.scrollTo(0, 0));
-      await vPage.click('#btn-open-rx-hero');
+      // Tapping tray banner CTA "カメラ受信画面を開く" switches to Smartphone Receiver View (#r)
+      await vPage.locator('#btn-tray-open-rx').scrollIntoViewIfNeeded();
+      await vPage.click('#btn-tray-open-rx');
       await vPage.waitForFunction(() => document.documentElement.dataset.view === 'receive', null, { timeout: 5000 });
       await vPage.waitForTimeout(180);
 

@@ -28,9 +28,9 @@
   <link rel="preload" href="./assets/fonts/dotgothic16-ui.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css?v=38">
-  <link rel="stylesheet" href="./styles/main.css?v=38">
-  <script src="./app/boot.js?v=38"></script>
+  <link rel="stylesheet" href="./styles/tokens.css?v=39">
+  <link rel="stylesheet" href="./styles/main.css?v=39">
+  <script src="./app/boot.js?v=39"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">送信エリアへ移動</a>
@@ -71,9 +71,6 @@
             <span aria-hidden="true">·</span>
             <span>転送時の外部通信 0 B</span>
           </p>
-          <div class="hero-mobile-only-cta">
-            <a class="btn-primary hero-mobile-rx-btn" id="btn-open-rx-hero" href="#r">カメラ受信画面を開く</a>
-          </div>
         </div>
 
         <aside class="pc-win hero-preview-win" aria-label="via0 光転送のドット絵プレビュー">
@@ -759,7 +756,7 @@
                 <td data-label="ツール / 方式"><strong>via0</strong><span class="oss-sub">Gen-5 光学転送コア · MIT OSS</span></td>
                 <td data-label="送り方">明るさと色の小タイル＋毎フレーム色補正（噴水符号）</td>
                 <td data-label="受信に要るもの"><span class="oss-req-pill oss-req-pill--via0">標準ブラウザのみ</span><span class="oss-req-note">単一Wasm 約506 KB・外部依存0</span></td>
-                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num oss-speed-num--via0">70〜647 KB/s</span><span class="oss-speed-note">60Hz液晶・手持ち実測。30fps正方形で中央値 70 KB/s・最大 110、60fps正方形 407 KB/s・ワイド中央値 647 KB/s・最大 1,090 KB/s</span></td>
+                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num oss-speed-num--via0">647 KB/s <span class="oss-speed-tag">（60fps 中央値）</span></span><span class="oss-speed-num oss-speed-num--sub">70 KB/s <span class="oss-speed-tag">（30fps 中央値）</span></span><span class="oss-speed-note">60Hz液晶・手持ち実測。60fps機はワイド中央値 647・最大 1,090 KB/s（正方形 407）、30fps機は正方形中央値 70・最大 110 KB/s</span></td>
                 <td data-label="得意なこと・向かない点">普通の60Hz液晶×ブラウザだけで数MBを数秒で送れる。一方、実機検証はまだ2機種のみで、暗号化機能や専用アプリはない。</td>
               </tr>
               </tbody>
@@ -1334,6 +1331,6 @@
     <canvas id="footer-horizon" aria-hidden="true"></canvas>
   </footer>
 
-  <script type="module" src="./app/main.js?v=38"></script>
+  <script type="module" src="./app/main.js?v=39"></script>
 </body>
 </html>

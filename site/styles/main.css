@@ -339,11 +339,6 @@ main {
   image-rendering: pixelated;
 }
 
-.hero-mobile-only-cta {
-  display: none;
-  margin-top: 20px;
-}
-
 .btn-primary {
   display: inline-flex;
   align-items: center;
@@ -2849,6 +2844,18 @@ html.is-tx-streaming .f-slot--recover {
   font-size: 0.95rem;
 }
 
+.oss-speed-num--sub {
+  margin-top: 2px;
+  font-size: 0.86rem;
+  color: var(--ink);
+}
+
+.oss-speed-tag {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: #2C333E;
+}
+
 .oss-speed-note {
   display: block;
   margin-top: 4px;
@@ -4110,9 +4117,6 @@ html.is-tx-streaming .f-slot--recover {
 
 @media (pointer: coarse) and (max-width: 640px),
        (pointer: coarse) and (max-height: 520px) and (max-width: 960px) {
-  .hero-mobile-only-cta {
-    display: block;
-  }
   .mobile-preview-banner {
     display: flex;
   }

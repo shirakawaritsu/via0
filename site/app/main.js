@@ -9,9 +9,9 @@ import {
   safeMimeType,
   sanitizeFilename,
   unpackBundle,
-} from '../sdk/bundle.js?v=38';
-import { renderQrSvg } from '../sdk/qr.js?v=38';
-import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=38';
+} from '../sdk/bundle.js?v=39';
+import { renderQrSvg } from '../sdk/qr.js?v=39';
+import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=39';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
@@ -84,10 +84,10 @@ function ensureOpticalLink() {
   if (!opticalLinkPromise) {
     opticalLinkPromise = (async () => {
       if (!globalThis.OpticalLinkWasm) {
-        await loadClassicScript('./sdk/optical-wasm.js?v=38');
+        await loadClassicScript('./sdk/optical-wasm.js?v=39');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
-        await loadClassicScript('./sdk/opticallink.js?v=38');
+        await loadClassicScript('./sdk/opticallink.js?v=39');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
         throw new Error('送信エンジンの初期化に失敗しました。ページを再読み込みしてください。');
@@ -1435,7 +1435,7 @@ async function startCameraReceive() {
       return;
     }
 
-    const worker = new Worker('./sdk/camera-worker.js?v=38');
+    const worker = new Worker('./sdk/camera-worker.js?v=39');
     appState.rx.worker = worker;
     appState.rx.stream = stream;
     appState.rx.active = true;
@@ -2098,16 +2098,14 @@ function init() {
     setViewMode('site');
     window.scrollTo(0, 0);
   });
-  for (const rxTrigger of [$('#btn-open-rx-hero'), $('#btn-tray-open-rx')]) {
-    rxTrigger?.addEventListener('click', e => {
-      e.preventDefault();
-      if (window.location.hash !== '#r') {
-        window.location.hash = '#r';
-      } else {
-        setViewMode('receive', { focusPrimary: true });
-      }
-    });
-  }
+  $('#btn-tray-open-rx')?.addEventListener('click', e => {
+    e.preventDefault();
+    if (window.location.hash !== '#r') {
+      window.location.hash = '#r';
+    } else {
+      setViewMode('receive', { focusPrimary: true });
+    }
+  });
 
   // Step Rail & 3-Step Flow Controls
   $('#btn-step-files')?.addEventListener('click', () => setSendStep('files'));
