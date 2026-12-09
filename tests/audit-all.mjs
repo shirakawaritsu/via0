@@ -866,7 +866,7 @@ try {
     assert.ok(metrics.scrollW <= metrics.innerW, `Horizontal overflow at ${vp.name}: ${metrics.scrollW} > ${metrics.innerW}`);
     assert.ok(metrics.textareaPx >= 16, `Mobile input font-size < 16px (${metrics.textareaPx}px)`);
     if (vp.phone) {
-      assert.equal(metrics.viewMode, 'receive', `Touch smartphone root URL must boot directly into Receive-only View at ${vp.name}`);
+      assert.equal(metrics.viewMode, 'site', `Touch smartphone root URL must open full site view at ${vp.name}`);
       assert.equal(metrics.emptyRxDisplay, 'none', '[P0-3] Empty .received-output must collapse with display: none');
     } else {
       assert.equal(metrics.viewMode, 'site', `Tablet/desktop viewport must open full site view at ${vp.name}`);
@@ -900,7 +900,30 @@ try {
     }
 
     if (vp.name === 'mobile_390') {
-      // Root / on touch phone is already the Smartphone Receiver View!
+      // Root / on touch phone opens Full Site View with Receive-only mobile CTA & card (zero PC sender on smartphone!)
+      const mobSite = await vPage.evaluate(() => ({
+        view: document.documentElement.dataset.view,
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
+        mobileRxHeroVisible: getComputedStyle(document.querySelector('.hero-mobile-only-cta')).display !== 'none',
+        pcSenderHidden: getComputedStyle(document.querySelector('.pc-send-only')).display === 'none',
+        mobileRxCardVisible: getComputedStyle(document.querySelector('.mobile-rx-only-card')).display !== 'none',
+      }));
+      assert.equal(mobSite.view, 'site');
+      assert.equal(mobSite.overflow, false, 'Smartphone Site View must have zero overflow at 390px');
+      assert.equal(mobSite.mobileRxHeroVisible, true);
+      assert.equal(mobSite.pcSenderHidden, true, 'PC file sender must NEVER display on touch smartphone');
+      assert.equal(mobSite.mobileRxCardVisible, true, 'Touch smartphone #tool must show Receive-only redirect card');
+      await vPage.screenshot({ path: resolve(shotDir, '09_mobile_390_hero.png') });
+      await vPage.locator('#tool').scrollIntoViewIfNeeded();
+      await vPage.waitForTimeout(180);
+      await vPage.screenshot({ path: resolve(shotDir, '09b_mobile_390_tool.png') });
+
+      // Tapping hero CTA "カメラ受信画面を開く" switches to Smartphone Receiver View (#r)
+      await vPage.evaluate(() => window.scrollTo(0, 0));
+      await vPage.click('#btn-open-rx-hero');
+      await vPage.waitForFunction(() => document.documentElement.dataset.view === 'receive', null, { timeout: 5000 });
+      await vPage.waitForTimeout(180);
+
       const rxMob = await vPage.evaluate(() => ({
         view: document.documentElement.dataset.view,
         overflow: document.documentElement.scrollWidth > window.innerWidth,
@@ -948,21 +971,10 @@ try {
       await vPage.waitForTimeout(160);
       assert.equal(await vPage.evaluate(() => document.documentElement.classList.contains('is-rx-camera')), false);
 
-      // Tapping "via0について読む" opens #about article view with Receive-only mobile redirect card (zero PC sender on smartphone!)
+      // Tapping "via0について読む" returns to clean root URL in site view (no #r hash remaining)
       await vPage.click('#btn-rx-to-site');
       await vPage.waitForFunction(() => document.documentElement.dataset.view === 'site', null, { timeout: 5000 });
-      const mobAbout = await vPage.evaluate(() => ({
-        mobileRxHeroVisible: getComputedStyle(document.querySelector('.hero-mobile-only-cta')).display !== 'none',
-        pcSenderHidden: getComputedStyle(document.querySelector('.pc-send-only')).display === 'none',
-        mobileRxCardVisible: getComputedStyle(document.querySelector('.mobile-rx-only-card')).display !== 'none',
-      }));
-      assert.equal(mobAbout.mobileRxHeroVisible, true);
-      assert.equal(mobAbout.pcSenderHidden, true, 'PC file sender must NEVER display on touch smartphone');
-      assert.equal(mobAbout.mobileRxCardVisible, true, 'Touch smartphone #tool must show Receive-only redirect card');
-      await vPage.screenshot({ path: resolve(shotDir, '09_mobile_390_hero.png') });
-      await vPage.locator('#tool').scrollIntoViewIfNeeded();
-      await vPage.waitForTimeout(180);
-      await vPage.screenshot({ path: resolve(shotDir, '09b_mobile_390_tool.png') });
+      assert.equal(await vPage.evaluate(() => window.location.hash), '', 'Returning to site view should clear #r hash');
 
       // Cold-boot via QR scan URL /#r
       const vRx = await vCtx.newPage();

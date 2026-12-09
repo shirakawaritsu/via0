@@ -2094,7 +2094,7 @@ function init() {
   });
 
   $('#btn-rx-to-site')?.addEventListener('click', () => {
-    try { history.replaceState(null, '', `${window.location.pathname}${window.location.search}#about`); } catch {}
+    try { history.replaceState(null, '', `${window.location.pathname}${window.location.search}`); } catch {}
     setViewMode('site');
     window.scrollTo(0, 0);
   });
@@ -2151,13 +2151,12 @@ function init() {
     });
   });
 
-  // Device & URL hash routing:
-  // - Touch smartphones default directly to Receive View (#rx-page) on / and #r/#receive
-  // - Desktop/tablets default to Site View (with Send-only #tool) unless #r/#receive is opened
-  const explicitSiteHashes = new Set(['#about', '#tool', '#principle', '#oss', '#faq', '#notes']);
+  // URL hash routing:
+  // - /#r and /#receive open the dedicated Smartphone Receiver View (#rx-page)
+  // - / and all other anchors open the Full Site View (smartphones see article + receive-only redirect CTA)
   const applyHashView = () => {
     const h = window.location.hash;
-    if (h === '#r' || h === '#receive' || (isTouchPhone() && !explicitSiteHashes.has(h))) {
+    if (h === '#r' || h === '#receive') {
       setViewMode('receive');
       return;
     }
