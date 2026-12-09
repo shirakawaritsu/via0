@@ -28,9 +28,9 @@
   <link rel="preload" href="./assets/fonts/dotgothic16-ui.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css?v=40">
-  <link rel="stylesheet" href="./styles/main.css?v=40">
-  <script src="./app/boot.js?v=40"></script>
+  <link rel="stylesheet" href="./styles/tokens.css?v=41">
+  <link rel="stylesheet" href="./styles/main.css?v=41">
+  <script src="./app/boot.js?v=41"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">送信エリアへ移動</a>
@@ -726,35 +726,35 @@
             <tbody>
               <tr>
                 <td data-label="ツール / 方式"><strong>連続白黒QR系</strong><span class="oss-sub">txqr / ShadowCat 等</span></td>
-                <td data-label="送り方">白黒QRコードを1枚ずつ連続表示（1bit）</td>
+                <td data-label="送り方"><div class="oss-method-cell"><figure class="oss-code-thumb" aria-hidden="true"><img src="./assets/compare-qr.png?v=41" alt="" width="240" height="160" loading="lazy" decoding="async"></figure><span class="oss-method-text">白黒QRコードを1枚ずつ連続表示（1bit）</span></div></td>
                 <td data-label="受信に要るもの"><span class="oss-req-pill">ブラウザ / 専用アプリ</span><span class="oss-req-note">単一HTML版もあり</span></td>
                 <td data-label="公表値・実測（条件別）"><span class="oss-speed-num">約1〜数十 KB/s</span><span class="oss-speed-note">ShadowCat標準 約0.8 KB/s・txqr実測 約1〜9 KB/sなど。白黒1bitの上限あり</span></td>
                 <td data-label="得意なこと・向かない点">仕組みが単純で古い端末でも動きやすい。数MBの転送には時間がかかり、照明反射がQRを横切るとコマごと失敗しやすい。</td>
               </tr>
               <tr>
                 <td data-label="ツール / 方式"><strong>並列高密度QR</strong><span class="oss-sub">Decimen</span></td>
-                <td data-label="送り方">高密度の白黒QRを複数並べて同時表示（gzip圧縮対応）</td>
+                <td data-label="送り方"><div class="oss-method-cell"><figure class="oss-code-thumb" aria-hidden="true"><img src="./assets/compare-decimen.png?v=41" alt="" width="240" height="160" loading="lazy" decoding="async"></figure><span class="oss-method-text">高密度の白黒QRを複数並べて同時表示（gzip圧縮対応）</span></div></td>
                 <td data-label="受信に要るもの"><span class="oss-req-pill">標準ブラウザのみ</span><span class="oss-req-note">並列Worker復号</span></td>
                 <td data-label="公表値・実測（条件別）"><span class="oss-speed-num">約129〜418.5 KB/s</span><span class="oss-speed-note">スマホ同士 2並列で 199.2 KB/s・別条件 約129 KB/s。49型高Hz大画面 4並列で持続 418.5 KB/s・最大 601.5 KB/s</span></td>
                 <td data-label="得意なこと・向かない点">アプリ不要でスマホ同士や最大64 MBまで対応。1枚のQRが大きいため、60Hz液晶では反射やシャッター継ぎ目の影響を受けやすい。</td>
               </tr>
               <tr>
                 <td data-label="ツール / 方式"><strong>カラー＋形状タイル</strong><span class="oss-sub">libcimbar / cimbar.org</span></td>
-                <td data-label="送り方">色とタイルの形の組み合わせ＋圧縮（zstd）</td>
+                <td data-label="送り方"><div class="oss-method-cell"><figure class="oss-code-thumb" aria-hidden="true"><img src="./assets/compare-cimbar.png?v=41" alt="" width="240" height="160" loading="lazy" decoding="async"></figure><span class="oss-method-text">色とタイルの形の組み合わせ＋圧縮（zstd）</span></div></td>
                 <td data-label="受信に要るもの"><span class="oss-req-pill">専用アプリ主体</span><span class="oss-req-note">Web版もあるが高速受信はAndroidアプリ cfc 主体</span></td>
                 <td data-label="公表値・実測（条件別）"><span class="oss-speed-num">約106 KB/s</span><span class="oss-speed-note">公式値 約850 kbps。PCモニター→スマホ・Mode B・zstd圧縮込みの持続値</span></td>
                 <td data-label="得意なこと・向かない点">カラー光学転送の定番で長年の実績と圧縮機能がある。C++＋OpenCV構成が大きく、ブラウザ単体での高速受信は不得意。</td>
               </tr>
               <tr>
                 <td data-label="ツール / 方式"><strong>国際規格・研究例</strong><span class="oss-sub">JAB Code / Visual MIMO</span></td>
-                <td data-label="送り方">静止多色2次元コード規格や研究用の高密度カラー通信</td>
+                <td data-label="送り方"><div class="oss-method-cell"><figure class="oss-code-thumb" aria-hidden="true"><img src="./assets/compare-jab.png?v=41" alt="" width="240" height="160" loading="lazy" decoding="async"></figure><span class="oss-method-text">静止多色2次元コード規格や研究用の高密度カラー通信</span></div></td>
                 <td data-label="受信に要るもの"><span class="oss-req-pill">研究ツール中心</span><span class="oss-req-note">オフライン解析や専用環境が前提</span></td>
                 <td data-label="公表値・実測（条件別）"><span class="oss-speed-num">静止規格 / 研究 数Mbps級</span><span class="oss-speed-note">JAB Codeは静止多色コードでQR比約3倍密度。Visual MIMO研究は数kbps〜実験室最適条件で1〜10 Mbps超</span></td>
                 <td data-label="得意なこと・向かない点">国際規格化や理論限界の実証に強い。手持ち・普通の室内照明・標準ブラウザだけで日常的に使える実用ツールはほぼない。</td>
               </tr>
               <tr class="oss-row--via0">
                 <td data-label="ツール / 方式"><strong>via0</strong><span class="oss-sub">Gen-5 光学転送コア · MIT OSS</span></td>
-                <td data-label="送り方">明るさと色の小タイル＋毎フレーム色補正（噴水符号）</td>
+                <td data-label="送り方"><div class="oss-method-cell"><figure class="oss-code-thumb" aria-hidden="true"><img src="./assets/compare-via0.png?v=41" alt="" width="240" height="160" loading="lazy" decoding="async"></figure><span class="oss-method-text">明るさと色の小タイル＋毎フレーム色補正（噴水符号）</span></div></td>
                 <td data-label="受信に要るもの"><span class="oss-req-pill oss-req-pill--via0">標準ブラウザのみ</span><span class="oss-req-note">単一Wasm 約506 KB・外部依存0</span></td>
                 <td data-label="公表値・実測（条件別）"><span class="oss-speed-num oss-speed-num--via0">647 KB/s <span class="oss-speed-tag">（60fps 中央値）</span></span><span class="oss-speed-num oss-speed-num--sub">70 KB/s <span class="oss-speed-tag">（30fps 中央値）</span></span><span class="oss-speed-note">60Hz液晶・手持ち実測。60fps機はワイド中央値 647・最大 1,090 KB/s（正方形 407）、30fps機は正方形中央値 70・最大 110 KB/s</span></td>
                 <td data-label="得意なこと・向かない点">普通の60Hz液晶×ブラウザだけで数MBを数秒で送れる。一方、実機検証はまだ2機種のみで、暗号化機能や専用アプリはない。</td>
@@ -764,7 +764,7 @@
             </div>
           </div>
         </div>
-        <p class="oss-table-note">※他OSSの数値は各公式README・公開資料・論文記載の公表値で、画面サイズ・リフレッシュレート・カメラfps・圧縮有無などの測定条件は揃っていません。via0の実機条件と未検証の環境はすぐ下に記載しています。</p>
+        <p class="oss-table-note">※他OSSの数値は各公式README・公開資料・論文記載の公表値で、画面サイズ・リフレッシュレート・カメラfps・圧縮有無などの測定条件は揃っていません。送り方欄の見た目画像は、via0は現行エンコーダの実出力フレーム、他方式は各公式仕様（ISO/IEC 18004・並列QR・libcimbar 4色形状タイル・ISO/IEC 23634 JAB Code）をもとに再現した静止サンプルです。via0の実機条件と未検証の環境はすぐ下に記載しています。</p>
 
         <!-- Asymmetric Frameless Spec Figures + Ruled Engineering Test Log (Aligned to narrative-start) -->
         <div class="rail-split spec-ledger">
@@ -1331,6 +1331,6 @@
     <canvas id="footer-horizon" aria-hidden="true"></canvas>
   </footer>
 
-  <script type="module" src="./app/main.js?v=40"></script>
+  <script type="module" src="./app/main.js?v=41"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'via0-static-v40';
+const CACHE_NAME = 'via0-static-v41';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -7,6 +7,11 @@ const PRECACHE_URLS = [
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/sky-clouds.webp',
+  './assets/compare-qr.png',
+  './assets/compare-decimen.png',
+  './assets/compare-cimbar.png',
+  './assets/compare-jab.png',
+  './assets/compare-via0.png',
   './styles/tokens.css',
   './styles/main.css',
   './assets/fonts/dotgothic16-ui.woff2',

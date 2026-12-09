@@ -8,15 +8,15 @@
   // Automatically purge legacy SW caches (v1..v13) so returning browsers immediately sync HTML/CSS/JS
   if ('caches' in window && navigator.onLine !== false) {
     caches.keys().then(keys => {
-      const legacy = keys.filter(k => k.startsWith('via0-static-') && k !== 'via0-static-v40');
+      const legacy = keys.filter(k => k.startsWith('via0-static-') && k !== 'via0-static-v41');
       if (!legacy.length) return;
       Promise.all(legacy.map(k => caches.delete(k)))
         .then(() => navigator.serviceWorker?.getRegistrations?.() || [])
         .then(regs => Promise.all(regs.map(r => r.update().catch(() => {}))))
         .then(() => {
           try {
-            if (sessionStorage.getItem('via0-healed-v40') !== '1') {
-              sessionStorage.setItem('via0-healed-v40', '1');
+            if (sessionStorage.getItem('via0-healed-v41') !== '1') {
+              sessionStorage.setItem('via0-healed-v41', '1');
               window.location.reload();
             }
           } catch {}

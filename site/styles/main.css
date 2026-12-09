@@ -2778,6 +2778,40 @@ html.is-tx-streaming .f-slot--recover {
   font-weight: 650;
 }
 
+.oss-method-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.oss-code-thumb {
+  margin: 0;
+  width: 108px;
+  aspect-ratio: 3 / 2;
+  padding: 3px;
+  background: #181A1E;
+  border: 1px solid var(--border-strong);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.oss-code-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.oss-row--via0 .oss-code-thumb {
+  border-color: var(--accent);
+}
+
+.oss-method-text {
+  min-width: 0;
+}
+
 .oss-sub {
   display: block;
   margin-top: 3px;
@@ -3949,6 +3983,14 @@ html.is-tx-streaming .f-slot--recover {
   }
   .oss-table tbody td:nth-child(5) {
     padding-bottom: 0;
+  }
+  .oss-method-cell {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+  .oss-code-thumb {
+    width: 96px;
   }
 }
 

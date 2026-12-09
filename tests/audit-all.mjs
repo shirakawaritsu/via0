@@ -384,6 +384,28 @@ try {
   await page.waitForTimeout(200);
   await page.screenshot({ path: resolve(shotDir, '03d_light_oss_compare.png') });
 
+  await page.evaluate(() => document.querySelector('#oss .oss-table-wrap').scrollIntoView({ behavior: 'instant', block: 'center' }));
+  await page.waitForTimeout(300);
+  const compareImgs = await page.evaluate(async () => {
+    const imgs = [...document.querySelectorAll('#oss .oss-code-thumb img')];
+    for (const img of imgs) {
+      if (!img.complete) {
+        await new Promise(res => { img.addEventListener('load', res, { once: true }); img.addEventListener('error', res, { once: true }); });
+      }
+    }
+    return imgs.map(img => ({
+      src: img.getAttribute('src'),
+      complete: img.complete,
+      w: img.naturalWidth,
+      h: img.naturalHeight,
+    }));
+  });
+  assert.equal(compareImgs.length, 5, 'Expected 5 method preview images in #oss table');
+  for (const ci of compareImgs) {
+    assert.equal(ci.complete && ci.w === 240 && ci.h === 160, true, `Compare preview image invalid: ${JSON.stringify(ci)}`);
+  }
+  await page.screenshot({ path: resolve(shotDir, '03e_light_oss_table_rows.png') });
+
   await page.evaluate(() => document.querySelector('#notes').scrollIntoView({ behavior: 'instant', block: 'start' }));
   await page.waitForTimeout(200);
   await page.screenshot({ path: resolve(shotDir, '06_open_story_notes.png') });
@@ -926,6 +948,9 @@ try {
       await vPage.locator('#oss .oss-table-wrap').scrollIntoViewIfNeeded();
       await vPage.waitForTimeout(180);
       await vPage.screenshot({ path: resolve(shotDir, '09d_mobile_390_oss_table.png') });
+      await vPage.locator('#oss tr.oss-row--via0').scrollIntoViewIfNeeded();
+      await vPage.waitForTimeout(180);
+      await vPage.screenshot({ path: resolve(shotDir, '09e_mobile_390_oss_via0.png') });
       await vPage.locator('#tool').scrollIntoViewIfNeeded();
       await vPage.waitForTimeout(120);
 
