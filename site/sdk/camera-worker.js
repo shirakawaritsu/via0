@@ -1,5 +1,6 @@
 /* via0 Camera Worker — pure OpticalLink Wasm decoder (NV12/I420 zero-copy + VideoFrame + OffscreenCanvas RGBA fallback). */
-importScripts('optical-wasm.js', 'opticallink.js');
+const qs = self.location?.search || '';
+importScripts(`optical-wasm.js${qs}`, `opticallink.js${qs}`);
 
 let decoder = null;
 let generation = 0;

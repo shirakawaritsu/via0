@@ -9,12 +9,13 @@ import {
   safeMimeType,
   sanitizeFilename,
   unpackBundle,
-} from '../sdk/bundle.js?v=43';
-import { renderQrSvg } from '../sdk/qr.js?v=43';
-import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=43';
+} from '../sdk/bundle.js?v=44';
+import { renderQrSvg } from '../sdk/qr.js?v=44';
+import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=44';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
+const MAX_BUNDLE_BYTES = 40 * 1024 * 1024;
 
 const appState = {
   viewMode: 'site',        // 'site' | 'receive'
@@ -84,10 +85,10 @@ function ensureOpticalLink() {
   if (!opticalLinkPromise) {
     opticalLinkPromise = (async () => {
       if (!globalThis.OpticalLinkWasm) {
-        await loadClassicScript('./sdk/optical-wasm.js?v=43');
+        await loadClassicScript('./sdk/optical-wasm.js?v=44');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
-        await loadClassicScript('./sdk/opticallink.js?v=43');
+        await loadClassicScript('./sdk/opticallink.js?v=44');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
         throw new Error('送信エンジンの初期化に失敗しました。ページを再読み込みしてください。');
@@ -424,6 +425,7 @@ async function addFilesFromBlobList(fileObjs) {
   appState.noteComposerOpen = false;
   appState.sendStep = 'files';
   const wasEmpty = appState.rawEntries.length === 0;
+  let runningBytes = appState.rawEntries.reduce((sum, e) => sum + e.bytes.length, 0);
   let rejectedMsg = '';
 
   for (const file of fileObjs) {
@@ -431,11 +433,19 @@ async function addFilesFromBlobList(fileObjs) {
       rejectedMsg = '一度にまとめて送れるのは64ファイルまでです。';
       break;
     }
+    if (Number.isFinite(file.size) && (file.size > MAX_BUNDLE_BYTES || runningBytes + file.size > MAX_BUNDLE_BYTES)) {
+      rejectedMsg = '合計サイズが上限（40 MiB）を超えるため、超過ファイルは読み込みませんでした。';
+      continue;
+    }
     let buf;
     try {
       buf = new Uint8Array(await file.arrayBuffer());
     } catch {
       rejectedMsg = 'フォルダや読み取れない項目はスキップしました。ファイル単体でお選びください。';
+      continue;
+    }
+    if (buf.length > MAX_BUNDLE_BYTES || runningBytes + buf.length > MAX_BUNDLE_BYTES) {
+      rejectedMsg = '合計サイズが上限（40 MiB）を超えるため、超過ファイルは読み込みませんでした。';
       continue;
     }
     const name = sanitizeFilename(file.name || `clipboard-${Date.now()}.png`, appState.rawEntries.length + 1);
@@ -460,6 +470,7 @@ async function addFilesFromBlobList(fileObjs) {
       isNote: false,
       thumbUrl,
     });
+    runningBytes += buf.length;
   }
 
   const updateUi = () => {
@@ -994,6 +1005,10 @@ async function startTransmission() {
 
 function stopTransmission({ keepView = false, restoreFocus = true, bumpGen = true, nextStep = 'files' } = {}) {
   if (bumpGen) appState.txGen++;
+  const txStage = $('#tx-active-stage');
+  if (txStage && document.fullscreenElement === txStage) {
+    document.exitFullscreen?.().catch(() => {});
+  }
   appState.tx.running = false;
   appState.tx.paused = false;
   appState.tx.pausedByQr = false;
@@ -1435,7 +1450,7 @@ async function startCameraReceive() {
       return;
     }
 
-    const worker = new Worker('./sdk/camera-worker.js?v=43');
+    const worker = new Worker('./sdk/camera-worker.js?v=44');
     appState.rx.worker = worker;
     appState.rx.stream = stream;
     appState.rx.active = true;
@@ -1996,10 +2011,12 @@ function init() {
     });
   }
 
-  // Escape closes Note Composer or returns from Step 02 to Step 01
+  // Escape closes Camera Viewfinder, Note Composer, or returns from Step 02 to Step 01
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
-      if (appState.noteComposerOpen) {
+      if (appState.rx.active) {
+        stopCameraReceive({ keepResult: true, restoreFocus: true });
+      } else if (appState.noteComposerOpen) {
         appState.noteComposerOpen = false;
         renderSendFiles();
         $('#btn-open-note')?.focus();
@@ -2119,9 +2136,29 @@ function init() {
   $('#btn-phone-back-files')?.addEventListener('click', () => setSendStep('files'));
   $('#btn-phone-pick-first')?.addEventListener('click', () => setSendStep('files'));
 
-  // TX Controls (2 focused controls: Shape, Stop; Step 02 rail returns to QR)
+  // TX Controls (Shape, optional Desktop Fullscreen, Stop; Step 02 rail returns to QR)
   $('#btn-start-tx')?.addEventListener('click', () => void startTransmission());
   $('#btn-tx-back')?.addEventListener('click', () => stopTransmission());
+
+  const fsBtn = $('#btn-tx-fullscreen');
+  const txStageEl = $('#tx-active-stage');
+  if (fsBtn && txStageEl && !isTouchPhone() && document.fullscreenEnabled && typeof txStageEl.requestFullscreen === 'function') {
+    fsBtn.hidden = false;
+    const syncFsLabel = () => {
+      const isFs = document.fullscreenElement === txStageEl;
+      fsBtn.textContent = isFs ? '全画面をとじる' : '全画面';
+      fsBtn.setAttribute('aria-pressed', String(isFs));
+    };
+    syncFsLabel();
+    fsBtn.addEventListener('click', () => {
+      if (document.fullscreenElement === txStageEl) {
+        document.exitFullscreen?.().catch(() => {});
+      } else {
+        txStageEl.requestFullscreen?.().catch(() => {});
+      }
+    });
+    document.addEventListener('fullscreenchange', syncFsLabel);
+  }
 
   // Camera Receive Controls
   $('#btn-start-cam')?.addEventListener('click', () => void startCameraReceive());

@@ -247,7 +247,8 @@ try {
     const bodyText = document.body.innerText;
     const forbiddenMatches = bodyText.match(/1台で試す|1台シミュレーション|64×64|8192px|32MP|OLG2|\/notes\.html|小さく表示|縦持ち・30fps Android向け|60fps目安|ブルーライトカットON/gi) || [];
     const hasLoopbackDom = Boolean(document.querySelector('#loopback-demo, #loopback-canvas, link[href*="loopback"]'));
-    const removedDomCount = document.querySelectorAll('.site-header, #btn-theme-toggle, .traffic-box, .stage-mat, #btn-tx-pause, #btn-tx-size, #btn-tx-fullscreen').length;
+    const removedDomCount = document.querySelectorAll('.site-header, #btn-theme-toggle, .traffic-box, .stage-mat, #btn-tx-pause, #btn-tx-size').length;
+    const pasteHintVisible = getComputedStyle(document.querySelector('.desktop-paste-hint')).display !== 'none';
     const glassTrayTop = document.querySelector('#glass-tray').getBoundingClientRect().top;
     const routeDiagramText = document.querySelector('#route-diagram')?.textContent || '';
     const fountainOk = Boolean(document.querySelector('#fountain-diagram')?.textContent?.includes('SHA-256'));
@@ -265,6 +266,7 @@ try {
       winState,
       hasLoopbackDom,
       removedDomCount,
+      pasteHintVisible,
       glassTrayTop,
       routeDiagramOk: routeDiagramText.includes('外部通信 0 B') && routeDiagramText.includes('外部サーバー'),
       fountainOk,
@@ -295,6 +297,7 @@ try {
   assert.equal(bootMetrics.winState, 'READY · 0 B EXTERNAL');
   assert.equal(bootMetrics.hasLoopbackDom, false, '1-device loopback DOM/preload must be completely removed');
   assert.equal(bootMetrics.removedDomCount, 0, 'Removed header, theme toggle, traffic-box, stage-mat, and extra TX buttons must not exist');
+  assert.equal(bootMetrics.pasteHintVisible, true, 'Desktop drop zone must show Ctrl+V / Cmd+V paste hint');
   assert.ok(bootMetrics.glassTrayTop < 720, `Main PC Sender window (#glass-tray) must appear prominently in first viewport (top=${bootMetrics.glassTrayTop})`);
   assert.equal(bootMetrics.routeDiagramOk, true, '#route-diagram must clearly show server vs 0 B direct optical route');
   assert.equal(bootMetrics.fountainOk, true, '#fountain-diagram must render out-of-order fountain recovery diagram');
@@ -564,6 +567,7 @@ try {
     const headingRect = document.querySelector('.tx-heading-col').getBoundingClientRect();
     const controlsRect = document.querySelector('.tx-controls').getBoundingClientRect();
     const stopBtn = document.querySelector('#btn-tx-back');
+    const fsBtn = document.querySelector('#btn-tx-fullscreen');
     return {
       expanded: ws.classList.contains('is-expanded'),
       wrapWidth: wrap.width,
@@ -581,6 +585,7 @@ try {
       singleRowTopBar: Math.abs(headingRect.top - controlsRect.top) < 28,
       stopBtnText: stopBtn.textContent.trim(),
       stopBtnClass: stopBtn.classList.contains('btn--stop'),
+      fsBtnVisible: Boolean(fsBtn && !fsBtn.hidden),
     };
   });
   assert.equal(txMetrics.expanded, true);
@@ -598,6 +603,7 @@ try {
   assert.equal(txMetrics.singleRowTopBar, true, '[P1-4] TX top bar must fit on a single row at desktop width');
   assert.equal(txMetrics.stopBtnText, '送信をとめる', 'Stop button must say 送信をとめる');
   assert.equal(txMetrics.stopBtnClass, true, 'Stop button must use high-contrast inverse .btn--stop');
+  assert.equal(txMetrics.fsBtnVisible, true, 'Desktop TX top bar must reveal optional #btn-tx-fullscreen');
   await page.screenshot({ path: resolve(shotDir, '05_light_tx_streaming.png') });
 
   // Live Mid-TX Wide <-> Square switching without stopping TX (and zero letterbox bars in Square too!)
@@ -931,6 +937,7 @@ try {
         pcSenderVisible: getComputedStyle(document.querySelector('.pc-send-only')).display !== 'none',
         mobileBannerVisible: getComputedStyle(document.querySelector('.mobile-preview-banner')).display !== 'none',
         trayRxBtnVisible: getComputedStyle(document.querySelector('#btn-tray-open-rx')).display !== 'none',
+        pasteHintHidden: getComputedStyle(document.querySelector('.desktop-paste-hint')).display === 'none',
       }));
       assert.equal(mobSite.view, 'site');
       assert.equal(mobSite.overflow, false, 'Smartphone Site View must have zero overflow at 390px');
@@ -938,6 +945,7 @@ try {
       assert.equal(mobSite.pcSenderVisible, true, 'PC file sender preview must display on touch smartphone');
       assert.equal(mobSite.mobileBannerVisible, true, 'Touch smartphone #tool must show mobile preview banner');
       assert.equal(mobSite.trayRxBtnVisible, true, 'Mobile preview banner must show camera receiver link');
+      assert.equal(mobSite.pasteHintHidden, true, 'Mobile drop zone must hide desktop Ctrl+V paste hint');
       await vPage.screenshot({ path: resolve(shotDir, '09_mobile_390_hero.png') });
       const mobSiteContrast = await auditContrast(vPage);
       assert.equal(mobSiteContrast.failures.length, 0, `Mobile Site contrast failures: ${JSON.stringify(mobSiteContrast.failures)}`);
@@ -978,11 +986,13 @@ try {
           w: c.width,
           h: c.height,
           overflow: document.documentElement.scrollWidth > window.innerWidth,
+          fsBtnHidden: document.querySelector('#btn-tx-fullscreen').hidden,
         };
       });
       assert.equal(mobTx.w, 824, `Mobile default TX must use Square 824x824 (got ${mobTx.w}x${mobTx.h})`);
       assert.equal(mobTx.h, 824);
       assert.equal(mobTx.overflow, false, 'Mobile Step 03 TX must have zero horizontal overflow');
+      assert.equal(mobTx.fsBtnHidden, true, 'Mobile TX must keep #btn-tx-fullscreen hidden');
       const mobTxContrast = await auditContrast(vPage);
       assert.equal(mobTxContrast.failures.length, 0, `Mobile TX contrast failures: ${JSON.stringify(mobTxContrast.failures)}`);
       await vPage.locator('#workspace').scrollIntoViewIfNeeded();

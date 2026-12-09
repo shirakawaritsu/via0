@@ -28,9 +28,9 @@
   <link rel="preload" href="./assets/fonts/dotgothic16-ui.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css?v=43">
-  <link rel="stylesheet" href="./styles/main.css?v=43">
-  <script src="./app/boot.js?v=43"></script>
+  <link rel="stylesheet" href="./styles/tokens.css?v=44">
+  <link rel="stylesheet" href="./styles/main.css?v=44">
+  <script src="./app/boot.js?v=44"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">送信エリアへ移動</a>
@@ -245,7 +245,7 @@
                     </svg>
                     <div>
                       <p class="drop-heading">写真やファイルをここへドロップ</p>
-                      <p class="drop-sub">複数ファイルの選択・ドロップに対応しています。</p>
+                      <p class="drop-sub">複数ファイルの選択・ドロップに対応しています。<span class="desktop-paste-hint">画像やスクショの Ctrl+V / ⌘+V 貼り付けも可能です。</span></p>
                     </div>
                     <div class="drop-actions">
                       <button type="button" class="btn btn--primary btn--icon-lead" id="btn-pick-files">
@@ -369,6 +369,7 @@
                       <button type="button" class="shape-seg-btn" data-tx-shape="standard" aria-pressed="false">正方形</button>
                     </div>
                     <div class="tx-action-group">
+                      <button type="button" class="btn btn--sec btn--sm" id="btn-tx-fullscreen" hidden>全画面</button>
                       <button type="button" class="btn btn--stop btn--sm" id="btn-tx-back">送信をとめる</button>
                     </div>
                   </div>
@@ -554,7 +555,7 @@
             </button>
             <button type="button" class="step-card" data-step-target="verified" aria-pressed="false">
               <span class="step-key-row"><span class="ink-chip step-key-cap">04</span><span class="step-num">端末内で復号と照合</span></span>
-              <span class="step-desc">約506 KBのWebAssemblyエンジンがブラウザ内で復号し、ファイル別と全体の二重SHA-256で1ビットの欠けもないか確かめてから保存します。</span>
+              <span class="step-desc">約510 KB（Wasm本体 約382 KB）のWebAssemblyエンジンがブラウザ内で復号し、ファイル別と全体の二重SHA-256で1ビットの欠けもないか確かめてから保存します。</span>
             </button>
           </div>
         </div>
@@ -685,12 +686,12 @@
             <span class="ink-chip">強み 01</span>
             <strong>普通の60Hz液晶 × アプリなしで速い</strong>
             <p>
-              白黒QRの連続表示（約1〜数十 KB/s）や既存のカラー方式（約106 KB/s・専用アプリ主体）、大画面での並列QR（持続 418.5 KB/s）と比べても、via0はふつうの60Hz液晶×標準ブラウザで中央値 647 KB/s（約5.3 Mbps）・最大 1,090 KB/s（約8.9 Mbps）を出しています（30fps機は 70〜110 KB/s）。
+              白黒QRの連続表示（約1〜数十 KB/s）や既存のカラー方式（約106 KB/s・専用アプリ主体）、大画面での並列QR（持続 418.5 KB/s）と比べても、via0はふつうの60Hz液晶×標準ブラウザで中央値 749 KB/s（約6.1 Mbps）・最大 1,090 KB/s（約8.9 Mbps）を出しています（30fps機は 70〜110 KB/s）。
             </p>
           </div>
           <div class="oss-summary-card oss-summary-card--lead">
             <span class="ink-chip">強み 02</span>
-            <strong>反射に強い小タイルと約506 KBの単一Wasm</strong>
+            <strong>反射に強い小タイルと約510 KBの単一Wasm</strong>
             <p>
               QR単位での復号をやめて明るさと色の小タイルへ分割し、照明反射で一部が白飛びしても残りのタイルから復元を続けられる設計にしました。OpenCVなどの外部ライブラリに頼らず、純Rust Wasm単体・単一Workerで軽く動きます。
             </p>
@@ -755,8 +756,8 @@
               <tr class="oss-row--via0">
                 <td data-label="ツール / 方式"><strong>via0</strong><span class="oss-sub">Gen-5 光学転送コア · MIT OSS</span></td>
                 <td data-label="送り方"><div class="oss-method-cell"><figure class="oss-code-thumb" aria-hidden="true"><img src="./assets/compare-via0.png?v=41" alt="" width="240" height="160" loading="lazy" decoding="async"></figure><span class="oss-method-text">明るさと色の小タイル＋毎フレーム色補正（噴水符号）</span></div></td>
-                <td data-label="受信に要るもの"><span class="oss-req-pill oss-req-pill--via0">標準ブラウザのみ</span><span class="oss-req-note">単一Wasm 約506 KB・外部依存0</span></td>
-                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num oss-speed-num--via0">647 KB/s <span class="oss-speed-tag">（60fps 中央値 · 約5.3 Mbps）</span></span><span class="oss-speed-num oss-speed-num--via0-peak">最大 1,090 KB/s <span class="oss-speed-tag">（約8.9 Mbps）</span></span><span class="oss-speed-num oss-speed-num--sub">70 KB/s <span class="oss-speed-tag">（30fps 中央値 · 最大 110 KB/s）</span></span><span class="oss-speed-note">2026年12月・60Hz液晶×手持ち非圧縮実測。60fps正方形は中央値 407・最大 492 KB/s。最大値も完走全体の実効値</span></td>
+                <td data-label="受信に要るもの"><span class="oss-req-pill oss-req-pill--via0">標準ブラウザのみ</span><span class="oss-req-note">単一Wasm 約510 KB（本体382 KB）・外部依存0</span></td>
+                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num oss-speed-num--via0">749 KB/s <span class="oss-speed-tag">（60fps 中央値 · 約6.1 Mbps）</span></span><span class="oss-speed-num oss-speed-num--via0-peak">最大 1,090 KB/s <span class="oss-speed-tag">（約8.9 Mbps）</span></span><span class="oss-speed-num oss-speed-num--sub">70 KB/s <span class="oss-speed-tag">（30fps 中央値 · 最大 110 KB/s）</span></span><span class="oss-speed-note">2026年12月・60Hz液晶×手持ち非圧縮実測。60fps正方形は中央値 398・最大 499 KB/s。最大値も完走全体の実効値</span></td>
                 <td data-label="得意なこと・向かない点">普通の60Hz液晶×ブラウザだけで数MBを数秒で送れる。一方、実機検証はまだ2機種のみで、圧縮・暗号化機能や専用アプリはない。</td>
               </tr>
               </tbody>
@@ -792,10 +793,10 @@
                   <span class="measure-tag">60fps iPhone（現行 Gen-5）</span>
                 </div>
                 <p>
-                  31.5インチ 4K 60Hz 非光沢IPSと iPhone 16e（iOS 18.7 Safari・生NV12）で、<strong>完走した127回（0.1〜3 MB・ワイド／正方形の合計）すべてでSHA-256が一致</strong>。
+                  31.5インチ 4K 60Hz 非光沢IPSと iPhone 16e（iOS 18.7 Safari・生NV12）で、<strong>完走した126回（0.1〜3 MB・ワイド57回／正方形69回）すべてでSHA-256が一致</strong>（下のAndroid 5回と合わせた2機種計131回で全回一致）。
                 </p>
                 <p>
-                  3.0 MB ワイド（横持ち・28回）は <strong>最短 2.69秒（最大 1,090 KB/s・約8.9 Mbps／中央値 647 KB/s・約5.3 Mbps）</strong> で旧版Gen-3.1（8.01秒 / 持続 374.6 KB/s）から約3分の1に短縮。1.0 MB ワイド縦持ちは最大 <strong>773 KB/s</strong>、1.0 MB 正方形は <strong>最短 1.99秒（最大 492 KB/s・中央値 407 KB/s）</strong> でした。
+                  3.0 MB ワイド（19回）は <strong>最短 2.69秒（最大 1,090 KB/s・約8.9 Mbps／中央値 749 KB/s・約6.1 Mbps）</strong> で旧版Gen-3.1（8.01秒 / 持続 374.6 KB/s）から最短で約3分の1、中央値でも約2.0倍へ短縮。1.0 MB ワイド（29回）は中央値 <strong>706 KB/s</strong>・最大 <strong>941 KB/s</strong>、1.0 MB 正方形（52回）は <strong>最短 1.96秒（最大 499 KB/s・中央値 398 KB/s）</strong>、3.0 MB 正方形（9回）は中央値 <strong>383 KB/s</strong>・最大 <strong>481 KB/s</strong> でした。
                 </p>
               </div>
               <div class="measure-row measure-row--real">
@@ -1130,7 +1131,7 @@
             <div class="story-body">
               <h3>3MBが2.69秒で届いた日とAndroidが数%で止まった夜</h3>
               <p>
-                いよいよGen-5を実際のモニターとスマホへ持ち込んだ日、進捗バーが一気に伸びて、同じ3 MB（ワイド・横持ち）を送る時間が旧版の8.01秒から<strong>最短 2.69秒</strong>（28回の中央値でも647 KB/s）へ縮まりました。サイズや向きを変えた試験を含め、完走した計127回すべてでSHA-256が一致したときは、机の上で思わず声が出ました。
+                いよいよGen-5を実際のモニターとスマホへ持ち込んだ日、進捗バーが一気に伸びて、同じ3 MB（ワイド）を送る時間が旧版の8.01秒から<strong>最短 2.69秒</strong>（19回の中央値でも749 KB/s）へ縮まりました。サイズや向きを変えた試験を含め、iPhoneで完走した計126回すべてでSHA-256が一致したときは、机の上で思わず声が出ました。
               </p>
               <p>
                 ところが同じ机で試した30fpsのミドル帯Android（Redmi Note 11 / Chrome）は、4隅をきちんとロックしているのに進捗が数%でピタリと止まりました。受信ログと生のカメラ映像を調べてみると、理由は2つありました。1つはAndroid Chromeの縦持ちバッファ（1080×1920）が事前に回転済みでローリングシャッターの走査軸が横（X方向）になっていたこと。もう1つはカメラの自動露出が 25 ms（60Hz画面の1.5コマ分）もシャッターを開けっ放しにしてしまい、前後のコマの色が混ざって色差信号がほぼゼロまで落ちていたことです。
@@ -1142,7 +1143,7 @@
               <!-- Visual Anchor: Night Real-Device Split (placed after narrative twist for natural reading flow) -->
               <div class="night-compare-grid" role="region" aria-label="Gen-5実機テストのiPhone高速化とAndroid短露光修正の図解">
                 <div class="night-card">
-                  <span class="night-card-kicker">iPhone 16e · 3.0 MB ワイド横持ち（28回計測）</span>
+                  <span class="night-card-kicker">iPhone 16e · 3.0 MB ワイド（19回計測）</span>
                   <div class="night-stat-bars">
                     <div class="night-bar-item">
                       <span class="night-bar-cap">旧版 Gen-3.1</span>
@@ -1155,7 +1156,7 @@
                       <span class="night-bar-num night-bar-num--hi">最短 2.69秒</span>
                     </div>
                   </div>
-                  <p class="night-card-note">旧版（実測 8.01秒 / 持続 374.6 KB/s）から最短で約3分の1、中央値（647 KB/s）でも約1.7倍へ高速化。他サイズを含む計127回すべてでSHA-256一致。</p>
+                  <p class="night-card-note">旧版（実測 8.01秒 / 持続 374.6 KB/s）から最短で約3分の1、中央値（749 KB/s）でも約2.0倍へ高速化。他サイズを含むiPhone計126回すべてでSHA-256一致。</p>
                 </div>
 
                 <div class="night-card">
@@ -1283,7 +1284,7 @@
                   <div class="usecase-top">
                     <div class="usecase-tag-row">
                       <span class="ink-chip">04</span>
-                      <span class="usecase-meta">MIT Wasm（約506 KB・依存0）</span>
+                      <span class="usecase-meta">MIT Wasm（約510 KB・依存0）</span>
                     </div>
                     <svg class="usecase-ico" viewBox="0 0 92 26" width="92" height="26" fill="none" aria-hidden="true">
                       <rect x="6" y="3" width="80" height="20" stroke="#181A1E" stroke-width="1.5" fill="#FFFFFF"/>
@@ -1295,7 +1296,7 @@
                   </div>
                   <strong>MITライセンスの送受信部品を別の道具へ組み込む</strong>
                   <p>
-                    送受信の核は外部依存ゼロの純Rust Wasm（約506 KB）で公開しています。業務ツールやスマートフォンアプリの両側へ組み込めば、初回に受信ページを開くQR手順も省いた光学転送機能を作れます（組み込み版は未提供）。
+                    送受信の核は外部依存ゼロの純Rust Wasm（約510 KB・本体 約382 KB）で公開しています。業務ツールやスマートフォンアプリの両側へ組み込めば、初回に受信ページを開くQR手順も省いた光学転送機能を作れます（組み込み版は未提供）。
                   </p>
                 </div>
               </div>
@@ -1326,11 +1327,11 @@
         <span aria-hidden="true">·</span>
         <a class="foot-link" href="https://x.com/shirakawaritsu" target="_blank" rel="noopener noreferrer">X (@shirakawaritsu)</a>
       </div>
-      <a class="foot-back" href="#top">↑ 送信ツールへ戻る</a>
+      <a class="foot-back" href="#workspace">↑ 送信ツールへ戻る</a>
     </div>
     <canvas id="footer-horizon" aria-hidden="true"></canvas>
   </footer>
 
-  <script type="module" src="./app/main.js?v=43"></script>
+  <script type="module" src="./app/main.js?v=44"></script>
 </body>
 </html>

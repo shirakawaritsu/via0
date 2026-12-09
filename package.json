@@ -12,6 +12,7 @@
   },
   "scripts": {
     "diagrams": "node scripts/build-diagrams.mjs",
+    "previews": "node scripts/build-compare-previews.mjs",
     "dev": "node scripts/dev-server.mjs",
     "dev:lan": "node scripts/serve-lan-https.mjs",
     "test:sdk": "node tests/test-sdk.mjs",
