@@ -1,74 +1,75 @@
 # via0
 
-**PC画面の光で、スマートフォンへファイルを送る。**  
-*Zero-server optical file transfer from a PC screen to a smartphone camera.*
+**English** | [日本語](./README.ja.md)
 
-`via0` は、動くカラーコードに URL ではなく**ファイルの中身そのもの**を載せて送る、サーバー不要・外部通信 0 B の静的 Web アプリです。専用アプリもログインも Wi-Fi の繋ぎ直しも不要で、PC 画面に映した光コードをスマートフォンの標準ブラウザのカメラで写すだけで、写真・PDF・音声・任意ファイルが届きます。
+**Transfer files to a smartphone using the light from a computer screen.**
 
-## 公開サイト（デモ） / Live Demo
+`via0` is a Web application that transfers files to a smartphone using the light from a computer screen. By displaying moving color codes on a computer screen and simply capturing them with the camera of a browser built into a smartphone, any file can be delivered, including photos, PDFs, and audio. While the QR code on a restaurant menu carries only a URL (an address on the web), the color code of via0 carries **the content of the file itself**. When sending, files do not pass through servers on the Internet by even 1 byte. No dedicated app, login, or Wi-Fi reconnection is required.
 
-- **本体サイト（PC 送信・仕組み・開発記録）**：https://via0.lolipop-now.app/
-  - スマートフォンから `/` を開いた場合も、記事と送信画面のインタラクティブ・プレビューを閲覧できます（上部の案内からカメラ受信画面 `#r` へ切り替え可能）。
-- **スマートフォン受信専用画面**：https://via0.lolipop-now.app/#r
+## Live Site (Demo)
 
----
-
-## 特長 / Highlights
-
-- **転送時の外部通信 0 B**：初回読み込み後のファイル転送では、外部サーバーを 1 バイトも通りません（厳格な CSP `connect-src 'none'` で保証）。
-- **ログイン不要・ケーブル不要・同一 Wi-Fi 不要**：PC とスマホが別ネットワークでも、PC がオフラインでも送れます。
-- **オフラインキャッシュ対応（PWA / Service Worker）**：通常モードで一度開いてホーム画面に追加しておけば、2 回目以降はオフラインでも起動できる設計です（※プライベートブラウズやサイトデータ削除時を除く。機内モード再起動の実機網羅は未検証）。
-- **高速・堅牢な光学転送エンジン（via0 Gen-5）**：
-  - 4 隅独立ファインダーによる斜め補正・自動追尾
-  - Fountain 符号（噴水符号）により途中から写しても、手ブレや照明反射で抜け落ちても欠片から復元
-  - 受信完了時にファイル別と全体の二重 SHA-256 で破損ゼロを検証
-  - 純 Rust + WebAssembly（外部依存 0、Base64 埋め込み JS `optical-wasm.js` 約 510 KB / Wasm バイナリ本体 約 382 KB）
-- **ビルド不要・難読化ゼロ**：`site/` 以下はそのままブラウザで読める透明な静的ファイルで構成されています。
+- **Main Site (Japanese UI — PC Sender / How It Works / Development Log)**: https://via0.lolipop-now.app/
+  - Even when opening `/` from a smartphone, you can browse articles and previews of the sending screen (switchable to the camera receiving screen `#r` from the top guidance).
+- **Smartphone Dedicated Receiving Screen**: https://via0.lolipop-now.app/#r
 
 ---
 
-## 使い方 / How to use
+## Features
 
-1. PC ブラウザで `via0` を開き、送りたいファイルを選ぶ（ドロップ・ファイル選択・画像/スクショの `Ctrl+V` / `⌘+V` 貼り付け対応。最大 40 MiB / 最大 64 ファイル）。
-2. ステップ `02 スマホで開く` の白黒 QR コードをスマートフォンの標準カメラで読み取り、受信画面（`#r`）で「カメラを起動して受け取る」を押す。
-3. PC 側で「カメラを起動できたら映す」を押し、スマートフォンのカメラで白い四隅すべてを映す（必要に応じて送信中バーから「ワイド / 正方形」の切替や「全画面」表示ができます）。
-4. 受信が 100% になり二重 SHA-256 照合が完了すると、端末内からそのまま保存できます。
+- **0 B External Communication During Transfer**: During file transfer after the initial load, not a single byte passes through external servers (guaranteed by strict CSP `connect-src 'none'`).
+- **No Login, No Cables, No Same Wi-Fi Required**: Files can be sent even if the computer and smartphone are on different networks, or even if the computer is offline.
+- **Offline Cache Support (PWA / Service Worker)**: Designed so that once opened in normal mode and added to the home screen, it can be launched offline from the second time onward (*excluding private browsing or when site data is cleared. Coverage of real-device restarts in airplane mode is unverified).
+- **High-Speed & Robust Optical Transfer Engine (via0 Gen-5)**:
+  - Skew correction and automatic tracking using independent 4-corner finders
+  - Restores data from fragments using Fountain codes, even if captured halfway, or if pieces are dropped due to camera shake or lighting reflections
+  - Verifies zero corruption upon completion of reception using double SHA-256 for individual files and overall content
+  - Pure Rust + WebAssembly (0 external dependencies, Base64-embedded JS `optical-wasm.js` approx. 510 KB / Wasm binary core approx. 382 KB)
+- **No Build Required, Zero Obfuscation**: The contents under `site/` consist of transparent static files that can be read directly in a browser as they are.
 
 ---
 
-## 実機ベンチマーク（2026年12月実測） / Real-Device Benchmarks
+## How to Use
 
-31.5 インチ 4K 60Hz 非光沢 IPS モニター × 手持ちスマートフォン標準ブラウザでの非圧縮実測です（`1 KB/s = 1,024 B/s`、4 隅ロック〜復元完了までの実効値）。**2 機種合計 131 回の完走すべてで SHA-256 一致**を確認しています。
+1. Open `via0` in a computer browser and select the files you want to send (supports drag & drop, file selection, and image/screenshot `Ctrl+V` / `⌘+V` pasting. Max 40 MiB / Max 64 files).
+2. Scan the black and white QR code in step `02 Open on smartphone` with the smartphone's standard camera, and tap "Start camera to receive" on the receiving screen (`#r`).
+3. On the computer side, press "Display when camera is ready", and capture all four white corners with the smartphone camera (when in wide mode, orienting the smartphone horizontally will make it arrive faster. You can switch between "Wide / Square" or enter "Fullscreen" display from the top bar while streaming as needed).
+4. Once reception reaches 100% and double SHA-256 verification is complete, you can save the files directly from within the device.
 
-| 受信端末・条件 | モード・サイズ | 完走回数 | 中央値 | 最大（最短時間） | SHA-256 一致 |
+---
+
+## Real-Device Benchmarks (Actual Measurements in Dec 2026)
+
+Uncompressed actual measurements using a 31.5-inch 4K 60Hz non-glare IPS monitor × hand-held smartphone standard browsers (`1 KB/s = 1,024 B/s`, effective value from 4-corner lock to completion of restoration). **SHA-256 matches confirmed for all 131 completed runs across 2 models**.
+
+| Receiving Device / Conditions | Mode / Size | Completed Runs | Median | Max (Shortest Time) | SHA-256 Match |
 | --- | --- | ---: | ---: | ---: | --- |
-| iPhone 16e（iOS 18.7 Safari / 60fps NV12） | ワイド · 3.0 MB | 19 回 | **749 KB/s**（約 6.1 Mbps） | **1,090 KB/s**（2.69 秒 / 約 8.9 Mbps） | 19 / 19 |
-| iPhone 16e（iOS 18.7 Safari / 60fps NV12） | ワイド · 1.0 MB | 29 回 | **706 KB/s** | **941 KB/s**（1.04 秒） | 29 / 29 |
-| iPhone 16e（iOS 18.7 Safari / 60fps NV12） | 正方形 · 1.0 MB | 52 回 | **398 KB/s** | **499 KB/s**（1.96 秒） | 52 / 52 |
-| iPhone 16e（iOS 18.7 Safari / 60fps NV12） | 正方形 · 3.0 MB | 9 回 | **383 KB/s** | **481 KB/s**（6.09 秒） | 9 / 9 |
-| Redmi Note 11（Android Chrome / 30fps I420） | 正方形 · 1.0 MB | 5 回 | **70 KB/s** | **110 KB/s**（8.91 秒） | 5 / 5 |
+| iPhone 16e (iOS 18.7 Safari / 60fps NV12) | Wide · 3.0 MB | 19 | **749 KB/s** (approx. 6.1 Mbps) | **1,090 KB/s** (2.69 s / approx. 8.9 Mbps) | 19 / 19 |
+| iPhone 16e (iOS 18.7 Safari / 60fps NV12) | Wide · 1.0 MB | 29 | **706 KB/s** | **941 KB/s** (1.04 s) | 29 / 29 |
+| iPhone 16e (iOS 18.7 Safari / 60fps NV12) | Square · 1.0 MB | 52 | **398 KB/s** | **499 KB/s** (1.96 s) | 52 / 52 |
+| iPhone 16e (iOS 18.7 Safari / 60fps NV12) | Square · 3.0 MB | 9 | **383 KB/s** | **481 KB/s** (6.09 s) | 9 / 9 |
+| Redmi Note 11 (Android Chrome / 30fps I420) | Square · 1.0 MB | 5 | **70 KB/s** | **110 KB/s** (8.91 s) | 5 / 5 |
 
-※ 上表のほか iPhone 16e での 0.1 MB / 0.3 MB ワイド（計 9 回）および正方形小サイズ（計 8 回）を含め、iPhone 16e 合計 126 回・Android 5 回＝計 131 回で全回一致。
+* In addition to the above table, including 0.1 MB / 0.3 MB wide (9 runs total) and small square sizes (8 runs total) on iPhone 16e, all matched for a total of 126 runs on iPhone 16e + 5 runs on Android = 131 runs total.
 
-**未検証の環境（今後の課題）**：
-- 光沢（グレア）液晶（MacBook 等）での実測
-- 60fps 撮影対応 Android 端末でのワイド実測
-- 3 MB 超（〜上限 40 MiB）での実機完走、複数台同時受信、機内モード再起動の実機網羅
+**Unverified Environments (Future Challenges)**:
+- Actual measurements on glossy (glare) LCDs (MacBook, etc.)
+- Wide mode actual measurements on Android devices supporting 60fps recording
+- Real-device completion over 3 MB (up to the 40 MiB limit), simultaneous reception on multiple devices, and real-device coverage of restarts in airplane mode
 
 ---
 
-## SDK の最小組み込み例 / Minimal SDK Usage
+## Minimal SDK Integration Example
 
-送受信コアは `site/sdk/optical-wasm.js` と `site/sdk/opticallink.js` の 2 ファイルだけで独立動作します（外部依存 0・MIT License）。
+The transfer and reception core operates independently with just two files: `site/sdk/optical-wasm.js` and `site/sdk/opticallink.js` (0 external dependencies, MIT License).
 
 ```html
 <script src="./sdk/optical-wasm.js"></script>
 <script src="./sdk/opticallink.js"></script>
 <script>
-  // 1. 送信側：Uint8Array を 60fps カラーコードフレームへ変換して Canvas へ描画
+  // 1. Sender: Convert Uint8Array to 60fps color code frames and render to Canvas
   const payload = new TextEncoder().encode('hello via0 optical transfer');
   const encoder = new OpticalLink.BinaryEncoder(payload, {
-    mode: 'turbo',   // 'turbo' (1632x1080 ワイド) または 'standard' (824x824 正方形)
+    mode: 'turbo',   // 'turbo' (1632x1080 wide) or 'standard' (824x824 square)
     displayFps: 60,
   });
 
@@ -82,78 +83,81 @@
     requestAnimationFrame(render);
   }
   render();
-  // 終了時: encoder.close();
+  // On finish: encoder.close();
 
-  // 2. 受信側：カメラの Y（輝度）＋ UV（色差）平面を毎フレーム渡す
+  // 2. Receiver: Pass Y (luminance) + UV (chrominance) planes of the camera every frame
   const decoder = new OpticalLink.BinaryDecoder(ev => {
     if (ev.type === 'final') {
-      console.log('受信完了:', ev.bytes.length, 'bytes');
+      console.log('Reception complete:', ev.bytes.length, 'bytes');
       decoder.close();
     }
   });
-  // 例: NV12（Y 平面 + インターリーブ UV 平面）投入
+  // Example: Input NV12 (Y plane + interleaved UV plane)
   // decoder.pushLuma({ data: yPlane, width, height, uv: uvPlane, uvStride: width }, performance.now() * 1000);
 </script>
 ```
 
-複数ファイルのパック・二重 SHA-256 照合・ファイル名サニタイズを使う場合は `site/sdk/bundle.js`（`packBundle` / `unpackBundle`）、ブラウザのカメラ Worker 実装は `site/sdk/camera-worker.js` を参照してください。
+For packing multiple files, double SHA-256 verification, and filename sanitization, refer to `site/sdk/bundle.js` (`packBundle` / `unpackBundle`). For the browser camera Worker implementation, see `site/sdk/camera-worker.js`.
 
 ---
 
-## ローカルで動かす / Local Development
+## Running Locally
 
-Node.js（v18+）があれば外部パッケージのインストール不要で基本機能と SDK テストが動きます（ブラウザ総合監査のみ Playwright を使用）。
+If Node.js (v18+) is installed, basic features and SDK tests run without installing external packages (only comprehensive browser auditing uses Playwright).
 
 ```bash
-# ローカル HTTP サーバーを起動 (http://127.0.0.1:4173/)
+# Start local HTTP server (http://127.0.0.1:4173/)
 npm run dev
 
-# スマホ実機テスト用の LAN HTTPS サーバーを起動（自己署名証明書を自動生成）
+# Start LAN HTTPS server for real smartphone device testing (automatically generates self-signed certificates)
 npm run dev:lan
 
-# テンプレート（src/index.template.html）から site/index.html を再生成
+# Regenerate site/index.html from template (src/index.template.html)
 npm run diagrams
 
-# 比較表の 5 方式プレビュー画像（site/assets/compare-*.png）を再生成
+# Regenerate favicon and PWA icons (site/assets/icon-*.png)
+npm run icons
+
+# Regenerate preview images for the 5 comparison methods (site/assets/compare-*.png)
 npm run previews
 
-# SDK 単体テストを実行
+# Run SDK unit tests
 npm run test:sdk
 
-# ブラウザ総合監査（CSP / コントラスト / 仮想カメラ E2E / レスポンシブ）を実行
+# Run comprehensive browser audit (CSP / contrast / virtual camera E2E / responsive)
 npm run audit
 ```
 
-静的ホスティング（ロリポップ！デプロイナウ、Cloudflare Pages、GitHub Pages など）へ公開する場合は、`site/` ディレクトリをそのままデプロイしてください。カメラ API（`getUserMedia`）と Service Worker の動作には HTTPS が必要です。
+When publishing to static hosting (Lolipop! Deploy Now, Cloudflare Pages, GitHub Pages, etc.), deploy the `site/` directory as it is. HTTPS is required for camera API (`getUserMedia`) and Service Worker operations.
 
 ---
 
-## ディレクトリ構成 / Structure
+## Directory Structure
 
 ```text
 via0/
-├── site/                    # そのまま公開できる静的サイト本体
-│   ├── index.html           # 生成済みトップページ＆受信画面 (#r)
-│   ├── sw.js                # オフラインキャッシュ用 Service Worker
+├── site/                    # Static site core ready for direct deployment
+│   ├── index.html           # Generated top page & receiving screen (#r)
+│   ├── sw.js                # Service Worker for offline caching
 │   ├── manifest.webmanifest
-│   ├── app/                 # 画面ロジック（送信・受信・背景描画・キャッシュ管理）
-│   ├── sdk/                 # via0 Gen-5 光学転送コア (WASM + SDK + Bundle + Worker)
-│   ├── styles/              # デザイントークン & レイアウト CSS
-│   └── assets/              # フォントサブセット・比較方式プレビュー画像・アイコン・OGP
+│   ├── app/                 # UI logic (sending, receiving, background rendering, cache management)
+│   ├── sdk/                 # via0 Gen-5 optical transfer core (WASM + SDK + Bundle + Worker)
+│   ├── styles/              # Design tokens & layout CSS
+│   └── assets/              # Font subsets, comparison method preview images, icons, OGP
 ├── src/
-│   └── index.template.html  # index.html のテンプレートソース
-├── scripts/                 # ローカルサーバー・図版/比較画像生成スクリプト
-└── tests/                   # SDK 単体テスト・ブラウザ総合監査テスト
+│   └── index.template.html  # Template source for index.html
+├── scripts/                 # Scripts for local server, diagrams/icons/comparison image generation
+└── tests/                   # SDK unit tests & comprehensive browser audit tests
 ```
 
 ---
 
-## 関連リポジトリ / Related
+## Related Repository
 
-- **uncanon**（https://github.com/shirakawaritsu/uncanon ）：via0 Gen-5 のボトルネック突破のために開発中に自作・投入した、AI の平均解を破るための検証スキル（MIT License）
+- **[uncanon](https://github.com/shirakawaritsu/uncanon)**: A verification skill for AI to avoid settling on textbook-safe ideas by presenting problems with clues hidden, having another AI refute them, shifting perspectives when stuck, and verifying through actual measurements (MIT License)
 
 ---
 
-## ライセンス / License
+## License
 
-[MIT License](./LICENSE) — Copyright (c) 2026 白川 律 (shirakawaritsu)
+[MIT License](./LICENSE) — Copyright (c) 2026 Ritsu Shirakawa (shirakawaritsu)
