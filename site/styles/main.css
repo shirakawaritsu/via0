@@ -1785,7 +1785,7 @@ html.is-rx-camera body {
   color: #F8FAFC;
 }
 
-.cam-progress-meta {
+.cam-progress-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -1795,18 +1795,95 @@ html.is-rx-camera body {
   color: #E2E8F0;
 }
 
+.cam-guide-text {
+  min-width: 0;
+}
+
 .cam-pct {
   font-family: var(--font-mono);
-  font-size: 0.92rem;
+  font-size: 0.94rem;
   font-weight: 700;
   color: #FFFFFF;
   flex-shrink: 0;
+}
+
+.cam-hud-panel.is-receiving .cam-pct {
+  font-size: 1.24rem;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.cam-size {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #E2E8F0;
+  white-space: nowrap;
+}
+
+.cam-progress-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  line-height: 1.3;
+}
+
+.cam-speed {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.cam-speed.is-paused {
+  font-family: var(--font-sans);
+  color: #FCD34D;
+}
+
+.cam-eta {
+  font-size: 0.82rem;
+  color: #CBD5E1;
+  white-space: nowrap;
 }
 
 .cam-bar-track {
   background: rgba(255, 255, 255, 0.16);
   border-color: rgba(255, 255, 255, 0.20);
   height: 8px;
+}
+
+/* Landscape compact HUD so wide-mode filming never crowds the 4 white corners */
+@media (max-height: 500px) {
+  .cam-hud-bottom {
+    padding: 8px calc(env(safe-area-inset-right, 0px) + 12px) calc(env(safe-area-inset-bottom, 0px) + 8px) calc(env(safe-area-inset-left, 0px) + 12px);
+    gap: 6px;
+  }
+  .cam-hud-panel {
+    padding: 8px 12px;
+    gap: 6px;
+  }
+  .cam-hud-panel.is-receiving {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 6px 14px;
+  }
+  .cam-hud-panel.is-receiving .cam-progress-head {
+    gap: 10px;
+    justify-content: flex-start;
+  }
+  .cam-hud-panel.is-receiving .cam-pct {
+    font-size: 1.05rem;
+  }
+  .cam-hud-panel.is-receiving .cam-progress-foot {
+    justify-content: flex-end;
+    gap: 12px;
+  }
+  .cam-hud-panel.is-receiving .cam-bar-track {
+    grid-column: 1 / -1;
+    height: 6px;
+  }
 }
 
 .rx-progress-head {
@@ -1839,6 +1916,106 @@ html.is-rx-camera body {
   color: var(--verified-ink);
   font-size: 0.86rem;
   font-weight: 600;
+}
+
+.verified-banner.rx-result-card {
+  padding: 0;
+  background: var(--surface-card);
+  border: 1px solid var(--verified-border);
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.rx-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--verified-bg);
+  border-bottom: 1px solid var(--verified-border);
+  color: var(--verified-ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.rx-result-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rx-check-mark {
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.rx-result-count {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.rx-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+
+.rx-metric-cell {
+  padding: 10px 10px 9px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rx-metric-cell + .rx-metric-cell {
+  border-left: 1px solid var(--border);
+}
+
+.rx-metric-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+.rx-metric-val {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: clamp(0.92rem, 3.4vw, 1.1rem);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.rx-metric-sub {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+@media (max-width: 380px) {
+  .rx-result-head {
+    padding: 8px 10px;
+    font-size: 0.78rem;
+  }
+  .rx-metric-cell {
+    padding: 9px 6px 8px;
+  }
+  .rx-metric-val {
+    font-size: 0.88rem;
+  }
+  .rx-metric-sub {
+    font-size: 0.68rem;
+  }
 }
 
 .error-banner {

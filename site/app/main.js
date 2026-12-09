@@ -9,9 +9,9 @@ import {
   safeMimeType,
   sanitizeFilename,
   unpackBundle,
-} from '../sdk/bundle.js?v=44';
-import { renderQrSvg } from '../sdk/qr.js?v=44';
-import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=44';
+} from '../sdk/bundle.js?v=45';
+import { renderQrSvg } from '../sdk/qr.js?v=45';
+import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=45';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
@@ -57,6 +57,11 @@ const appState = {
     receivedUrls: [],
     lastMilestonePct: -1,
     lastLockState: null,
+    lastHudLocked: null,
+    speedSamples: [],
+    lastHudAt: 0,
+    smoothedKbps: 0,
+    receivingHudShown: false,
   },
 };
 
@@ -85,10 +90,10 @@ function ensureOpticalLink() {
   if (!opticalLinkPromise) {
     opticalLinkPromise = (async () => {
       if (!globalThis.OpticalLinkWasm) {
-        await loadClassicScript('./sdk/optical-wasm.js?v=44');
+        await loadClassicScript('./sdk/optical-wasm.js?v=45');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
-        await loadClassicScript('./sdk/opticallink.js?v=44');
+        await loadClassicScript('./sdk/opticallink.js?v=45');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
         throw new Error('送信エンジンの初期化に失敗しました。ページを再読み込みしてください。');
@@ -1161,18 +1166,93 @@ async function copyTextWithFallback(text) {
   }
 }
 
+function formatTransferProgressBytes(gotBytes, totalBytes) {
+  if (totalBytes >= 1048576) {
+    if (gotBytes >= 1048576) {
+      const digits = totalBytes >= 10 * 1048576 ? 1 : 2;
+      return `${(gotBytes / 1048576).toFixed(digits)} / ${(totalBytes / 1048576).toFixed(digits)} MB`;
+    }
+    return `${formatBytes(gotBytes)} / ${formatBytes(totalBytes)}`;
+  }
+  if (totalBytes >= 1024) {
+    if (gotBytes >= 1024) {
+      return `${Math.round(gotBytes / 1024)} / ${Math.round(totalBytes / 1024)} KB`;
+    }
+    return `${formatBytes(gotBytes)} / ${formatBytes(totalBytes)}`;
+  }
+  return `${gotBytes} / ${totalBytes} B`;
+}
+
+function formatRxDuration(sec) {
+  if (!Number.isFinite(sec) || sec <= 0) return '—';
+  if (sec < 10) return `${sec.toFixed(2)}秒`;
+  if (sec < 60) return `${sec.toFixed(1)}秒`;
+  const total = Math.round(sec);
+  const m = Math.floor(total / 60);
+  const rem = total % 60;
+  return `${m}分${String(rem).padStart(2, '0')}秒`;
+}
+
+function formatRxSpeed(kbps) {
+  if (!Number.isFinite(kbps) || kbps <= 0) return '—';
+  if (kbps >= 1000) return `${Math.round(kbps).toLocaleString('en-US')} KB/s`;
+  if (kbps >= 100) return `${Math.round(kbps)} KB/s`;
+  return `${kbps.toFixed(1)} KB/s`;
+}
+
+function formatRxMbps(bytes, sec) {
+  if (!Number.isFinite(sec) || sec <= 0 || bytes <= 0) return '';
+  const mbps = (bytes * 8) / (sec * 1_000_000);
+  if (mbps >= 0.1) return `約${mbps.toFixed(1)} Mbps`;
+  return `約${Math.max(1, Math.round(mbps * 1000))} kbps`;
+}
+
+function formatEtaText(remSec) {
+  if (!Number.isFinite(remSec) || remSec < 0) return '';
+  if (remSec < 1) return 'あと少し';
+  if (remSec < 60) return `残り約${Math.ceil(remSec)}秒`;
+  const total = Math.ceil(remSec);
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return s === 0 ? `残り約${m}分` : `残り約${m}分${s}秒`;
+}
+
+function resetRxHud() {
+  const wrap = $('#rx-progress-wrap');
+  wrap?.classList.remove('is-receiving');
+  const guide = $('#rx-guide');
+  if (guide) guide.hidden = false;
+  const sizeEl = $('#rx-size');
+  if (sizeEl) {
+    sizeEl.hidden = true;
+    sizeEl.textContent = '';
+  }
+  const metrics = $('#rx-live-metrics');
+  if (metrics) metrics.hidden = true;
+  const speedEl = $('#rx-speed');
+  if (speedEl) {
+    speedEl.textContent = '—';
+    speedEl.classList.remove('is-paused');
+  }
+  const etaEl = $('#rx-eta');
+  if (etaEl) etaEl.textContent = '';
+  const pctEl = $('#rx-pct');
+  if (pctEl) pctEl.textContent = '0%';
+  const fillEl = $('#rx-bar-fill');
+  if (fillEl) fillEl.style.width = '0%';
+  $('#rx-progress-bar')?.setAttribute('aria-valuenow', '0');
+}
+
 async function renderReceivedBundle(bytes, gen) {
   showRxError('');
   const elapsedSec = appState.rx.startedAt > 0
-    ? Math.max(0.05, (performance.now() - appState.rx.startedAt) / 1000)
-    : 0;
-  const avgDecodeMs = appState.rx.decodeFrames > 0
-    ? appState.rx.decodeMsSum / appState.rx.decodeFrames
+    ? Math.max(0.01, (performance.now() - appState.rx.startedAt) / 1000)
     : 0;
   try {
     const bundle = await unpackBundle(bytes);
     if (gen !== appState.rxGen) return;
 
+    try { navigator.vibrate?.(25); } catch {}
     stopCameraReceive({ keepResult: true, restoreFocus: false });
     const camVp = $('#cam-viewport');
     if (camVp) camVp.hidden = true;
@@ -1181,28 +1261,64 @@ async function renderReceivedBundle(bytes, gen) {
     revokeReceivedUrls();
 
     const sustainedKbps = elapsedSec > 0 ? (bundle.totalBytes / 1024) / elapsedSec : 0;
-    const kbpsText = sustainedKbps >= 100 ? String(Math.round(sustainedKbps)) : sustainedKbps.toFixed(1);
+    const speedLabel = elapsedSec > 0 ? formatRxSpeed(sustainedKbps) : '—';
+    const mbpsText = formatRxMbps(bundle.totalBytes, elapsedSec);
 
-    $('#rx-bar-fill').style.width = '100%';
-    $('#rx-progress-bar')?.setAttribute('aria-valuenow', '100');
-    $('#rx-pct').textContent = '100%';
     $('#rx-status-label').textContent = '受け取りが完了しました';
-    const speedEl = $('#rx-speed');
-    if (speedEl) {
-      speedEl.textContent = elapsedSec > 0
-        ? `実効 ${kbpsText} KB/s · ${elapsedSec.toFixed(2)}秒${avgDecodeMs > 0 ? ` · 1コマ平均 ${avgDecodeMs.toFixed(1)}ms` : ''}`
-        : '完了';
-    }
-    announceRx(`受け取りが完了しました。${bundle.files.length}件、欠けなし確認済みです。`);
+    announceRx(elapsedSec > 0
+      ? `受け取りが完了しました。${bundle.files.length}件、${formatBytes(bundle.totalBytes)}、${formatRxDuration(elapsedSec)}、${speedLabel}、欠けなし確認済みです。`
+      : `受け取りが完了しました。${bundle.files.length}件、欠けなし確認済みです。`);
 
     const host = $('#rx-result-host');
     host.innerHTML = '';
 
     const banner = document.createElement('div');
-    banner.className = 'verified-banner tabular';
-    banner.textContent = elapsedSec > 0
-      ? `欠けなし確認済み · ${bundle.files.length}件（${formatBytes(bundle.totalBytes)} · ${elapsedSec.toFixed(2)}秒 · ${kbpsText} KB/s）`
-      : `欠けなし確認済み · ${bundle.files.length}件（${formatBytes(bundle.totalBytes)}）`;
+    banner.className = 'verified-banner rx-result-card tabular';
+
+    const head = document.createElement('div');
+    head.className = 'rx-result-head';
+    const status = document.createElement('span');
+    status.className = 'rx-result-status';
+    const check = document.createElement('span');
+    check.className = 'rx-check-mark';
+    check.setAttribute('aria-hidden', 'true');
+    check.textContent = '✓';
+    const statusText = document.createElement('span');
+    statusText.textContent = '欠けなし確認済み · SHA-256一致';
+    status.append(check, statusText);
+
+    const countEl = document.createElement('span');
+    countEl.className = 'rx-result-count';
+    countEl.textContent = `${bundle.files.length}件`;
+    head.append(status, countEl);
+
+    const grid = document.createElement('dl');
+    grid.className = 'rx-metrics-grid';
+
+    const appendMetric = (label, value, sub) => {
+      const cell = document.createElement('div');
+      cell.className = 'rx-metric-cell';
+      const dt = document.createElement('dt');
+      dt.className = 'rx-metric-label';
+      dt.textContent = label;
+      const ddVal = document.createElement('dd');
+      ddVal.className = 'rx-metric-val';
+      ddVal.textContent = value;
+      cell.append(dt, ddVal);
+      if (sub) {
+        const ddSub = document.createElement('dd');
+        ddSub.className = 'rx-metric-sub';
+        ddSub.textContent = sub;
+        cell.appendChild(ddSub);
+      }
+      grid.appendChild(cell);
+    };
+
+    appendMetric('容量', formatBytes(bundle.totalBytes));
+    appendMetric('時間', formatRxDuration(elapsedSec));
+    appendMetric('実効速度', speedLabel, mbpsText);
+
+    banner.append(head, grid);
     host.appendChild(banner);
 
     // Reuse File instances (File extends Blob) for both Web Share API and Object URLs to avoid duplicating 40MB RAM
@@ -1450,7 +1566,7 @@ async function startCameraReceive() {
       return;
     }
 
-    const worker = new Worker('./sdk/camera-worker.js?v=44');
+    const worker = new Worker('./sdk/camera-worker.js?v=45');
     appState.rx.worker = worker;
     appState.rx.stream = stream;
     appState.rx.active = true;
@@ -1464,6 +1580,11 @@ async function startCameraReceive() {
     appState.rx.wakeLock = wakeLock;
     appState.rx.lastMilestonePct = -1;
     appState.rx.lastLockState = null;
+    appState.rx.lastHudLocked = null;
+    appState.rx.speedSamples = [];
+    appState.rx.lastHudAt = 0;
+    appState.rx.smoothedKbps = 0;
+    appState.rx.receivingHudShown = false;
 
     const [videoTrack] = stream.getVideoTracks();
     videoTrack?.addEventListener('ended', () => {
@@ -1549,12 +1670,9 @@ async function startCameraReceive() {
     }
 
     $('#cam-idle-prompt').hidden = true;
+    resetRxHud();
     $('#rx-progress-wrap').hidden = false;
     $('#rx-status-label').textContent = 'カラーコードを探しています…';
-    $('#rx-bar-fill').style.width = '0%';
-    $('#rx-progress-bar')?.setAttribute('aria-valuenow', '0');
-    $('#rx-pct').textContent = '0%';
-    $('#rx-speed').textContent = 'ピントが合い、白い四隅が切れない範囲でなるべく大きく映してください';
     announceRx('カメラを起動しました。PC画面のカラーコードに向けてください。');
     drawRxGuideOverlay(null);
 
@@ -1663,6 +1781,13 @@ async function startCameraReceive() {
         appState.rx.startedAt = performance.now();
         appState.rx.decodeMsSum = 0;
         appState.rx.decodeFrames = 0;
+        appState.rx.speedSamples = [{ t: appState.rx.startedAt, bytes: 0 }];
+        appState.rx.lastHudAt = 0;
+        appState.rx.smoothedKbps = 0;
+        if (appState.rx.sessionBytes > 0) {
+          const sizeEl = $('#rx-size');
+          if (sizeEl) sizeEl.textContent = formatTransferProgressBytes(0, appState.rx.sessionBytes);
+        }
         return;
       }
       if (ev.type === 'progress') {
@@ -1732,7 +1857,7 @@ async function startCameraReceive() {
 
           const locked = Boolean(p.inliers);
           $('#rx-status-label').textContent = locked
-            ? `読み取り中 · ${rank}/${p.required}ブロック`
+            ? '読み取り中'
             : '画面へ戻すと続きから再開します';
 
           // Throttled SR announcements at milestones only (no 60fps aria-live spam)
@@ -1748,12 +1873,74 @@ async function startCameraReceive() {
             announceRx(`読み取り ${milestone}%`);
           }
 
-          if (appState.rx.startedAt > 0 && appState.rx.sessionBytes > 0 && pct > 2) {
-            const elapsed = (performance.now() - appState.rx.startedAt) / 1000;
-            const gotBytes = (appState.rx.sessionBytes * rank) / p.required;
-            const kbps = Math.round(gotBytes / 1024 / Math.max(0.1, elapsed));
-            const remSec = Math.max(0.2, ((appState.rx.sessionBytes - gotBytes) / 1024) / Math.max(40, kbps));
-            $('#rx-speed').textContent = `${kbps}KB/s · 残りおよそ${Math.ceil(remSec)}秒`;
+          if (!appState.rx.receivingHudShown) {
+            appState.rx.receivingHudShown = true;
+            $('#rx-progress-wrap')?.classList.add('is-receiving');
+            const guide = $('#rx-guide');
+            if (guide) guide.hidden = true;
+            const sizeEl = $('#rx-size');
+            if (sizeEl) sizeEl.hidden = false;
+            const liveMetrics = $('#rx-live-metrics');
+            if (liveMetrics) liveMetrics.hidden = false;
+          }
+
+          const now = performance.now();
+          const gotBytes = appState.rx.sessionBytes > 0
+            ? Math.min(appState.rx.sessionBytes, Math.round((appState.rx.sessionBytes * rank) / p.required))
+            : 0;
+          const samples = appState.rx.speedSamples;
+          samples.push({ t: now, bytes: gotBytes });
+          while (samples.length > 2 && now - samples[1].t > 750) {
+            samples.shift();
+          }
+
+          const lockChanged = locked !== appState.rx.lastHudLocked;
+          if (lockChanged || appState.rx.lastHudAt === 0 || now - appState.rx.lastHudAt >= 180) {
+            appState.rx.lastHudLocked = locked;
+            appState.rx.lastHudAt = now;
+
+            const sizeEl = $('#rx-size');
+            if (sizeEl) {
+              sizeEl.textContent = appState.rx.sessionBytes > 0
+                ? formatTransferProgressBytes(gotBytes, appState.rx.sessionBytes)
+                : '';
+            }
+
+            const speedEl = $('#rx-speed');
+            const etaEl = $('#rx-eta');
+            if (!locked) {
+              if (speedEl) {
+                speedEl.textContent = '一時停止';
+                speedEl.classList.add('is-paused');
+              }
+              if (etaEl) etaEl.textContent = '画面を映すと再開';
+            } else {
+              speedEl?.classList.remove('is-paused');
+              const oldest = samples[0] || { t: now, bytes: gotBytes };
+              const dt = (now - oldest.t) / 1000;
+              const db = Math.max(0, gotBytes - oldest.bytes);
+              let instKbps = 0;
+              if (dt >= 0.25 && db > 0) {
+                instKbps = (db / 1024) / dt;
+              } else if (dt >= 0.45 && db === 0) {
+                instKbps = 0;
+              } else if (appState.rx.startedAt > 0 && gotBytes > 0) {
+                instKbps = (gotBytes / 1024) / Math.max(0.15, (now - appState.rx.startedAt) / 1000);
+              }
+              appState.rx.smoothedKbps = instKbps > 0
+                ? (appState.rx.smoothedKbps > 0 ? appState.rx.smoothedKbps * 0.35 + instKbps * 0.65 : instKbps)
+                : (dt >= 0.45 ? appState.rx.smoothedKbps * 0.35 : appState.rx.smoothedKbps);
+
+              const dispKbps = appState.rx.smoothedKbps;
+              if (dispKbps >= 1) {
+                if (speedEl) speedEl.textContent = formatRxSpeed(dispKbps);
+                const remBytes = Math.max(0, appState.rx.sessionBytes - gotBytes);
+                if (etaEl) etaEl.textContent = appState.rx.sessionBytes > 0 ? formatEtaText((remBytes / 1024) / dispKbps) : '';
+              } else {
+                if (speedEl) speedEl.textContent = '計測中…';
+                if (etaEl) etaEl.textContent = '';
+              }
+            }
           }
         }
         return;
@@ -1825,16 +2012,18 @@ function stopCameraReceive({ keepResult = false, restoreFocus = false } = {}) {
   const camVp = $('#cam-viewport');
   if (camVp) camVp.hidden = true;
   $('#rx-progress-wrap').hidden = true;
-  $('#rx-speed').textContent = 'ピントが合い、白い四隅が切れない範囲でなるべく大きく映してください';
+  appState.rx.speedSamples = [];
+  appState.rx.lastHudAt = 0;
+  appState.rx.smoothedKbps = 0;
+  appState.rx.receivingHudShown = false;
+  appState.rx.lastHudLocked = null;
+  resetRxHud();
   if (!keepResult) {
     revokeReceivedUrls();
     const host = $('#rx-result-host');
     if (host) host.innerHTML = '';
     $('#cam-idle-prompt').hidden = false;
     $('#rx-status-label').textContent = '待機中';
-    $('#rx-bar-fill').style.width = '0%';
-    $('#rx-progress-bar')?.setAttribute('aria-valuenow', '0');
-    $('#rx-pct').textContent = '0%';
   } else {
     const hasResult = Boolean($('#rx-result-host')?.childElementCount);
     $('#cam-idle-prompt').hidden = hasResult;

@@ -28,9 +28,9 @@
   <link rel="preload" href="./assets/fonts/dotgothic16-ui.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css?v=44">
-  <link rel="stylesheet" href="./styles/main.css?v=44">
-  <script src="./app/boot.js?v=44"></script>
+  <link rel="stylesheet" href="./styles/tokens.css?v=45">
+  <link rel="stylesheet" href="./styles/main.css?v=45">
+  <script src="./app/boot.js?v=45"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">送信エリアへ移動</a>
@@ -165,12 +165,17 @@
         <div class="cam-hud-bottom">
           <div class="cam-tip-toast" id="rx-tip-banner" hidden></div>
           <div class="cam-hud-panel tabular" id="rx-progress-wrap" hidden>
-            <div class="cam-progress-meta">
-              <span id="rx-speed">ピントが合い、白い四隅が切れない範囲でなるべく大きく映してください</span>
+            <div class="cam-progress-head">
+              <span class="cam-guide-text" id="rx-guide">ピントが合い、白い四隅が切れない範囲でなるべく大きく映してください</span>
               <span class="cam-pct" id="rx-pct">0%</span>
+              <span class="cam-size" id="rx-size" hidden></span>
             </div>
             <div class="rx-bar-track cam-bar-track" id="rx-progress-bar" role="progressbar" aria-label="受信の進み具合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
               <div class="rx-bar-fill" id="rx-bar-fill"></div>
+            </div>
+            <div class="cam-progress-foot" id="rx-live-metrics" hidden>
+              <span class="cam-speed" id="rx-speed">—</span>
+              <span class="cam-eta" id="rx-eta"></span>
             </div>
           </div>
         </div>
@@ -1332,6 +1337,6 @@
     <canvas id="footer-horizon" aria-hidden="true"></canvas>
   </footer>
 
-  <script type="module" src="./app/main.js?v=44"></script>
+  <script type="module" src="./app/main.js?v=45"></script>
 </body>
 </html>

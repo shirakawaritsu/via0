@@ -802,6 +802,12 @@ try {
   await page.waitForSelector('#rx-result-host .verified-banner', { timeout: 15000 });
   const rxE2e = await page.evaluate(() => ({
     banner: document.querySelector('#rx-result-host .verified-banner').textContent,
+    hasResultCard: document.querySelector('#rx-result-host .verified-banner').classList.contains('rx-result-card'),
+    metrics: [...document.querySelectorAll('#rx-result-host .rx-metric-cell')].map(c => ({
+      label: c.querySelector('.rx-metric-label')?.textContent || '',
+      val: c.querySelector('.rx-metric-val')?.textContent || '',
+      sub: c.querySelector('.rx-metric-sub')?.textContent || '',
+    })),
     liveStatus: document.querySelector('#rx-live-status').textContent,
     errText: document.querySelector('#rx-error').textContent,
     camHiddenOnDone: document.querySelector('#cam-viewport').hidden,
@@ -810,18 +816,26 @@ try {
     files: [...document.querySelectorAll('#rx-result-host .file-name')].map(n => n.textContent),
   }));
   assert.equal(rxE2e.errText, '', `[C-1/C-2] Receive error must be empty, got: ${rxE2e.errText}`);
+  assert.equal(rxE2e.hasResultCard, true, 'Verified banner must render 3-column metrics card');
   assert.ok(rxE2e.banner.includes('欠けなし確認済み'), `Unexpected receive banner: ${rxE2e.banner}`);
+  assert.equal(rxE2e.metrics.length, 3, `Expected 3 metric cells, got ${rxE2e.metrics.length}`);
+  assert.deepEqual(rxE2e.metrics.map(m => m.label), ['容量', '時間', '実効速度']);
+  assert.ok(rxE2e.metrics.every(m => m.val.length > 0), `All metric values must be non-empty: ${JSON.stringify(rxE2e.metrics)}`);
+  assert.ok(rxE2e.metrics[2].val.includes('KB/s'), `Effective speed metric must show KB/s: ${rxE2e.metrics[2].val}`);
+  assert.ok(/Mbps|kbps/.test(rxE2e.metrics[2].sub), `Speed sub-metric must show Mbps/kbps: ${rxE2e.metrics[2].sub}`);
   assert.ok(rxE2e.liveStatus.includes('受け取りが完了しました'), `[H-1] Always-visible SR live status must announce completion: "${rxE2e.liveStatus}"`);
   assert.equal(rxE2e.camHiddenOnDone, true, 'Fullscreen camera viewfinder must auto-close upon completion');
   assert.equal(rxE2e.rxCameraLockReleased, true, 'is-rx-camera scroll lock must be released upon completion');
   assert.equal(rxE2e.againBtnPresent, true, 'Receive-again button must render after completion');
   assert.deepEqual(rxE2e.files, ['e2e-pass.pdf', 'e2e-note.txt']);
+  const rxDoneContrast = await auditContrast(page);
+  assert.equal(rxDoneContrast.failures.length, 0, `Receive Result Card contrast failures: ${JSON.stringify(rxDoneContrast.failures)}`);
   await page.screenshot({ path: resolve(shotDir, '08b_light_rx_verified.png') });
 
   // Return from Dedicated Receive View back to Full Site View
   await page.click('#btn-rx-to-site');
   await page.waitForFunction(() => document.documentElement.dataset.view === 'site', null, { timeout: 5000 });
-  console.log(`PASS [6/11] Dedicated Receive View (#r) contrast + Virtual Camera E2E verified (0 errors, "${rxE2e.banner}")`);
+  console.log(`PASS [6/11] Dedicated Receive View (#r) contrast + Virtual Camera E2E verified (0 errors, ${rxE2e.metrics.map(m => `${m.label}:${m.val}`).join(' · ')})`);
 
   // [7] prefers-reduced-motion check (cloud drift & smooth scroll suppressed)
   {
@@ -1053,9 +1067,105 @@ try {
       const mobCamContrast = await auditContrast(vPage);
       assert.equal(mobCamContrast.failures.length, 0, `Fullscreen Camera HUD contrast failures: ${JSON.stringify(mobCamContrast.failures)}`);
       await vPage.screenshot({ path: resolve(shotDir, '10c_mobile_390_cam_fullscreen.png') });
+
+      // Simulate active receiving HUD state on 390x844 (42%, 1.15 / 2.74 MB, 742 KB/s, 残り約2秒) and verify contrast & layout
+      await vPage.evaluate(() => {
+        const wrap = document.querySelector('#rx-progress-wrap');
+        wrap.classList.add('is-receiving');
+        document.querySelector('#rx-guide').hidden = true;
+        const sizeEl = document.querySelector('#rx-size');
+        sizeEl.hidden = false;
+        sizeEl.textContent = '1.15 / 2.74 MB';
+        document.querySelector('#rx-live-metrics').hidden = false;
+        document.querySelector('#rx-status-label').textContent = '読み取り中';
+        document.querySelector('#rx-pct').textContent = '42%';
+        document.querySelector('#rx-bar-fill').style.width = '42%';
+        document.querySelector('#rx-speed').textContent = '742 KB/s';
+        document.querySelector('#rx-eta').textContent = '残り約2秒';
+      });
+      await vPage.waitForTimeout(120);
+      const mobReceivingHud = await vPage.evaluate(() => ({
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
+        isReceiving: document.querySelector('#rx-progress-wrap').classList.contains('is-receiving'),
+        guideHidden: document.querySelector('#rx-guide').hidden,
+        sizeVisible: !document.querySelector('#rx-size').hidden,
+        footVisible: !document.querySelector('#rx-live-metrics').hidden,
+      }));
+      assert.equal(mobReceivingHud.overflow, false, 'Receiving HUD must not overflow 390px viewport');
+      assert.equal(mobReceivingHud.isReceiving, true);
+      assert.equal(mobReceivingHud.guideHidden, true);
+      assert.equal(mobReceivingHud.sizeVisible, true);
+      assert.equal(mobReceivingHud.footVisible, true);
+      const mobReceivingContrast = await auditContrast(vPage);
+      assert.equal(mobReceivingContrast.failures.length, 0, `Receiving HUD contrast failures: ${JSON.stringify(mobReceivingContrast.failures)}`);
+      await vPage.screenshot({ path: resolve(shotDir, '10d_mobile_390_cam_receiving.png') });
+
       await vPage.click('#btn-stop-cam');
       await vPage.waitForTimeout(160);
       assert.equal(await vPage.evaluate(() => document.documentElement.classList.contains('is-rx-camera')), false);
+
+      // Mobile 390x844 virtual camera E2E completion -> 3-column result metrics card check
+      await vPage.evaluate(async () => {
+        await globalThis.__via0EnsureOpticalLink();
+        const { packBundle, createSamplePdfBytes } = await import('./sdk/bundle.js');
+        const noteBytes = new TextEncoder().encode('via0 mobile 390 E2E verified payload!');
+        const { packet } = await packBundle([
+          { name: 'mobile-pass.pdf', type: 'application/pdf', bytes: createSamplePdfBytes() },
+          { name: 'mobile-note.txt', type: 'text/plain', bytes: noteBytes },
+        ]);
+        const enc = new globalThis.OpticalLink.BinaryEncoder(packet, { mode: 'standard', displayFps: 30 });
+        const srcC = document.createElement('canvas');
+        srcC.width = enc.width;
+        srcC.height = enc.height;
+        const srcCtx = srcC.getContext('2d');
+
+        const camC = document.createElement('canvas');
+        camC.width = 960;
+        camC.height = 960;
+        const camCtx = camC.getContext('2d');
+
+        let timer = 0;
+        const drawTick = () => {
+          try {
+            srcCtx.putImageData(enc.nextFrame(), 0, 0);
+            camCtx.fillStyle = '#f3f6fa';
+            camCtx.fillRect(0, 0, camC.width, camC.height);
+            camCtx.drawImage(srcC, 68, 68, 824, 824);
+          } catch {}
+        };
+        drawTick();
+        timer = setInterval(drawTick, 33);
+
+        const stream = camC.captureStream(30);
+        const [track] = stream.getVideoTracks();
+        const origStop = track.stop.bind(track);
+        track.stop = () => { clearInterval(timer); try { enc.close(); } catch {} origStop(); };
+
+        Object.defineProperty(navigator, 'mediaDevices', {
+          configurable: true,
+          value: { getUserMedia: async () => stream },
+        });
+      });
+      await vPage.click('#btn-start-cam');
+      await vPage.waitForSelector('#rx-result-host .verified-banner.rx-result-card', { timeout: 15000 });
+      await vPage.waitForTimeout(160);
+      const mobResultCard = await vPage.evaluate(() => {
+        const cells = [...document.querySelectorAll('#rx-result-host .rx-metric-cell')];
+        const tops = cells.map(c => Math.round(c.getBoundingClientRect().top));
+        return {
+          overflow: document.documentElement.scrollWidth > window.innerWidth,
+          cellCount: cells.length,
+          maxTopDiff: Math.max(...tops) - Math.min(...tops),
+          labels: cells.map(c => c.querySelector('.rx-metric-label')?.textContent || ''),
+        };
+      });
+      assert.equal(mobResultCard.overflow, false, 'Mobile 390 result metrics card must have zero overflow');
+      assert.equal(mobResultCard.cellCount, 3);
+      assert.ok(mobResultCard.maxTopDiff <= 2, `Mobile 390 result metrics must align on 1 row (topDiff=${mobResultCard.maxTopDiff})`);
+      assert.deepEqual(mobResultCard.labels, ['容量', '時間', '実効速度']);
+      const mobResultContrast = await auditContrast(vPage);
+      assert.equal(mobResultContrast.failures.length, 0, `Mobile 390 result card contrast failures: ${JSON.stringify(mobResultContrast.failures)}`);
+      await vPage.screenshot({ path: resolve(shotDir, '10e_mobile_390_rx_verified.png') });
 
       // Tapping "via0について読む" returns to clean root URL in site view (no #r hash remaining)
       await vPage.click('#btn-rx-to-site');
