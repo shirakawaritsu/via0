@@ -1,4 +1,4 @@
-const CACHE_NAME = 'via0-static-v49';
+const CACHE_NAME = 'via0-static-v50';
 const PRECACHE_URLS = [
   './',
   './index.html',

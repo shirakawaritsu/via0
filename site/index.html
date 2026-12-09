@@ -22,15 +22,15 @@
   <meta name="twitter:title" content="via0 — PC画面の光でスマートフォンへファイルを送る">
   <meta name="twitter:description" content="動くカラーコードが運ぶのはURLではなくファイルの中身そのものです。外部サーバーを1バイトも通らずに届きます。">
   <meta name="twitter:image" content="https://via0.lolipop-now.app/assets/og-image.png">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=49">
-  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=49">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=50">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=50">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="preload" href="./assets/fonts/dotgothic16-ui.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css?v=49">
-  <link rel="stylesheet" href="./styles/main.css?v=49">
-  <script src="./app/boot.js?v=49"></script>
+  <link rel="stylesheet" href="./styles/tokens.css?v=50">
+  <link rel="stylesheet" href="./styles/main.css?v=50">
+  <script src="./app/boot.js?v=50"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">送信エリアへ移動</a>
@@ -1071,7 +1071,7 @@
                 Gen-5の開発中、受信側Wasmの処理に1コマ平均12.3〜12.8 ms（終盤には最大81.2 msのスパイク）かかり、60fpsの1コマ予算（16.67 ms）に余裕がない壁にぶつかりました。速くする方法をコードで指示できないため目標の数値だけをAIへ伝えると、AIは「誤り訂正の反復回数を6回に制限する」ような教科書通りの無難な案ばかりを出しました。実際に測ってみると10.8〜11.4 msにしか縮まらず、しかも中程度のピントぼけ環境で読めるタイル数が5.7%減ってしまったため、その案は捨てました。
               </p>
               <p>
-                そこで一度開発を止め、AIには手がかりを伏せた問題文だけを渡し、その答えへ別のAIに反論させ、行き詰まったら視点を変えさせる検証スキル <a class="story-inline-link" href="https://github.com/shirakawaritsu/uncanon" target="_blank" rel="noopener noreferrer"><code>uncanon</code></a> を自作しました。この仕組みを通してプロファイリングさせた結果、①ワイドモードの条件分岐1行によって色差の高速経路が使われず、毎フレーム3.3 MBのメモリ再確保（約5.72 ms）が発生していたこと、②ビルド設定でSIMDを有効化していたのに実装側でスカラー処理が走っていたこと、③終盤に重い行列計算が集中していたことの3点が判明しました。
+                そこで一度開発を止め、AIには手がかりを伏せた問題文だけを渡し、その答えへ別のAIに反論させ、行き詰まったら視点を変えさせる検証スキル <a class="story-inline-link story-inline-link--mono" href="https://github.com/shirakawaritsu/uncanon" target="_blank" rel="noopener noreferrer">uncanon</a> を自作しました。この仕組みを通してプロファイリングさせた結果、①ワイドモードの条件分岐1行によって色差の高速経路が使われず、毎フレーム3.3 MBのメモリ再確保（約5.72 ms）が発生していたこと、②ビルド設定でSIMDを有効化していたのに実装側でスカラー処理が走っていたこと、③終盤に重い行列計算が集中していたことの3点が判明しました。
               </p>
 
               <!-- Visual Anchor: Wasm Decode Time Before -> After vs 16.67ms 60fps Budget -->
@@ -1122,11 +1122,12 @@
 
               <a class="skill-ref-card" href="https://github.com/shirakawaritsu/uncanon" target="_blank" rel="noopener noreferrer">
                 <span class="skill-ref-head">
-                  <span class="skill-ref-kicker">AGENT SKILL · MIT OSS</span>
-                  <span class="skill-ref-go">GitHubで見る <span aria-hidden="true">→</span></span>
+                  <span class="ink-chip">AGENT SKILL</span>
+                  <span class="skill-ref-meta">MIT OSS</span>
                 </span>
                 <span class="skill-ref-name">uncanon</span>
                 <span class="skill-ref-desc">AIが教科書どおりの無難な案に流れないよう、手がかりを伏せて問題を出し、別のAIに反論させ、行き詰まったら視点を変えさせて、実測で確かめる検証スキル。</span>
+                <span class="skill-ref-go">GitHubで見る <span aria-hidden="true">→</span></span>
               </a>
             </div>
           </article>
@@ -1347,6 +1348,6 @@
     <canvas id="footer-horizon" aria-hidden="true"></canvas>
   </footer>
 
-  <script type="module" src="./app/main.js?v=49"></script>
+  <script type="module" src="./app/main.js?v=50"></script>
 </body>
 </html>
