@@ -1463,9 +1463,13 @@ main {
   font-size: 0.8rem;
   color: var(--muted);
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 6px 16px;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tx-shape-tip {
+  color: var(--ink);
+  font-weight: 600;
 }
 
 /* Sample Quick-Try Footer Strip */
@@ -1903,10 +1907,27 @@ html.is-rx-camera body {
 }
 
 .rx-bar-fill {
+  position: relative;
   height: 100%;
   width: 0%;
+  overflow: hidden;
   background: linear-gradient(90deg, var(--ray-blue) 0%, var(--ray-sky) 45%, var(--ray-amber) 78%, var(--ray-rose) 100%);
   transition: width 120ms linear;
+}
+
+/* Light streak flowing through the progress bar only while actively reading */
+@keyframes via0-bar-streak {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(260%); }
+}
+
+.cam-hud-panel.is-receiving:not(.is-paused) .rx-bar-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.75) 50%, rgba(255, 255, 255, 0) 100%);
+  animation: via0-bar-streak 0.9s linear infinite;
 }
 
 .verified-banner {
@@ -4461,8 +4482,12 @@ html.is-tx-streaming .f-slot--recover {
   .f-drop--miss,
   .f-drop--recover,
   .f-slot--recover,
-  .fountain-done-chip {
+  .fountain-done-chip,
+  .rx-bar-fill::after {
     animation: none;
+  }
+  .rx-bar-fill::after {
+    display: none;
   }
   ::view-transition-group(via0-tray),
   ::view-transition-old(via0-tray),

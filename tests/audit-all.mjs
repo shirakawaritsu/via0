@@ -615,6 +615,12 @@ try {
   assert.equal(txMetrics.stopBtnText, '送信をとめる', 'Stop button must say 送信をとめる');
   assert.equal(txMetrics.stopBtnClass, true, 'Stop button must use high-contrast inverse .btn--stop');
   assert.equal(txMetrics.fsBtnVisible, true, 'Desktop TX top bar must reveal optional #btn-tx-fullscreen');
+  const wideTip = await page.evaluate(() => ({
+    tip: document.querySelector('#tx-shape-tip').textContent,
+    fallbackHidden: document.querySelector('#tx-square-fallback').hidden,
+  }));
+  assert.ok(wideTip.tip.includes('横向き') && wideTip.tip.includes('KB/s'), `Wide TX must show landscape speed tip: ${wideTip.tip}`);
+  assert.equal(wideTip.fallbackHidden, false, 'Wide TX must show square fallback hint');
   await page.screenshot({ path: resolve(shotDir, '05_light_tx_streaming.png') });
 
   // Live Mid-TX Wide <-> Square switching without stopping TX (and zero letterbox bars in Square too!)
@@ -637,6 +643,12 @@ try {
   assert.ok(sqLive.wasteX <= 24, `Square TX frame must hug square canvas without letterbox sidebars (waste=${sqLive.wasteX})`);
   assert.equal(sqLive.pressed, 'true');
   assert.ok(sqLive.sub.includes('正方形'));
+  const sqTip = await page.evaluate(() => ({
+    tip: document.querySelector('#tx-shape-tip').textContent,
+    fallbackHidden: document.querySelector('#tx-square-fallback').hidden,
+  }));
+  assert.ok(sqTip.tip.includes('ワイド') && sqTip.tip.includes('KB/s'), `Square TX must suggest switching to wide: ${sqTip.tip}`);
+  assert.equal(sqTip.fallbackHidden, true, 'Square TX must hide redundant square fallback hint');
   await page.screenshot({ path: resolve(shotDir, '05b_light_tx_square.png') });
   await page.click('#tx-active-stage [data-tx-shape="turbo"]');
   await page.waitForTimeout(160);
@@ -1117,18 +1129,18 @@ try {
       assert.equal(mobCamContrast.failures.length, 0, `Fullscreen Camera HUD contrast failures: ${JSON.stringify(mobCamContrast.failures)}`);
       await vPage.screenshot({ path: resolve(shotDir, '10c_mobile_390_cam_fullscreen.png') });
 
-      // Simulate active receiving HUD state on 390x844 (42%, 1.15 / 2.74 MB, 742 KB/s, 残り約2秒) and verify contrast & layout
+      // Simulate active receiving HUD state on 390x844 (42.7%, 1,197 / 2,806 KB, 742 KB/s, 残り約2秒) and verify contrast & layout
       await vPage.evaluate(() => {
         const wrap = document.querySelector('#rx-progress-wrap');
         wrap.classList.add('is-receiving');
         document.querySelector('#rx-guide').hidden = true;
         const sizeEl = document.querySelector('#rx-size');
         sizeEl.hidden = false;
-        sizeEl.textContent = '1.15 / 2.74 MB';
+        sizeEl.textContent = '1,197 / 2,806 KB';
         document.querySelector('#rx-live-metrics').hidden = false;
         document.querySelector('#rx-status-label').textContent = '読み取り中';
-        document.querySelector('#rx-pct').textContent = '42%';
-        document.querySelector('#rx-bar-fill').style.width = '42%';
+        document.querySelector('#rx-pct').textContent = '42.7%';
+        document.querySelector('#rx-bar-fill').style.width = '42.7%';
         document.querySelector('#rx-speed').textContent = '742 KB/s';
         document.querySelector('#rx-eta').textContent = '残り約2秒';
       });

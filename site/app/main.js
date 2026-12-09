@@ -9,9 +9,9 @@ import {
   safeMimeType,
   sanitizeFilename,
   unpackBundle,
-} from '../sdk/bundle.js?v=47';
-import { renderQrSvg } from '../sdk/qr.js?v=47';
-import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=47';
+} from '../sdk/bundle.js?v=48';
+import { renderQrSvg } from '../sdk/qr.js?v=48';
+import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=48';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
@@ -90,10 +90,10 @@ function ensureOpticalLink() {
   if (!opticalLinkPromise) {
     opticalLinkPromise = (async () => {
       if (!globalThis.OpticalLinkWasm) {
-        await loadClassicScript('./sdk/optical-wasm.js?v=47');
+        await loadClassicScript('./sdk/optical-wasm.js?v=48');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
-        await loadClassicScript('./sdk/opticallink.js?v=47');
+        await loadClassicScript('./sdk/opticallink.js?v=48');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
         throw new Error('送信エンジンの初期化に失敗しました。ページを再読み込みしてください。');
@@ -862,6 +862,20 @@ function syncTxLiveChrome() {
     frameEl.classList.toggle('is-live-cursor', streaming);
     frameEl.classList.toggle('is-square', appState.frameShape === 'standard');
   }
+  updateTxShapeTip();
+}
+
+// Measured on iPhone 16e (telemetry medians, 1 MB): wide portrait ~570 KB/s, wide landscape ~800 KB/s, square ~400 KB/s either way.
+function updateTxShapeTip() {
+  const tip = $('#tx-shape-tip');
+  const fallback = $('#tx-square-fallback');
+  const isSq = appState.frameShape === 'standard';
+  if (tip) {
+    tip.textContent = isSq
+      ? '安定して読み取れるなら「ワイド」に切り替えてスマホを横向きにすると速く届きます（iPhone 16e・1 MBの中央値：約400 → 約800 KB/s）'
+      : 'スマホも横向きにすると速く届きます（iPhone 16e・1 MBの中央値：縦持ち 約570 → 横持ち 約800 KB/s）';
+  }
+  if (fallback) fallback.hidden = isSq;
 }
 
 function drawCurrentTxFrame(canvas, enc) {
@@ -1167,18 +1181,9 @@ async function copyTextWithFallback(text) {
 }
 
 function formatTransferProgressBytes(gotBytes, totalBytes) {
-  if (totalBytes >= 1048576) {
-    if (gotBytes >= 1048576) {
-      const digits = totalBytes >= 10 * 1048576 ? 1 : 2;
-      return `${(gotBytes / 1048576).toFixed(digits)} / ${(totalBytes / 1048576).toFixed(digits)} MB`;
-    }
-    return `${formatBytes(gotBytes)} / ${formatBytes(totalBytes)}`;
-  }
   if (totalBytes >= 1024) {
-    if (gotBytes >= 1024) {
-      return `${Math.round(gotBytes / 1024)} / ${Math.round(totalBytes / 1024)} KB`;
-    }
-    return `${formatBytes(gotBytes)} / ${formatBytes(totalBytes)}`;
+    const fmt = n => Math.round(n / 1024).toLocaleString('en-US');
+    return `${fmt(gotBytes)} / ${fmt(totalBytes)} KB`;
   }
   return `${gotBytes} / ${totalBytes} B`;
 }
@@ -1219,7 +1224,7 @@ function formatEtaText(remSec) {
 
 function resetRxHud() {
   const wrap = $('#rx-progress-wrap');
-  wrap?.classList.remove('is-receiving');
+  wrap?.classList.remove('is-receiving', 'is-paused');
   const guide = $('#rx-guide');
   if (guide) guide.hidden = false;
   const sizeEl = $('#rx-size');
@@ -1566,7 +1571,7 @@ async function startCameraReceive() {
       return;
     }
 
-    const worker = new Worker('./sdk/camera-worker.js?v=47');
+    const worker = new Worker('./sdk/camera-worker.js?v=48');
     appState.rx.worker = worker;
     appState.rx.stream = stream;
     appState.rx.active = true;
@@ -1607,6 +1612,10 @@ async function startCameraReceive() {
     let trackCaps = null;
     let unlockedSince = performance.now();
     let tipShown = false;
+    let landscapeTipShown = false;
+    let landscapeTipActive = false;
+    let wideLockFrames = 0;
+    const isPortraitView = () => Boolean(window.matchMedia?.('(orientation: portrait)').matches);
     showRxTip('');
     const applyShortExposure = async () => {
       if (!videoTrack?.applyConstraints || !supportsShortExp || !trackCaps) return;
@@ -1848,14 +1857,37 @@ async function startCameraReceive() {
           appState.rx.decodeFrames += 1;
         }
         drawRxGuideOverlay(p);
+
+        // Wide code filmed while the phone is upright: suggest rotating (measured faster) once per session
+        if (isLockedNow && p?.corners?.length === 8 && p.width > 0 && p.height > 0) {
+          const c = p.corners;
+          const pt = i => [c[i * 2] * p.width, c[i * 2 + 1] * p.height];
+          const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+          const e1 = (dist(pt(0), pt(1)) + dist(pt(2), pt(3))) / 2;
+          const e2 = (dist(pt(1), pt(2)) + dist(pt(3), pt(0))) / 2;
+          const isWideCode = Math.max(e1, e2) / Math.max(1, Math.min(e1, e2)) >= 1.3;
+          wideLockFrames = isWideCode ? wideLockFrames + 1 : 0;
+          if (!landscapeTipShown && wideLockFrames >= 20 && isPortraitView()) {
+            landscapeTipShown = true;
+            landscapeTipActive = true;
+            showRxTip('スマホを横向きにすると速く届きます。');
+          }
+        }
+        if (landscapeTipActive && !isPortraitView()) {
+          landscapeTipActive = false;
+          showRxTip('');
+        }
+
         if (p?.required > 0) {
           const rank = Math.min(p.required, p.rank || 0);
-          const pct = Math.min(99, Math.round((rank / p.required) * 100));
-          $('#rx-bar-fill').style.width = `${pct}%`;
+          const exactPct = Math.min(99.9, (rank / p.required) * 100);
+          const pct = Math.floor(exactPct);
+          $('#rx-bar-fill').style.width = `${exactPct.toFixed(2)}%`;
           $('#rx-progress-bar')?.setAttribute('aria-valuenow', String(pct));
-          $('#rx-pct').textContent = `${pct}%`;
+          $('#rx-pct').textContent = `${exactPct.toFixed(1)}%`;
 
           const locked = Boolean(p.inliers);
+          $('#rx-progress-wrap')?.classList.toggle('is-paused', !locked);
           $('#rx-status-label').textContent = locked
             ? '読み取り中'
             : '画面へ戻すと続きから再開します';
@@ -1895,16 +1927,13 @@ async function startCameraReceive() {
           }
 
           const lockChanged = locked !== appState.rx.lastHudLocked;
+          const sizeElLive = $('#rx-size');
+          if (sizeElLive && appState.rx.sessionBytes > 0) {
+            sizeElLive.textContent = formatTransferProgressBytes(gotBytes, appState.rx.sessionBytes);
+          }
           if (lockChanged || appState.rx.lastHudAt === 0 || now - appState.rx.lastHudAt >= 180) {
             appState.rx.lastHudLocked = locked;
             appState.rx.lastHudAt = now;
-
-            const sizeEl = $('#rx-size');
-            if (sizeEl) {
-              sizeEl.textContent = appState.rx.sessionBytes > 0
-                ? formatTransferProgressBytes(gotBytes, appState.rx.sessionBytes)
-                : '';
-            }
 
             const speedEl = $('#rx-speed');
             const etaEl = $('#rx-eta');

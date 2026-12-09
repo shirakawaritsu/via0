@@ -22,15 +22,15 @@
   <meta name="twitter:title" content="via0 — PC画面の光でスマートフォンへファイルを送る">
   <meta name="twitter:description" content="動くカラーコードが運ぶのはURLではなくファイルの中身そのものです。外部サーバーを1バイトも通らずに届きます。">
   <meta name="twitter:image" content="https://via0.lolipop-now.app/assets/og-image.png">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=47">
-  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=47">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=48">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=48">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="preload" href="./assets/fonts/dotgothic16-ui.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css?v=47">
-  <link rel="stylesheet" href="./styles/main.css?v=47">
-  <script src="./app/boot.js?v=47"></script>
+  <link rel="stylesheet" href="./styles/tokens.css?v=48">
+  <link rel="stylesheet" href="./styles/main.css?v=48">
+  <script src="./app/boot.js?v=48"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">送信エリアへ移動</a>
@@ -387,8 +387,9 @@
                 </div>
 
                 <div class="tx-foot-note">
+                  <span id="tx-shape-tip" class="tx-shape-tip">スマホも横向きにすると速く届きます（iPhone 16e・1 MBの中央値：縦持ち 約570 → 横持ち 約800 KB/s）</span>
                   <span>画面を少し明るくして照明の映り込みを避けると速く読み取れます</span>
-                  <span>読み取りにくいときは上の「正方形」へ切り替えられます</span>
+                  <span id="tx-square-fallback">読み取りにくいときは上の「正方形」へ切り替えられます</span>
                 </div>
               </div>
             </div>
@@ -1346,6 +1347,6 @@
     <canvas id="footer-horizon" aria-hidden="true"></canvas>
   </footer>
 
-  <script type="module" src="./app/main.js?v=47"></script>
+  <script type="module" src="./app/main.js?v=48"></script>
 </body>
 </html>
