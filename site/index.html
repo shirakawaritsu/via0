@@ -22,15 +22,15 @@
   <meta name="twitter:title" content="via0 — PC画面の光でスマートフォンへファイルを送る">
   <meta name="twitter:description" content="動くカラーコードが運ぶのはURLではなくファイルの中身そのものです。外部サーバーを1バイトも通らずに届きます。">
   <meta name="twitter:image" content="https://via0.lolipop-now.app/assets/og-image.png">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=52">
-  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=52">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=53">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=53">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="preload" href="./assets/fonts/dotgothic16-ui.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css?v=52">
-  <link rel="stylesheet" href="./styles/main.css?v=52">
-  <script src="./app/boot.js?v=52"></script>
+  <link rel="stylesheet" href="./styles/tokens.css?v=53">
+  <link rel="stylesheet" href="./styles/main.css?v=53">
+  <script src="./app/boot.js?v=53"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">送信エリアへ移動</a>
@@ -799,14 +799,45 @@
                   <span class="measure-tag">60fps iPhone（現行 Gen-5）</span>
                 </div>
                 <p>
-                  31.5インチ 4K 60Hz 非光沢IPSと iPhone 16e（iOS 18.7 Safari・生NV12）で、<strong>完走した126回（0.1〜3 MB・ワイド57回／正方形69回）すべてでSHA-256が一致</strong>（下のAndroid 5回と合わせた2機種計131回で全回一致）。
+                  31.5インチ 4K 60Hz 非光沢IPS × iPhone 16e（iOS 18.7 Safari・生NV12）。完走した126回（0.1〜3 MB・ワイド57回／正方形69回）すべてでSHA-256が一致（Android 5回と合わせ計131回全一致）。
                 </p>
-                <ul class="measure-list">
-                  <li><strong>3.0 MB ワイド（19回）</strong>：<strong>最短 2.69秒（最大 1,090 KB/s・約8.9 Mbps／中央値 749 KB/s・約6.1 Mbps）</strong>。旧版Gen-3.1（8.01秒 / 持続 374.6 KB/s）から最短で約3分の1、中央値でも約2.0倍へ短縮</li>
-                  <li><strong>1.0 MB ワイド（29回）</strong>：中央値 <strong>706 KB/s</strong>・最大 <strong>941 KB/s</strong></li>
-                  <li><strong>1.0 MB 正方形（52回）</strong>：<strong>最短 1.96秒（最大 499 KB/s・中央値 398 KB/s）</strong></li>
-                  <li><strong>3.0 MB 正方形（9回）</strong>：中央値 <strong>383 KB/s</strong>・最大 <strong>481 KB/s</strong></li>
-                </ul>
+                <table class="measure-table tabular" aria-label="iPhone 16e 実機計測の条件別結果">
+                  <thead>
+                    <tr>
+                      <th scope="col">条件</th>
+                      <th scope="col">中央値</th>
+                      <th scope="col">最大（最短）</th>
+                      <th scope="col">回数</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>ワイド · 3.0 MB</td>
+                      <td data-label="中央値"><strong>749 KB/s</strong><span class="measure-unit-sub">（約6.1 Mbps）</span></td>
+                      <td data-label="最大">1,090 KB/s<span class="measure-unit-sub">（2.69秒 / 約8.9 Mbps）</span></td>
+                      <td>19回</td>
+                    </tr>
+                    <tr>
+                      <td>ワイド · 1.0 MB</td>
+                      <td data-label="中央値"><strong>706 KB/s</strong></td>
+                      <td data-label="最大">941 KB/s<span class="measure-unit-sub">（1.04秒）</span></td>
+                      <td>29回</td>
+                    </tr>
+                    <tr>
+                      <td>正方形 · 1.0 MB</td>
+                      <td data-label="中央値"><strong>398 KB/s</strong></td>
+                      <td data-label="最大">499 KB/s<span class="measure-unit-sub">（1.96秒）</span></td>
+                      <td>52回</td>
+                    </tr>
+                    <tr>
+                      <td>正方形 · 3.0 MB</td>
+                      <td data-label="中央値"><strong>383 KB/s</strong></td>
+                      <td data-label="最大">481 KB/s<span class="measure-unit-sub">（6.09秒）</span></td>
+                      <td>9回</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p class="measure-subnote">※3.0 MB ワイドは旧版Gen-3.1（8.01秒 / 持続 374.6 KB/s）から最短で約3分の1、中央値でも約2.0倍へ短縮。</p>
               </div>
               <div class="measure-row measure-row--real">
                 <div class="measure-row-head">
@@ -1142,7 +1173,7 @@
                   <span class="skill-ref-meta">MIT OSS</span>
                 </span>
                 <span class="skill-ref-name">uncanon</span>
-                <span class="skill-ref-desc">AIが教科書どおりの無難な案に流れないよう、手がかりを伏せて問題を出し、別のAIに反論させ、行き詰まったら視点を変えさせて、実測で確かめる検証スキル。</span>
+                <span class="skill-ref-desc">AIが教科書どおりの無難な案に流れないための検証スキル。まずTurn 1で別案と検証法を1画面に整理して止まり、それでよければ「Turn 2をお願い」と返すだけで、手がかりを伏せた別のAIへの相談や反論、実測へ進みます。</span>
                 <span class="skill-ref-go">GitHubで見る <span aria-hidden="true">→</span></span>
               </a>
             </div>
@@ -1373,6 +1404,6 @@
     <canvas id="footer-horizon" aria-hidden="true"></canvas>
   </footer>
 
-  <script type="module" src="./app/main.js?v=52"></script>
+  <script type="module" src="./app/main.js?v=53"></script>
 </body>
 </html>
