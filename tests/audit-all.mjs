@@ -396,16 +396,27 @@ try {
         await new Promise(res => { img.addEventListener('load', res, { once: true }); img.addEventListener('error', res, { once: true }); });
       }
     }
-    return imgs.map(img => ({
-      src: img.getAttribute('src'),
-      complete: img.complete,
-      w: img.naturalWidth,
-      h: img.naturalHeight,
-    }));
+    return imgs.map(img => {
+      const fr = img.closest('figure').getBoundingClientRect();
+      const ir = img.getBoundingClientRect();
+      return {
+        src: img.getAttribute('src'),
+        complete: img.complete,
+        w: img.naturalWidth,
+        h: img.naturalHeight,
+        ratio: ir.width / ir.height,
+        padLeft: ir.left - fr.left,
+        padRight: fr.right - ir.right,
+        padTop: ir.top - fr.top,
+        padBottom: fr.bottom - ir.bottom,
+      };
+    });
   });
   assert.equal(compareImgs.length, 5, 'Expected 5 method preview images in #oss table');
   for (const ci of compareImgs) {
     assert.equal(ci.complete && ci.w === 240 && ci.h === 160, true, `Compare preview image invalid: ${JSON.stringify(ci)}`);
+    assert.ok(Math.abs(ci.ratio - 1.5) <= 0.015, `Desktop .oss-code-thumb must keep 3:2 ratio without crop: ${JSON.stringify(ci)}`);
+    assert.ok(ci.padLeft >= 3.5 && ci.padRight >= 3.5 && ci.padTop >= 3.5 && ci.padBottom >= 3.5, `Desktop .oss-code-thumb frame must enclose all 4 sides evenly: ${JSON.stringify(ci)}`);
   }
   await page.screenshot({ path: resolve(shotDir, '03e_light_oss_table_rows.png') });
 
@@ -942,6 +953,28 @@ try {
       await vPage.screenshot({ path: resolve(shotDir, '10_tablet_1024_fountain.png') });
     }
 
+    if (vp.name === 'tablet_portrait') {
+      await vPage.locator('#oss .oss-table-wrap').scrollIntoViewIfNeeded();
+      await vPage.waitForTimeout(180);
+      const tabThumbs = await vPage.evaluate(() => [...document.querySelectorAll('#oss .oss-code-thumb img')].map(img => {
+        const fr = img.closest('figure').getBoundingClientRect();
+        const ir = img.getBoundingClientRect();
+        return {
+          ratio: ir.width / ir.height,
+          padLeft: ir.left - fr.left,
+          padRight: fr.right - ir.right,
+          padTop: ir.top - fr.top,
+          padBottom: fr.bottom - ir.bottom,
+        };
+      }));
+      assert.equal(tabThumbs.length, 5);
+      for (const tt of tabThumbs) {
+        assert.ok(Math.abs(tt.ratio - 1.5) <= 0.015, `Tablet 768px .oss-code-thumb must keep 3:2 ratio: ${JSON.stringify(tt)}`);
+        assert.ok(tt.padLeft >= 3.5 && tt.padRight >= 3.5 && tt.padTop >= 3.5 && tt.padBottom >= 3.5, `Tablet 768px .oss-code-thumb frame must enclose all 4 sides: ${JSON.stringify(tt)}`);
+      }
+      await vPage.screenshot({ path: resolve(shotDir, '10b_tablet_768_oss_table.png') });
+    }
+
     if (vp.name === 'mobile_390') {
       // Root / on touch phone opens Full Site View and shows the PC Sender window with mobile preview banner + interactive flow
       const mobSite = await vPage.evaluate(() => ({
@@ -967,8 +1000,24 @@ try {
       await vPage.waitForTimeout(180);
       await vPage.screenshot({ path: resolve(shotDir, '09b_mobile_390_tool.png') });
 
-      await vPage.locator('#oss .oss-table-wrap').scrollIntoViewIfNeeded();
+      await vPage.locator('#oss .oss-table tbody tr:first-child').scrollIntoViewIfNeeded();
       await vPage.waitForTimeout(180);
+      const mobThumbs = await vPage.evaluate(() => [...document.querySelectorAll('#oss .oss-code-thumb img')].map(img => {
+        const fr = img.closest('figure').getBoundingClientRect();
+        const ir = img.getBoundingClientRect();
+        return {
+          ratio: ir.width / ir.height,
+          padLeft: ir.left - fr.left,
+          padRight: fr.right - ir.right,
+          padTop: ir.top - fr.top,
+          padBottom: fr.bottom - ir.bottom,
+        };
+      }));
+      assert.equal(mobThumbs.length, 5);
+      for (const mt of mobThumbs) {
+        assert.ok(Math.abs(mt.ratio - 1.5) <= 0.015, `Mobile 390px .oss-code-thumb must keep 3:2 ratio: ${JSON.stringify(mt)}`);
+        assert.ok(mt.padLeft >= 3.5 && mt.padRight >= 3.5 && mt.padTop >= 3.5 && mt.padBottom >= 3.5, `Mobile 390px .oss-code-thumb frame must enclose all 4 sides: ${JSON.stringify(mt)}`);
+      }
       await vPage.screenshot({ path: resolve(shotDir, '09d_mobile_390_oss_table.png') });
       await vPage.locator('#oss tr.oss-row--via0').scrollIntoViewIfNeeded();
       await vPage.waitForTimeout(180);

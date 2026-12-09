@@ -12,6 +12,7 @@
   },
   "scripts": {
     "diagrams": "node scripts/build-diagrams.mjs",
+    "icons": "node scripts/build-icons.mjs",
     "previews": "node scripts/build-compare-previews.mjs",
     "dev": "node scripts/dev-server.mjs",
     "dev:lan": "node scripts/serve-lan-https.mjs",
