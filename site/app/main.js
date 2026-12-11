@@ -9,9 +9,9 @@ import {
   safeMimeType,
   sanitizeFilename,
   unpackBundle,
-} from '../sdk/bundle.js?v=55';
-import { renderQrSvg } from '../sdk/qr.js?v=55';
-import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=55';
+} from '../sdk/bundle.js?v=56';
+import { renderQrSvg } from '../sdk/qr.js?v=56';
+import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=56';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
@@ -90,10 +90,10 @@ function ensureOpticalLink() {
   if (!opticalLinkPromise) {
     opticalLinkPromise = (async () => {
       if (!globalThis.OpticalLinkWasm) {
-        await loadClassicScript('./sdk/optical-wasm.js?v=55');
+        await loadClassicScript('./sdk/optical-wasm.js?v=56');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
-        await loadClassicScript('./sdk/opticallink.js?v=55');
+        await loadClassicScript('./sdk/opticallink.js?v=56');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
         throw new Error('送信エンジンの初期化に失敗しました。ページを再読み込みしてください。');
@@ -1571,7 +1571,7 @@ async function startCameraReceive() {
       return;
     }
 
-    const worker = new Worker('./sdk/camera-worker.js?v=55');
+    const worker = new Worker('./sdk/camera-worker.js?v=56');
     appState.rx.worker = worker;
     appState.rx.stream = stream;
     appState.rx.active = true;
@@ -2430,14 +2430,28 @@ function init() {
   renderSendFiles();
   updateSendSummary();
 
-  // Offline Service Worker registration — only show "準備OK" once SW is genuinely active/ready
+  // Defer Service Worker registration until after load/idle so initial render keeps full bandwidth
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-      .then(() => navigator.serviceWorker.ready)
-      .then(() => {
-        document.documentElement.dataset.swReady = '1';
-      })
-      .catch(() => {});
+    const registerSw = () => {
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+        .then(() => navigator.serviceWorker.ready)
+        .then(() => {
+          document.documentElement.dataset.swReady = '1';
+        })
+        .catch(() => {});
+    };
+    const scheduleSw = () => {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(registerSw, { timeout: 1000 });
+      } else {
+        setTimeout(registerSw, 250);
+      }
+    };
+    if (document.readyState === 'complete') {
+      scheduleSw();
+    } else {
+      window.addEventListener('load', scheduleSw, { once: true });
+    }
   }
 }
 

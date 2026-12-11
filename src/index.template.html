@@ -22,15 +22,15 @@
   <meta name="twitter:title" content="via0 — PC画面の光でスマートフォンへファイルを送る">
   <meta name="twitter:description" content="動くカラーコードが運ぶのはURLではなくファイルの中身そのものです。外部サーバーを1バイトも通らずに届きます。">
   <meta name="twitter:image" content="https://via0.lolipop-now.app/assets/og-image.png">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=55">
-  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=55">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=56">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=56">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="preload" href="./assets/fonts/dotgothic16-ui.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css?v=55">
-  <link rel="stylesheet" href="./styles/main.css?v=55">
-  <script src="./app/boot.js?v=55"></script>
+  <link rel="stylesheet" href="./styles/tokens.css?v=56">
+  <link rel="stylesheet" href="./styles/main.css?v=56">
+  <script src="./app/boot.js?v=56"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">送信エリアへ移動</a>
@@ -187,6 +187,7 @@
          ========================================================= -->
     <section class="act-tool" id="tool">
       <div class="wrap">
+        <h2 class="sr-only">光学ファイル送信ツール</h2>
         <div class="stage-shell" id="workspace" tabindex="-1">
           <!-- Desktop / Tablet / Mobile Preview: Clean Classic-PC Architectural Split Window -->
           <div class="pc-win glass-tray pc-send-only" id="glass-tray">
@@ -757,7 +758,7 @@
               </tr>
               <tr class="oss-row--via0">
                 <td data-label="ツール / 方式"><strong>via0</strong><span class="oss-sub">Gen-5 光学転送コア · MIT OSS</span></td>
-                <td data-label="送り方"><div class="oss-method-cell"><figure class="oss-code-thumb" aria-hidden="true"><img src="./assets/compare-via0.png?v=41" alt="" width="240" height="160" loading="lazy" decoding="async"></figure><span class="oss-method-text">明るさと色の小タイル＋毎フレーム色補正（噴水符号）</span></div></td>
+                <td data-label="送り方"><div class="oss-method-cell"><figure class="oss-code-thumb" aria-hidden="true"><img src="./assets/compare-via0.webp?v=56" alt="" width="240" height="160" loading="lazy" decoding="async"></figure><span class="oss-method-text">明るさと色の小タイル＋毎フレーム色補正（噴水符号）</span></div></td>
                 <td data-label="受信に要るもの"><span class="oss-req-pill oss-req-pill--via0">標準ブラウザのみ</span><span class="oss-req-note">単一Wasm 約510 KB（本体382 KB）・外部依存0</span></td>
                 <td data-label="公表値・実測（条件別）"><span class="oss-speed-num oss-speed-num--via0">749 KB/s <span class="oss-speed-tag">（60fps 中央値 · 約6.1 Mbps）</span></span><span class="oss-speed-num oss-speed-num--via0-peak">最大 1,090 KB/s <span class="oss-speed-tag">（約8.9 Mbps）</span></span><span class="oss-speed-num oss-speed-num--sub">70 KB/s <span class="oss-speed-tag">（30fps 中央値 · 最大 110 KB/s）</span></span><span class="oss-speed-note">2026年12月・60Hz液晶×手持ち非圧縮実測。60fps正方形は中央値 398・最大 499 KB/s。最大値も完走全体の実効値</span></td>
                 <td data-label="得意なこと・向かない点">普通の60Hz液晶×ブラウザだけで数MBを数秒で送れる。一方、実機検証はまだ2機種のみで、圧縮・暗号化機能や専用アプリはない。</td>
@@ -957,10 +958,10 @@
             <div class="story-body">
               <h3>形から入りすぎてお絵描きソフトから光モデムへ</h3>
               <p>
-                僕はエンジニアでもデザイナーでもありません。昔ドットインストールでHTMLとCSSとJavaScriptを1周してすぐ忘れ、ロリポップの月数百円のサーバーを借りてWordPressでブログを作り、ネットで見つけたデザイン用のコードを貼り付けては数字を少し書き換えて「あ、見出しの見た目が変わった」「余白が広がった」と試していたくらいです。AIが出てきてからもその感覚のまま、「ここを変えたらどう動くんだろう」と試すうちに作るものがPCソフトやスマホアプリへと広がっていきました。
+                僕はエンジニアでもデザイナーでもありません。昔ドットインストールでHTMLとCSSとJavaScriptを1周してすぐ忘れ、ロリポップの月数百円のサーバーを借りてWordPressでブログを作り、ネットで見つけたコードを貼り付けては数字を少し書き換えて「あ、見出しの見た目が変わった」「余白が広がった」と試していたくらいです。AIが出てきてからもその感覚のまま、「ここを変えたらどう動くんだろう」と試すうちに作るものがPCソフトやスマホアプリへと広がっていきました。
               </p>
               <p>
-                via0のきっかけは自分用のお絵描きソフトをAIと作っていたときのことです。そもそも絵を描いたことがなく、これから描き始めようと本屋で入門書を覗いたり動画を見たりしたのですが、どれも似たような進め方で気分が乗らず、定番ソフトを開いても多機能すぎてどこを触ってどう設定すればいいのか分かりませんでした。もともと形から入るタイプなのもあって、正しい手順が分かる前に見込みで先に作り始めて、外れたら戻ってやり直す<strong>投機実行勉強法</strong>でAIと自分用のお絵描きソフトから始めました。
+                via0のきっかけは自分用のお絵描きソフトをAIと作っていたときのことです。そもそも絵を描いたことがなく、これから描き始めようと本屋で入門書を覗いたり動画を見たりしたのですが、どれも似たような進め方で気分が乗らず、定番ソフトを開いても多機能すぎてどこを触ってどう設定すればいいのか分かりませんでした。もともと形から入るタイプなのもあって、正しい手順が分かる前に見込みで先に作り始めて、外れたら戻ってやり直す投機実行勉強法でAIと自分用のお絵描きソフトから始めました。
               </p>
               <p>
                 いまはAIですぐ形にできるので、本や動画で学ぶより自分で機能を作って触ってみたほうが手ぶれ補正やレイヤーの効果をつかむのも早かったのですが、気づけば絵を描く練習よりソフトを作ることのほうにのめり込んでいました。さらに、たまに描いた絵をスマホへ移してSNSに上げようとするたび、ケーブルを探したり自分宛てのチャットやクラウドへログインして送り直したりするのが面倒になり、目の前に画面とカメラがあるなら光だけで直接渡せてスマホでの色味も確かめられるはずだと脇道へ逸れたのが、このvia0です。
@@ -1280,7 +1281,7 @@
             <div class="usecases-block">
               <div class="usecases-head">
                 <span class="future-kicker">USE CASES</span>
-                <h4 class="usecases-title">この仕組みが使える場面</h4>
+                <h3 class="usecases-title">この仕組みが使える場面</h3>
                 <p class="future-intro">
                   ログインもケーブルも要らず、画面に映すだけで数MBを一方通行で渡せます。Webツールのまま使うほか、MITライセンスの部品として別のソフトへ組み込むこともできます。
                 </p>
@@ -1406,6 +1407,6 @@
     <canvas id="footer-horizon" aria-hidden="true"></canvas>
   </footer>
 
-  <script type="module" src="./app/main.js?v=55"></script>
+  <script type="module" src="./app/main.js?v=56"></script>
 </body>
 </html>
