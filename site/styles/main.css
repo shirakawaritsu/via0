@@ -2820,6 +2820,48 @@ html.is-rx-camera body {
   color: #2A303B;
 }
 
+.manual-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.manual-list li {
+  position: relative;
+  padding: 11px 0 11px 1.85rem;
+  border-top: 1px solid var(--hairline);
+  font-size: 0.9rem;
+  line-height: 1.82;
+  color: #2A303B;
+}
+
+.manual-list li:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+.manual-num {
+  position: absolute;
+  left: 0;
+  top: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.77rem;
+  font-weight: 700;
+  color: var(--accent-ink);
+  letter-spacing: 0.02em;
+}
+
+.manual-list li:first-child .manual-num {
+  top: 5px;
+}
+
+.manual-list--caution .manual-num {
+  color: var(--muted);
+}
+
 @keyframes via0DropRecover {
   0%, 44% { opacity: 0.36; }
   58%, 92% { opacity: 1; }
@@ -3417,7 +3459,8 @@ html.is-tx-streaming .f-slot--recover {
   font-size: 0.96rem;
   line-height: 1.88;
   color: var(--muted);
-  max-width: 40rem;
+  max-width: 42rem;
+  text-wrap: pretty;
 }
 
 .emblem-wrap {
@@ -3619,62 +3662,103 @@ html.is-tx-streaming .f-slot--recover {
   text-decoration-color: currentColor;
 }
 
-/* PROLOGUE Quiet Hairline Milestone Track & Frameless Corner-Tick Pull-Quote */
-.story-motif-strip {
-  margin: 12px 0 4px;
-  padding: 4px 0;
-  background: transparent;
-  border: 0;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 12px;
+/* PROLOGUE Classic-PC Detour Log (3-Layer Stepped Detour Stack) & Pull-Quote */
+.detour-win {
+  margin: 10px 0 4px;
 }
 
-.motif-node {
+.detour-body {
+  padding: 18px 20px;
+  background-color: var(--surface-card);
+  border: 1px solid var(--hairline-strong);
+}
+
+.detour-stack {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detour-step {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 9px 12px;
+  background-color: var(--surface-card);
+  border: 1px solid var(--border);
+  font-size: 0.85rem;
+  line-height: 1.72;
+  color: #2A303B;
+}
+
+.detour-step--goal {
+  background-color: var(--surface-soft);
+  border-style: dashed;
+  border-color: var(--border-strong);
+}
+
+.detour-step--d1 {
+  margin-left: 16px;
+}
+
+.detour-step--d2 {
+  margin-left: 32px;
+}
+
+.detour-step--d3 {
+  margin-left: 48px;
+  background-color: #EFF5FC;
+  border-color: rgba(31, 95, 209, 0.36);
+}
+
+.detour-indent {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+  flex: none;
+}
+
+.detour-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 2px;
-  background-color: transparent;
-  border: 0;
-  border-bottom: 1px solid var(--hairline-strong);
-  box-shadow: none;
-}
-
-.motif-node--accent {
-  padding: 4px 9px;
-  background-color: #181A1E;
-  border-bottom: 0;
-}
-
-.motif-node--accent .motif-step {
-  color: #93C5FD;
-}
-
-.motif-node--accent .motif-label {
-  color: #F4F5F7;
-}
-
-.motif-step {
+  justify-content: center;
+  padding: 1px 6px;
   font-family: var(--font-mono);
-  font-size: 0.69rem;
+  font-size: 0.7rem;
   font-weight: 700;
+  line-height: 1.45;
+  background-color: #FFFFFF;
   color: var(--accent-ink);
+  border: 1px solid rgba(22, 78, 181, 0.36);
+  flex: none;
 }
 
-.motif-label {
+.detour-badge--goal {
   font-family: var(--font-pixel);
-  font-size: 0.78rem;
-  color: var(--ink);
-  white-space: nowrap;
+  font-size: 0.72rem;
+  font-weight: 400;
+  background-color: var(--surface-sub);
+  color: #2C333E;
+  border-color: var(--border-strong);
 }
 
-.motif-sep {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  font-weight: 400;
-  color: var(--muted);
+.detour-badge--accent {
+  background-color: #181A1E;
+  color: #F4F5F7;
+  border-color: #181A1E;
+}
+
+.detour-text {
+  min-width: 0;
+}
+
+.detour-text strong {
+  color: var(--ink);
+  font-weight: 650;
 }
 
 .story-callout {
@@ -4519,6 +4603,18 @@ html.is-tx-streaming .f-slot--recover {
   .story-band--night,
   .story-band--dawn {
     padding: 68px 0;
+  }
+  .detour-body {
+    padding: 16px 14px 18px;
+  }
+  .detour-step--d1 {
+    margin-left: 8px;
+  }
+  .detour-step--d2 {
+    margin-left: 16px;
+  }
+  .detour-step--d3 {
+    margin-left: 24px;
   }
   .oss-stage-mat {
     padding: 0;

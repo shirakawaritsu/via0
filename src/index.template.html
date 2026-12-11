@@ -22,15 +22,15 @@
   <meta name="twitter:title" content="via0 — PC画面の光でスマートフォンへファイルを送る">
   <meta name="twitter:description" content="動くカラーコードが運ぶのはURLではなくファイルの中身そのものです。外部サーバーを1バイトも通らずに届きます。">
   <meta name="twitter:image" content="https://via0.lolipop-now.app/assets/og-image.png">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=53">
-  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=53">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=55">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=55">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="preload" href="./assets/fonts/dotgothic16-ui.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css?v=53">
-  <link rel="stylesheet" href="./styles/main.css?v=53">
-  <script src="./app/boot.js?v=53"></script>
+  <link rel="stylesheet" href="./styles/tokens.css?v=55">
+  <link rel="stylesheet" href="./styles/main.css?v=55">
+  <script src="./app/boot.js?v=55"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">送信エリアへ移動</a>
@@ -414,20 +414,14 @@
             <span class="ink-chip">引換券方式</span>
             <h3>普段のQRやペアリング光は裏側で別回線を使っている</h3>
             <p>
-              一般的な静止QRコード1枚に入るデータ量は、最大でも約3 KB（2,953バイト）です。スマートフォンの写真1枚（約3 MB）は静止QR1,000枚分以上にあたるため、お店のメニューQRやChromeの「このページのQRコードを作成」が渡しているのはURL（ネット上の住所）だけです。
-            </p>
-            <p>
-              またデジカメやプリンターの転送QRは臨時Wi-Fiの接続設定を渡し、iPhoneの機種変更やApple Watchに出てくるモヤモヤした光の粒も、最初の認証鍵だけを渡し、データ本体はBluetoothやWi-Fiに切り替えて送ります。
+              一般的な静止QRコード1枚に入るデータ量は最大でも約3 KB（2,953バイト）で、スマートフォンの写真1枚（約3 MB）は静止QR1,000枚分以上にあたります。そのためお店のメニューQRやChromeの「このページのQRコードを作成」が渡しているのはURL（ネット上の住所）だけです。デジカメやプリンターの転送QR、iPhoneの機種変更やApple Watchに出てくるモヤモヤした光の粒も、渡しているのは臨時Wi-Fiの設定や最初の認証鍵だけで、データ本体はBluetoothやWi-Fiに切り替えて送ります。
             </p>
           </div>
           <div class="prose-col prose-col--payload">
             <span class="ink-chip">現物直送</span>
             <h3>via0は画面の光そのものにファイル本体を乗せる</h3>
             <p>
-              via0も最初の1回だけは白黒QRで受信ページを開きます。違いはそこからです。ページが開いたあとは写真やPDFの中身そのものを多層のカラータイルに変えて毎秒60コマで映し、外部サーバーもWi-Fi切替も使わずに目の前のカメラへ直接手渡します。
-            </p>
-            <p>
-              CSPで <code>connect-src 'none'</code> を指定して外部への通信を禁止しており、ページ読み込み後の転送は開発者ツールの Network タブで外部通信 0 B を確かめられます。
+              via0も最初の1回だけは白黒QRで受信ページを開きますが、そのあとは写真やPDFの中身そのものを多層のカラータイルに変えて毎秒60コマで映し、外部サーバーもWi-Fi切替も使わずに目の前のカメラへ直接手渡します。CSPで <code>connect-src 'none'</code> を指定して外部への通信を禁止しており、ページ読み込み後の転送は開発者ツールの Network タブで外部通信 0 B を確かめられます。
             </p>
           </div>
         </div>
@@ -532,7 +526,7 @@
           <div class="narrative-col">
             <h3 class="bridge-title">数MBのファイルをどうやって画面の光だけで運ぶのか</h3>
             <p class="bridge-lead">
-              URLではなくファイル本体を光に乗せるため、画面の描画からスマートフォン内の保存まで4つの工程をかみ合わせています。下の 01〜04 を押すと、立体図の対応する工程が切り替わります。
+              ファイル本体を画面の光に乗せて運ぶため、描画からスマートフォン内の保存まで4つの工程をかみ合わせています。下の 01〜04 を押すと、立体図の対応する工程が切り替わります。
             </p>
           </div>
         </div>
@@ -561,7 +555,7 @@
             </button>
             <button type="button" class="step-card" data-step-target="verified" aria-pressed="false">
               <span class="step-key-row"><span class="ink-chip step-key-cap">04</span><span class="step-num">端末内で復号と照合</span></span>
-              <span class="step-desc">約510 KB（Wasm本体 約382 KB）のWebAssemblyエンジンがブラウザ内で復号し、ファイル別と全体の二重SHA-256で1ビットの欠けもないか確かめてから保存します。</span>
+              <span class="step-desc">小さなWebAssemblyエンジンがブラウザ内で復号し、ファイル別と全体の二重SHA-256で1ビットの欠けもないか確かめてから保存します。</span>
             </button>
           </div>
         </div>
@@ -572,7 +566,7 @@
             <span class="ink-chip">FOUNTAIN</span>
             <h3 class="rail-heading">途中で手が揺れたら0%からやり直し？</h3>
             <p class="rail-prose">
-              スマートフォンを手で持っていれば、通知や手ブレや照明の反射で何コマか読み落とすこともあります。via0は1番から順番通りに送り直すのではなく、独立ブロックを噴水のように混ぜて流し続け、欠けた穴だけを次の周回で埋めます。
+              スマートフォンを手で持っていれば、通知や手ブレや照明の反射で何コマか読み落とすこともあります。via0は1番から順番通りに送り直すのではなく独立ブロックを噴水のように混ぜて流し続け、欠けた穴だけを次の周回で埋めます。
             </p>
           </div>
 
@@ -654,21 +648,23 @@
               <span class="ink-chip">向いている場面</span>
               <h3>光だから向いている4つの場面</h3>
             </div>
-            <p>
-              PCで書き出したイラストや写真をSNS投稿前に手元のスマホへ移して実機の色味を確かめられるほか、カフェ・ホテル・社内ゲストWi-Fiのように端末間通信が遮断された場所でも設定を触らずに渡せます。送る側は一方的に映すだけなので、受け取る人数が増えても仕組みは変わりません（複数台同時受信は未実測）。
-            </p>
-            <p>
-              また電波のように壁を越えないため、届く範囲も画面が見える場所に限られます。さらに画面からカメラへの一方通行にしかならないため、自分のアカウントでログインしたくない共有PCから控えのファイルを受け取る場面にも向いています。
-            </p>
+            <ol class="manual-list">
+              <li><span class="manual-num">01</span>PCで書き出したイラストや写真をSNS投稿前に手元のスマホへ移し、実機での色の見え方をすぐ確かめられます。</li>
+              <li><span class="manual-num">02</span>カフェ・ホテル・社内ゲストWi-Fiのように端末間通信が遮断された場所でも、通信設定を触らずに渡せます。</li>
+              <li><span class="manual-num">03</span>電波のように壁を越えず、送る側は映すだけなので受け取る人数が増えても映す手間は変わりません（複数台同時受信は未実測）。</li>
+              <li><span class="manual-num">04</span>画面からカメラへの一方通行にしかならないため、自分のアカウントでログインしたくない共有PCから控えを受け取る場面にも向いています。</li>
+            </ol>
           </div>
           <div class="prose-col field-manual-pane field-manual-pane--caution">
             <div class="field-manual-bar field-manual-bar--caution">
               <span class="ink-chip">向いていないこと</span>
-              <h3>向いていないこと</h3>
+              <h3>向いていない3つの場面</h3>
             </div>
-            <p>
-              上限40 MiBに近い動画のような大きなファイルはAirDropやUSBケーブルのほうが速く、直射日光が強く当たる屋外では画面コントラストが落ちて読み取りにくくなります。また画面の光は暗号化されないため、周囲から画面が見える場所で機密ファイルを映す用途には適していません。
-            </p>
+            <ol class="manual-list manual-list--caution">
+              <li><span class="manual-num">01</span>上限40 MiBに近い動画のような大きなファイルは、AirDropやUSBケーブルを使ったほうが速く送れます。</li>
+              <li><span class="manual-num">02</span>直射日光が強く当たる屋外では画面のコントラストが落ち、カメラで読み取りにくくなります。</li>
+              <li><span class="manual-num">03</span>画面の光は暗号化されないため、周囲から画面が見える場所で機密ファイルを映す用途には適していません。</li>
+            </ol>
           </div>
         </div>
       </div>
@@ -690,9 +686,9 @@
         <div class="oss-summary-grid">
           <div class="oss-summary-card oss-summary-card--lead">
             <span class="ink-chip">強み 01</span>
-            <strong>普通の60Hz液晶 × アプリなしで速い</strong>
+            <strong>普通の60Hz液晶 × アプリなしで数秒</strong>
             <p>
-              白黒QRの連続表示（約1〜数十 KB/s）や既存のカラー方式（約106 KB/s・専用アプリ主体）、大画面での並列QR（持続 418.5 KB/s）と比べても、via0はふつうの60Hz液晶×標準ブラウザで中央値 749 KB/s（約6.1 Mbps）・最大 1,090 KB/s（約8.9 Mbps）を出しています（30fps機は 70〜110 KB/s）。
+              白黒QRの連続表示（約1〜数十 KB/s）や既存のカラー方式（約106 KB/s・専用アプリ主体）、大画面での並列QR（持続 418.5 KB/s）と比べても、ふつうの60Hz液晶とiPhoneの標準ブラウザだけで3.0 MBのファイルを最短2.69秒・中央値でも約4秒（749 KB/s）で送れます（30fps機は1.0 MBで最短8.91秒）。
             </p>
           </div>
           <div class="oss-summary-card oss-summary-card--lead">
@@ -799,7 +795,7 @@
                   <span class="measure-tag">60fps iPhone（現行 Gen-5）</span>
                 </div>
                 <p>
-                  31.5インチ 4K 60Hz 非光沢IPS × iPhone 16e（iOS 18.7 Safari・生NV12）。完走した126回（0.1〜3 MB・ワイド57回／正方形69回）すべてでSHA-256が一致（Android 5回と合わせ計131回全一致）。
+                  31.5インチ 4K 60Hz 非光沢IPS × iPhone 16e（iOS 18.7 Safari・60fpsカメラ）。完走した126回（0.1〜3 MB・ワイド57回／正方形69回）すべてでSHA-256が一致しました（Androidの5回と合わせ計131回全一致）。
                 </p>
                 <table class="measure-table tabular" aria-label="iPhone 16e 実機計測の条件別結果">
                   <thead>
@@ -845,7 +841,7 @@
                   <span class="measure-tag">30fps Android（現行 Gen-5）</span>
                 </div>
                 <p>
-                  同モニターと Redmi Note 11（Snapdragon 680 / Android Chrome / 30fps I420）で計測。720p自動切替と 7.5 ms 短露光アシストにより、<strong>1.0 MB 正方形で5回連続完走・全回SHA-256一致</strong>（<strong>最短 8.91秒 / 最大 110 KB/s・中央値 70 KB/s</strong>）を確認しています。
+                  同モニターと Redmi Note 11（Snapdragon 680 / Android Chrome / 30fpsカメラ）で計測。720p自動切替と 7.5 ms 短露光アシストにより、<strong>1.0 MB 正方形で5回連続完走・全回SHA-256一致</strong>（<strong>最短 8.91秒 / 最大 110 KB/s・中央値 70 KB/s</strong>）を確認しています。
                 </p>
               </div>
               <div class="measure-row measure-row--todo">
@@ -884,8 +880,7 @@
               <summary>本当にインターネットなしで送れますか？最初にページを開くときは必要ですよね？</summary>
               <div class="faq-ans">
                 <div class="faq-ans-inner">
-                  <p>はい、はじめて使う1回目だけはスマートフォンでvia0の受信ページを読み込むためにネット接続が必要です。スマートフォンの標準カメラが直接読めるのは白黒の静止QRコードに限られるためです。</p>
-                  <p>一度ページが開いたあとはファイル本体の送受信にネットは使いません。PC側が未ログインやオフラインでも、PCとスマートフォンが別のネットワークにいても届きます。</p>
+                  <p>はい、はじめて使う1回目だけはスマートフォンでvia0の受信ページを読み込むためにネット接続が必要です。スマートフォンの標準カメラが直接読めるのは白黒の静止QRコードに限られるためですが、一度ページが開いたあとはファイル本体の送受信にネットは使わず、PC側が未ログインやオフラインでも、PCとスマートフォンが別のネットワークにいても届きます。</p>
                   <p>Service Workerによるオフラインキャッシュにも対応しているため、通常モードで一度開いて「ホーム画面に追加」しておけば2回目以降はオフラインでも開けます（※プライベートブラウズやサイトデータ削除時を除く）。</p>
                   <p>また送受信エンジンはMITライセンスの汎用コアのため、PCソフトやスマートフォンアプリへ組み込めば初回の読み込みも不要にできる設計です（組み込み版は未提供）。</p>
                 </div>
@@ -946,7 +941,7 @@
             <div class="story-header-copy">
               <span class="sec-kicker">04 · DEVELOPMENT STORY</span>
               <h2 class="sec-title">CSSの数値を変えていた延長で</h2>
-              <p class="story-subtitle">描いた絵をスマホで見たいだけの小さな不便が、第5世代の光モデムになるまでの記録。</p>
+              <p class="story-subtitle">絵を描こうと形から入ったはずが、お絵描きソフトから第5世代の光モデムになるまでの記録。</p>
             </div>
             <div class="emblem-wrap">
               <canvas class="night-emblem" id="night-emblem" width="32" height="32" aria-label="1-bit光学球図版"></canvas>
@@ -957,47 +952,54 @@
           <article class="story-chapter">
             <div class="story-rail">
               <span class="story-tag">PROLOGUE</span>
-              <span class="story-rail-sub">原点と立ち位置</span>
+              <span class="story-rail-sub">形から入った原点</span>
             </div>
             <div class="story-body">
-              <h3>描いた絵をスマホで見たかっただけでした</h3>
+              <h3>形から入りすぎてお絵描きソフトから光モデムへ</h3>
               <p>
-                僕はエンジニアでもデザイナーでもありません。プログラミングの経験といえば、昔ドットインストールでHTMLとCSSとJavaScriptを1周してすぐ忘れ、ロリポップの月数百円のサーバーを借りてWordPressでブログを作り、ネットで見つけたコードを貼り付けて「余白の数値が変わった」と試していたくらいです。
+                僕はエンジニアでもデザイナーでもありません。昔ドットインストールでHTMLとCSSとJavaScriptを1周してすぐ忘れ、ロリポップの月数百円のサーバーを借りてWordPressでブログを作り、ネットで見つけたデザイン用のコードを貼り付けては数字を少し書き換えて「あ、見出しの見た目が変わった」「余白が広がった」と試していたくらいです。AIが出てきてからもその感覚のまま、「ここを変えたらどう動くんだろう」と試すうちに作るものがPCソフトやスマホアプリへと広がっていきました。
               </p>
               <p>
-                AIが出てきてからも、その立ち位置や感覚はあまり変わっていません。「ここを変えたらどう動くのだろう」とAIとやり取りしながら試しているうちに、WebサイトからWebサービス、パソコン用のソフト、スマートフォンアプリへと作るものが少しずつ広がっていきました。
+                via0のきっかけは自分用のお絵描きソフトをAIと作っていたときのことです。そもそも絵を描いたことがなく、これから描き始めようと本屋で入門書を覗いたり動画を見たりしたのですが、どれも似たような進め方で気分が乗らず、定番ソフトを開いても多機能すぎてどこを触ってどう設定すればいいのか分かりませんでした。もともと形から入るタイプなのもあって、正しい手順が分かる前に見込みで先に作り始めて、外れたら戻ってやり直す<strong>投機実行勉強法</strong>でAIと自分用のお絵描きソフトから始めました。
               </p>
               <p>
-                via0を作るきっかけになったのは、自分用のお絵描きソフトをAIと作っていたときのことです。そもそも絵を始めようとしたのに、既存ソフトの多機能さも入門書の内容もよく分からず、「それなら自分で作ろう」と始めたのが発端でした。
-              </p>
-              <p>
-                描いた絵をスマートフォンからSNSへ投稿しようとPCから移すたび、ケーブルを探したり自分宛てのチャットやクラウドへログインして送り直したりするのが面倒でした。目の前に画面とカメラがあるなら、光だけで直接渡せるはずだ。ついでにスマホ画面での色の見え方も確かめられる。そう考えて、画面の光で送る仕組みを作り始めました。
+                いまはAIですぐ形にできるので、本や動画で学ぶより自分で機能を作って触ってみたほうが手ぶれ補正やレイヤーの効果をつかむのも早かったのですが、気づけば絵を描く練習よりソフトを作ることのほうにのめり込んでいました。さらに、たまに描いた絵をスマホへ移してSNSに上げようとするたび、ケーブルを探したり自分宛てのチャットやクラウドへログインして送り直したりするのが面倒になり、目の前に画面とカメラがあるなら光だけで直接渡せてスマホでの色味も確かめられるはずだと脇道へ逸れたのが、このvia0です。
               </p>
 
-              <div class="story-motif-strip" aria-label="制作の広がりの流れ">
-                <div class="motif-node">
-                  <span class="motif-step">01</span>
-                  <span class="motif-label">1px の CSS 調整</span>
+              <!-- Visual Anchor: 3-Layer Stepped Detour Stack -->
+              <div class="pc-win detour-win" role="region" aria-label="本来の目的から3段階手前へ潜っていった脱線の流れ">
+                <div class="pc-bar">
+                  <div class="pc-bar-left">
+                    <span>detour.log · 本来の目的から手前へ潜っていった連鎖</span>
+                  </div>
                 </div>
-                <span class="motif-sep" aria-hidden="true">→</span>
-                <div class="motif-node">
-                  <span class="motif-step">02</span>
-                  <span class="motif-label">自分用のお絵描きソフト</span>
-                </div>
-                <span class="motif-sep" aria-hidden="true">→</span>
-                <div class="motif-node">
-                  <span class="motif-step">03</span>
-                  <span class="motif-label">光だけで渡す発想</span>
-                </div>
-                <span class="motif-sep" aria-hidden="true">→</span>
-                <div class="motif-node motif-node--accent">
-                  <span class="motif-step">04</span>
-                  <span class="motif-label">実測だけを頼りに Gen-5</span>
+                <div class="detour-body">
+                  <ol class="detour-stack" aria-label="本来の目的から手前へ潜っていった段階">
+                    <li class="detour-step detour-step--goal">
+                      <span class="detour-badge detour-badge--goal">目的</span>
+                      <span class="detour-text">絵を描き始めて、スマホからSNSへ気軽に上げたい</span>
+                    </li>
+                    <li class="detour-step detour-step--d1">
+                      <span class="detour-indent" aria-hidden="true">↳</span>
+                      <span class="detour-badge">01</span>
+                      <span class="detour-text">入門書も多機能ソフトも分からず、投機実行勉強法で<strong>自分用のお絵描きソフト</strong>を作り始める</span>
+                    </li>
+                    <li class="detour-step detour-step--d2">
+                      <span class="detour-indent" aria-hidden="true">↳</span>
+                      <span class="detour-badge">02</span>
+                      <span class="detour-text">描いた絵をスマホへ移す手間が面倒になり、画面の光で送る <strong>via0</strong> へ脱線する</span>
+                    </li>
+                    <li class="detour-step detour-step--d3">
+                      <span class="detour-indent" aria-hidden="true">↳</span>
+                      <span class="detour-badge detour-badge--accent">03</span>
+                      <span class="detour-text">受信60fpsの壁でAIが無難な案しか出さなくなり、検証スキル <strong>uncanon</strong> を作って再び via0 を速くする</span>
+                    </li>
+                  </ol>
                 </div>
               </div>
 
               <blockquote class="story-callout">
-                Rustのコードや数学の計算式は、今もAIが書いています。僕はコードの中身を自分の目で読んで正しさを保証できないからこそ、「実際にモニターへスマホをかざして届くか」「復元したファイルのSHA-256が1ビットも違わず一致するか」「1コマ何ミリ秒かかったか」という、ごまかしのきかない実測結果だけを頼りに方向を決めてきました。
+                Rustのコードや数学の計算式は、今もすべてAIが書いています。僕はコードの中身を自分の目で読んで正しさを保証できないからこそ、「実際にモニターへスマホをかざして届くか」「復元したファイルのSHA-256が1ビットも違わず一致するか」「1コマ何ミリ秒かかったか」という、ごまかしのきかない手元の実測だけを頼りに良し悪しを決めてきました。
               </blockquote>
             </div>
           </article>
@@ -1017,13 +1019,13 @@
             <div class="story-body">
               <h3>白いモニター枠で0%に止まった日と59枚の生フレーム解析</h3>
               <p>
-                最初の試作（Gen-1）は手元のシミュレータをすべて通過していました。ところが31.5インチの4Kモニターへ縦に持ったiPhone 16eをかざしてみると、まったく読めませんでした。白い枠の前ではロック率0%で止まり、枠の影響を除いて読ませても、縦持ち時のローリングシャッターと非光沢液晶のにじみ・広角レンズ歪みが重なってタイル単位のエラー率は30%に達しました。
+                最初の試作（Gen-1）は手元のシミュレータをすべて通過していました。「案外すぐ動いたな」と思いながら31.5インチの4Kモニターの前に立ち、縦に持ったiPhone 16eをかざしてみたのですが、進捗バーは0%のままピクリとも動きませんでした。モニターの白い枠に輪郭検出が吸われてロック率0%で止まり、枠の影響を除いて読ませても、縦持ち時のローリングシャッターと非光沢液晶のにじみ、広角レンズの歪みが重なってタイル単位のエラー率は30%に達していました。
               </p>
               <p>
-                そこで実機の失敗をもとに4隅マーカー・レンズ歪み補正・距離連動の階層変調・VA液晶パネルで起きやすい黒にじみも避ける配色をAIに実装してもらい、Gen-3.1で41回連続のSHA-256一致までこぎ着けました。それでも、初期シミュレータ予測（706 KB/s）に対して実機の持続速度（374.6 KB/s）は約半分にとどまっていました。
+                そこから実機で転んだ箇所をひとつずつAIに伝えて、4隅マーカーやレンズ歪み補正、距離連動の階層変調、VA液晶パネルで起きやすい黒にじみを避ける配色を入れてもらい、Gen-3.1でようやく41回連続のSHA-256一致までこぎ着けました。ただ、それでも初期シミュレータの予測（706 KB/s）に対して、実機の持続速度（374.6 KB/s）は半分ほどしか出ていません。
               </p>
               <p>
-                この差の正体を突き止めるため、iPhone実機から59枚の生のNV12カメラフレームを採取してAIと調べたところ、シミュレータになかった原因が4つ見つかりました。
+                「なぜ現実の画面とカメラだと速度が半分になるのか」がどうしても気になり、iPhone実機から59枚の生のNV12カメラフレームを抜き出してAIと中身を調べたところ、シミュレータが見落としていた原因が4つ出てきました。
               </p>
 
               <div class="physics-grid" role="list" aria-label="実機59枚の生フレームから特定した4つの物理原因">
@@ -1053,7 +1055,7 @@
                     </svg>
                   </div>
                   <strong>γ≒2.2 による色→明るさへの漏れ</strong>
-                  <p>sRGBで色だけ変えたつもりが、モニターの非線形発光で輝度信号まで揺らしていた現象。線形光子空間の変換テーブルで相殺しました。</p>
+                  <p>sRGBで色だけ変えたつもりがモニターの非線形発光で輝度信号まで揺らしていた現象。線形光子空間の変換テーブルで相殺しました。</p>
                 </div>
                 <div class="physics-card" role="listitem">
                   <div class="physics-head">
@@ -1089,7 +1091,7 @@
               </div>
 
               <p>
-                これら4つの原因とお絵描き用ペンディスプレイの非光沢によるにじみをシミュレータへ組み込んで較正し、シミュレータ上の240Hz条件での重複誤認修正やAndroid 30fpsの時間ノイズ除去（TNR）をすり抜ける隣接2群の更新ずらしを統合したのが現行のGen-5です（途中のGen-2・Gen-4は検証で捨てた試作です）。シミュレータ上の明るさ揺れ指標（マクロフリッカ標準偏差）も、旧世代の3.89から1.99へとほぼ半減させました。
+                これら4つの原因とお絵描き用ペンディスプレイの非光沢によるにじみをシミュレータへ組み込んで較正し、シミュレータ上の240Hz条件で自分の新鮮なパケットを重複と勘違いして捨てていたバグの修正や、Android 30fpsの時間ノイズ除去（TNR）をすり抜ける隣接2群の更新ずらしを統合したのが現行のGen-5です（途中のGen-2・Gen-4は検証で捨てた試作です）。シミュレータ上の明るさ揺れ指標（マクロフリッカ標準偏差）も、旧世代の3.89から1.99へとほぼ半減させました。
               </p>
             </div>
           </article>
@@ -1105,15 +1107,15 @@
               <span class="story-rail-sub">平均解を破る道具づくり</span>
             </div>
             <div class="story-body">
-              <h3>反復回数を減らすと、なぜ読み取りまで悪くなったのか</h3>
+              <h3>AIの無難な改善案に詰まり前提を疑う道具を作る</h3>
               <p>
-                Gen-5の開発中、受信側Wasmの処理に1コマ平均12.3〜12.8 ms（終盤には最大81.2 msのスパイク）かかり、60fpsの1コマ予算（16.67 ms）に余裕がない壁にぶつかりました。
+                Gen-5を作っている途中、受信側Wasmの処理に1コマ平均12.3〜12.8 ms（終盤には最大81.2 msのスパイク）かかり、60fpsで次のコマが来るまでの制限時間（16.67 ms）に余裕がない壁にぶつかりました。
               </p>
               <p>
-                速くする方法をコードで指示できないため目標の数値だけをAIへ伝えると、AIは「誤り訂正の反復回数を6回に制限する」ような教科書通りの無難な案ばかりを出しました。実際に測ってみると10.8〜11.4 msにしか縮まらず、しかも中程度のピントぼけ環境で読めるタイル数が5.7%減ってしまったため、その案は捨てました。
+                僕はコードで「ここをこう直して」と指示できないため、「5 ms以下にしてほしい」と目標の数値だけをAIへ伝えます。するとAIはもっともらしい説明つきで、「誤り訂正の反復回数を6回に制限しましょう」といった教科書どおりの無難な案ばかりを出してきました。言われたとおりに測ってみると10.8〜11.4 msにしか縮まらないうえ、少しピントが甘くなる条件では読めるタイル数が5.7%も減ってしまい、とても採用できるものではありませんでした。
               </p>
               <p>
-                そこで一度開発を止め、AIには手がかりを伏せた問題文だけを渡し、その答えへ別のAIに反論させ、行き詰まったら視点を変えさせる検証スキル <a class="story-inline-link story-inline-link--mono" href="https://github.com/shirakawaritsu/uncanon" target="_blank" rel="noopener noreferrer">uncanon</a> を自作しました。この仕組みを通してプロファイリングさせた結果、次の3点が判明しました。
+                普通にAIへ相談しているだけでは学習データにある平均的な答えに吸い寄せられて天井を破れないと気づき、一度via0の手を止めました。手がかりを伏せた問題文だけをAIに渡し、出てきた案の売り込み文句を剥がして別のAIに反論させ、2回続けて数値が伸びなければ強制的に切り口を変えさせる検証スキル <a class="story-inline-link story-inline-link--mono" href="https://github.com/shirakawaritsu/uncanon" target="_blank" rel="noopener noreferrer">uncanon</a> を先に自作して計測し直したところ、ようやく本当の詰まりが3箇所見つかりました。
               </p>
               <ol class="story-points">
                 <li><span class="story-point-num">01</span>ワイドモードの条件分岐1行によって色差の高速経路が使われず、毎フレーム3.3 MBのメモリ再確保（約5.72 ms）が発生していたこと</li>
@@ -1197,7 +1199,7 @@
                 いよいよGen-5を実際のモニターとスマホへ持ち込んだ日、進捗バーが一気に伸びて、同じ3 MB（ワイド）を送る時間が旧版の8.01秒から<strong>最短 2.69秒</strong>（19回の中央値でも749 KB/s）へ縮まりました。サイズや向きを変えた試験を含め、iPhoneで完走した計126回すべてでSHA-256が一致したときは、机の上で思わず声が出ました。
               </p>
               <p>
-                ところが同じ机で試した30fpsのミドル帯Android（Redmi Note 11 / Chrome）は、4隅をきちんとロックしているのに進捗が数%でピタリと止まりました。受信ログと生のカメラ映像を調べてみると、理由は2つありました。
+                ところがその夜、同じ机で試した30fpsのミドル帯Android（Redmi Note 11 / Chrome）は、4隅をきちんとロックしているのに進捗が数%でピタリと止まりました。ぬか喜びから一転して受信ログと生のカメラ映像を抜き出して調べてみると、理由は2つありました。
               </p>
               <ol class="story-points">
                 <li><span class="story-point-num">01</span>Android Chromeの縦持ちバッファ（1080×1920）が事前に回転済みで、ローリングシャッターの走査軸が横（X方向）になっていたこと</li>
@@ -1264,9 +1266,9 @@
               <span class="story-rail-sub">守ったルールと使いどころ</span>
             </div>
             <div class="story-body">
-              <h3>コードを読んで確かめられない作り手が守った3つのルール</h3>
+              <h3>コードを読んで保証できないからこそ外せなかった3つのルール</h3>
               <p>
-                公開する道具として、自分でコードを読んで保証できないからこそ最初に決めたルールが3つあります。
+                自分でコードを隅々まで読んで安全を保証できないことが怖かったからこそ、公開する道具として最初から外せなかったルールが3つあります。
               </p>
               <ol class="story-points">
                 <li><span class="story-point-num">01</span>ファイルを処理するサーバーを持たない静的配信と外部通信なしの構成にすること（送るファイルをサーバーに預けず、転送用サーバーの運用も不要になります）</li>
@@ -1375,7 +1377,7 @@
             </div>
 
             <p class="story-closing">
-              コードも仕組みもMITライセンスで公開しています。ちょっとした受け渡しに使ってもらったり、別の道具づくりの材料にしてもらったり、何かの役に立てばうれしいです。
+              コードも仕組みもMITライセンスで公開しています。目の前の端末へファイルを渡したいときや、別の道具づくりの材料として、何かの役に立てばうれしいです。
             </p>
           </article>
         </div>
@@ -1404,6 +1406,6 @@
     <canvas id="footer-horizon" aria-hidden="true"></canvas>
   </footer>
 
-  <script type="module" src="./app/main.js?v=53"></script>
+  <script type="module" src="./app/main.js?v=55"></script>
 </body>
 </html>
