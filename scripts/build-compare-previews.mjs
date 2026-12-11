@@ -1,3 +1,4 @@
+import { launchChromium } from './browser.mjs';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -374,7 +375,22 @@ const H = 160;
     }
   }
   enc.close();
-  writeFileSync(resolve(outDir, 'compare-via0.png'), encodeRgbPng(W, H, c.buf));
+  const browser = await launchChromium();
+  try {
+    const page = await browser.newPage();
+    const webp = await page.evaluate(async png => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,' + png;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      canvas.getContext('2d').drawImage(image, 0, 0);
+      return canvas.toDataURL('image/webp', 0.92);
+    }, encodeRgbPng(W, H, c.buf).toString('base64'));
+    if (!webp.startsWith('data:image/webp;base64,')) throw new Error('WebP encoder unavailable');
+    writeFileSync(resolve(outDir, 'compare-via0.webp'), Buffer.from(webp.split(',')[1], 'base64'));
+  } finally { await browser.close(); }
 }
 
-console.log('Generated 5 spec-accurate compare previews (240x160) in site/assets/');
+console.log('Generated 5 illustrative comparison previews (240x160) in site/assets/');

@@ -7,3 +7,24 @@ scripts/sync-engine.mjs
 .DS_Store
 Thumbs.db
 *.log
+via0-measure-*.json
+
+# Local configuration, credentials and measurement exports
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jsonl
+sender.json
+receiver.json
+*.nv12
+*.i420
+*.yuv
+*.har
+.artifacts/
+artifacts/
+playwright-report/
+test-results/
+.yomiyasu/

@@ -5,13 +5,14 @@ import {
   estimateTransferTime,
   formatBytes,
   inspectImageHeader,
+  measureBundle,
   packBundle,
   safeMimeType,
   sanitizeFilename,
   unpackBundle,
-} from '../sdk/bundle.js?v=57';
-import { renderQrSvg } from '../sdk/qr.js?v=57';
-import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=57';
+} from '../sdk/bundle.js?v=58';
+import { renderQrSvg } from '../sdk/qr.js?v=58';
+import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=58';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
@@ -89,11 +90,11 @@ function ensureOpticalLink() {
   }
   if (!opticalLinkPromise) {
     opticalLinkPromise = (async () => {
-      if (!globalThis.OpticalLinkWasm) {
-        await loadClassicScript('./sdk/optical-wasm.js?v=57');
+      if (!globalThis.OpticalWasm) {
+        await loadClassicScript('./sdk/optical-wasm.js?v=58');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
-        await loadClassicScript('./sdk/opticallink.js?v=57');
+        await loadClassicScript('./sdk/opticallink.js?v=58');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
         throw new Error('送信エンジンの初期化に失敗しました。ページを再読み込みしてください。');
@@ -328,7 +329,7 @@ function syncWorkspaceChrome() {
 
   const entries = getActiveSendEntries();
   const totalBytes = entries.reduce((sum, e) => sum + e.bytes.length, 0);
-  const est = estimateTransferTime(totalBytes, { displayFps: appState.displayHz });
+  const est = estimateTransferTime(totalBytes);
   const canStream = entries.length > 0 && !est.overLimit;
 
   const btnFiles = $('#btn-step-files');
@@ -368,8 +369,8 @@ function syncWorkspaceChrome() {
   const stateBar = $('#win-state-bar');
   if (stateBar) {
     stateBar.textContent = appState.tx.running
-      ? (appState.tx.paused ? 'PAUSED · 0 B EXTERNAL' : 'STREAMING · 0 B EXTERNAL')
-      : 'READY · 0 B EXTERNAL';
+      ? (appState.tx.paused ? 'PAUSED · 0 B UPLOAD' : 'STREAMING · 0 B UPLOAD')
+      : 'READY · 0 B UPLOAD';
   }
 }
 
@@ -463,18 +464,17 @@ async function addFilesFromBlobList(fileObjs) {
     if (type.startsWith('image/') && !imgInfo) {
       type = 'application/octet-stream';
     }
-    const thumbUrl = (type.startsWith('image/') && imgInfo?.safe)
-      ? URL.createObjectURL(new Blob([buf], { type }))
-      : null;
-
-    appState.rawEntries.push({
-      id: nextEntryId++,
-      name,
-      type,
-      bytes: buf,
-      isNote: false,
-      thumbUrl,
-    });
+    const entry = { id: nextEntryId++, name, type, bytes: buf, isNote: false, thumbUrl: null };
+    try {
+      measureBundle([...appState.rawEntries, entry]);
+    } catch (err) {
+      rejectedMsg = `「${name}」を追加できません。${err.message}`;
+      continue;
+    }
+    if (type.startsWith('image/') && imgInfo?.safe) {
+      entry.thumbUrl = URL.createObjectURL(new Blob([buf], { type }));
+    }
+    appState.rawEntries.push(entry);
     runningBytes += buf.length;
   }
 
@@ -585,7 +585,7 @@ function renderSendFiles() {
 function updateSendSummary() {
   const entries = getActiveSendEntries();
   const totalBytes = entries.reduce((sum, e) => sum + e.bytes.length, 0);
-  const est = estimateTransferTime(totalBytes, { displayFps: appState.displayHz });
+  const est = estimateTransferTime(totalBytes);
 
   const sumEl = $('#sel-summary-text');
   const etaEl = $('#sel-eta-badge');
@@ -594,7 +594,7 @@ function updateSendSummary() {
   if (sumEl) sumEl.textContent = `${unitLabel}（${formatBytes(totalBytes)}）`;
 
   const etaText = appState.frameShape === 'standard' ? est.standardText : est.turboText;
-  if (etaEl) etaEl.textContent = est.overLimit ? '上限超過（最大40 MiB）' : `目安 ${etaText}`;
+  if (etaEl) etaEl.textContent = est.overLimit ? '上限超過（最大40 MiB）' : `iPhone 16eで${etaText}`;
 
   const phoneSumEl = $('#phone-summary-text');
   const phoneEtaEl = $('#phone-eta-badge');
@@ -606,7 +606,7 @@ function updateSendSummary() {
     if (phoneSumEl) phoneSumEl.textContent = `${unitLabel}（${formatBytes(totalBytes)}）`;
     if (phoneEtaEl) {
       phoneEtaEl.hidden = false;
-      phoneEtaEl.textContent = est.overLimit ? '上限超過（最大40 MiB）' : `目安 ${etaText}`;
+      phoneEtaEl.textContent = est.overLimit ? '上限超過（最大40 MiB）' : `iPhone 16eで${etaText}`;
     }
     if (phoneBackBtn) phoneBackBtn.textContent = 'ファイルを変更';
     if (startBtn) {
@@ -774,11 +774,11 @@ async function generateSamplePdf() {
   ctx.fillStyle = '#4B5565';
   ctx.font = '400 32px system-ui, sans-serif';
   ctx.fillText('Delivered directly from screen light to smartphone camera.', 160, 376);
-  ctx.fillText('External server traffic: 0 B · Dual SHA-256 verified on device.', 160, 424);
+  ctx.fillText('File uploads: 0 B · Dual SHA-256 checks on device.', 160, 424);
 
   // Spec figures
   const specs = [
-    ['0 B', 'External Server'],
+    ['0 B', 'File uploads'],
     ['0 deps', 'Rust Wasm Core'],
     ['60 fps', 'Color Tile Stream'],
   ];
@@ -899,12 +899,12 @@ function drawCurrentTxFrame(canvas, enc) {
 function updateTxSummaryBar() {
   const header = appState.tx.header;
   if (!header) return;
-  const est = estimateTransferTime(header.totalBytes, { displayFps: appState.displayHz });
+  const est = estimateTransferTime(header.totalBytes);
   const isSq = appState.frameShape === 'standard';
   const etaStr = isSq ? est.standardText : est.turboText;
   const shapeLabel = isSq ? '正方形' : 'ワイド';
   $('#tx-summary-title').textContent = `${header.files.length}件を画面に映しています（${formatBytes(header.totalBytes)}）`;
-  $('#tx-summary-sub').textContent = `スマホの受信カメラで白い四隅すべてを映し、保存できたら「送信をとめる」を押してください（${shapeLabel} · 目安 ${etaStr}）`;
+  $('#tx-summary-sub').textContent = `スマホの受信カメラで白い四隅すべてを映し、保存できたら「送信をとめる」を押してください（${shapeLabel} · iPhone 16eで${etaStr}）`;
 }
 
 function setFrameShape(nextShape) {
@@ -1571,7 +1571,7 @@ async function startCameraReceive() {
       return;
     }
 
-    const worker = new Worker('./sdk/camera-worker.js?v=57');
+    const worker = new Worker('./sdk/camera-worker.js?v=58');
     appState.rx.worker = worker;
     appState.rx.stream = stream;
     appState.rx.active = true;
@@ -2285,14 +2285,21 @@ function init() {
       return;
     }
     const bytes = new TextEncoder().encode(val);
-    appState.rawEntries.push({
+    const entry = {
       id: nextEntryId++,
       name: `memo-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}.txt`,
       type: 'text/plain',
       bytes,
       isNote: true,
       thumbUrl: null,
-    });
+    };
+    try {
+      measureBundle([...appState.rawEntries, entry]);
+    } catch (err) {
+      showSendError(err.message);
+      return;
+    }
+    appState.rawEntries.push(entry);
     $('#note-textarea').value = '';
     appState.noteComposerOpen = false;
     appState.sendStep = 'files';

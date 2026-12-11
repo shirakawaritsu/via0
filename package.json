@@ -11,11 +11,17 @@
     "url": "https://github.com/shirakawaritsu/via0.git"
   },
   "scripts": {
+    "check:site": "node scripts/check-site.mjs",
+    "build:wasm": "node scripts/build-wasm.mjs",
+    "check:wasm": "node scripts/build-wasm.mjs --check",
+    "test:rust": "node scripts/build-wasm.mjs --test",
     "diagrams": "node scripts/build-diagrams.mjs",
     "icons": "node scripts/build-icons.mjs",
     "previews": "node scripts/build-compare-previews.mjs",
     "dev": "node scripts/dev-server.mjs",
+    "dev:measure": "node scripts/serve-lan-https.mjs --measure",
     "dev:lan": "node scripts/serve-lan-https.mjs",
+    "test:measure": "node tests/test-measure.mjs",
     "test:sdk": "node tests/test-sdk.mjs",
     "audit": "node tests/audit-all.mjs"
   }

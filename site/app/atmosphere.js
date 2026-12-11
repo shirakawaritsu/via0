@@ -240,7 +240,7 @@ function drawHeroVisual() {
   ctx.fillStyle = muted;
   ctx.font = '600 10px "Via0Mono", monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('LIGHT · 0 B', (bx1 + bx2) / 2 + 2, by - 18);
+  ctx.fillText('LIGHT ONLY', (bx1 + bx2) / 2 + 2, by - 18);
 
   // Classic Pixel Smartphone Receiver (Right) — steady calm state
   const sx = 312, sy = 28;

@@ -1,5 +1,5 @@
 // Pure-JS ISO/IEC 18004 QR Code Generator (Byte mode, Versions 1..10, EC Level M, full 8-mask penalty evaluation).
-// Zero external API calls or dependencies — keeps via0 100% offline-capable.
+// QR generation runs locally without external API calls.
 
 const CAPACITIES_M = [
   null,

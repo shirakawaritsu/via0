@@ -229,7 +229,7 @@ export function classifyBundleKind(files) {
   return 'files';
 }
 
-export async function packBundle(rawEntries) {
+function prepareBundle(rawEntries) {
   if (!Array.isArray(rawEntries) || rawEntries.length === 0) {
     throw new Error('送るファイルを選択してください。');
   }
@@ -255,7 +255,7 @@ export async function packBundle(rawEntries) {
     } else if (imgInfo && type === 'application/octet-stream' && !DANGEROUS_EXT_RE.test(name)) {
       type = imgInfo.format;
     }
-    const hashHex = bytesToHex(await sha256Bytes(bytes));
+    // Hex SHA-256 always occupies 64 ASCII bytes, even before hashing.
     bodyBytes += bytes.length;
     if (bodyBytes > MAX_PAYLOAD_BYTES - MAGIC.length - 4 - 32) {
       throw new Error('合計サイズが上限（40 MiB）を超えています。分割するか、画像の軽量化をお試しください。');
@@ -265,7 +265,7 @@ export async function packBundle(rawEntries) {
         name,
         type,
         size: bytes.length,
-        sha256: hashHex,
+        sha256: '0'.repeat(64),
         isNote: Boolean(item.isNote),
         ...(imgInfo ? { width: imgInfo.width, height: imgInfo.height } : {}),
       },
@@ -289,6 +289,18 @@ export async function packBundle(rawEntries) {
   if (withoutDigestLen + 32 > MAX_PAYLOAD_BYTES) {
     throw new Error('合計サイズが上限（40 MiB）を超えています。分割するか、画像の軽量化をお試しください。');
   }
+  return { headerObj, prepared, withoutDigestLen };
+}
+
+// Exact preflight includes normalized names, image dimensions and both digest layers.
+export function measureBundle(rawEntries) {
+  return prepareBundle(rawEntries).withoutDigestLen + 32;
+}
+
+export async function packBundle(rawEntries) {
+  const { headerObj, prepared, withoutDigestLen } = prepareBundle(rawEntries);
+  for (const p of prepared) p.meta.sha256 = bytesToHex(await sha256Bytes(p.bytes));
+  const headerBytes = new TextEncoder().encode(JSON.stringify(headerObj));
   const packet = new Uint8Array(withoutDigestLen + 32);
   packet.set(MAGIC, 0);
   new DataView(packet.buffer).setUint32(MAGIC.length, headerBytes.length, true);
@@ -406,25 +418,22 @@ export function formatBytes(bytes) {
 }
 
 // Realistic 60Hz physical screen-to-phone transfer duration estimate (conservative real-world goodput)
-export function estimateTransferTime(bytes, { displayFps = 60 } = {}) {
+export function estimateTransferTime(bytes) {
   if (!Number.isFinite(bytes) || bytes <= 0) {
     return { turboText: '—', standardText: '—', turboSec: 0, standardSec: 0, overLimit: false };
   }
-  if (bytes > MAX_PAYLOAD_BYTES) {
+  if (bytes >= MAX_PAYLOAD_BYTES) {
     return { turboText: '上限超過（最大40 MiB）', standardText: '上限超過（最大40 MiB）', turboSec: Infinity, standardSec: Infinity, overLimit: true };
   }
-  const fpsFactor = displayFps >= 110 ? 1.22 : 1.0;
-  // Gen-5 over-the-air real-device baseline on 60fps camera (iPhone 16e x 60Hz IPS):
-  // Wide (turbo): ~600–960 KB/s (measured portrait median 587 / landscape median 823 / max 1,115 KB/s)
-  // Square (standard): ~340–480 KB/s (measured median 408 / max 510 KB/s)
+  // Reference range only. A faster display does not guarantee a faster camera.
   const TURBO_FAST_BPS = 960 * 1024;
   const TURBO_SLOW_BPS = 600 * 1024;
   const STD_FAST_BPS = 480 * 1024;
   const STD_SLOW_BPS = 340 * 1024;
-  const turboLo = 0.35 + bytes / (TURBO_FAST_BPS * fpsFactor);
-  const turboHi = 0.55 + bytes / (TURBO_SLOW_BPS * fpsFactor);
-  const stdLo = 0.35 + bytes / (STD_FAST_BPS * fpsFactor);
-  const stdHi = 0.60 + bytes / (STD_SLOW_BPS * fpsFactor);
+  const turboLo = 0.35 + bytes / (TURBO_FAST_BPS);
+  const turboHi = 0.55 + bytes / (TURBO_SLOW_BPS);
+  const stdLo = 0.35 + bytes / (STD_FAST_BPS);
+  const stdHi = 0.60 + bytes / (STD_SLOW_BPS);
 
   const fmtRange = (lo, hi) => {
     if (hi < 1.1) return '約1秒';
@@ -490,9 +499,9 @@ export function createSamplePdfBytes() {
   const streamBody = [
     'BT',
     '/F1 18 Tf 36 226 Td (via0 Optical Transfer Pass) Tj',
-    '/F1 11 Tf 0 -28 Td (Zero-server browser optical file delivery) Tj',
+    '/F1 11 Tf 0 -28 Td (Optical file delivery without uploads) Tj',
     '0 -20 Td (Gate: Hall B-04   Seat: 12A   Date: 2026-12-08) Tj',
-    '0 -20 Td (Verified offline with SHA-256 integrity check.) Tj',
+    '0 -20 Td (The receiver checks SHA-256 locally.) Tj',
     'ET',
     '0.85 w 36 140 m 384 140 l S',
   ].join('\n');

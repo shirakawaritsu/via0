@@ -1,24 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { homedir } from 'node:os';
+import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const require = createRequire(import.meta.url);
-function loadPlaywright() {
-  const candidates = [
-    process.env.PLAYWRIGHT_MODULE,
-    'playwright',
-    resolve(homedir(), '.codex', 'tooling', 'playwright-test', '1.62.1', 'node_modules', 'playwright'),
-  ].filter(Boolean);
-  for (const id of candidates) {
-    try { return require(id); } catch {}
-  }
-  throw new Error('Playwright module not found. Install "playwright" or set PLAYWRIGHT_MODULE.');
-}
-const { chromium } = loadPlaywright();
+import { launchChromium } from '../scripts/browser.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const shotDir = process.env.VIA0_SHOT_DIR || resolve(root, '.audit-shots');
@@ -39,25 +25,7 @@ await new Promise((res, rej) => {
 });
 
 const baseUrl = `http://127.0.0.1:${port}`;
-async function launchChromium() {
-  try {
-    return await chromium.launch();
-  } catch (err) {
-    const localAppData = process.env.LOCALAPPDATA || resolve(homedir(), 'AppData', 'Local');
-    const fallbacks = [
-      process.env.CHROMIUM_EXECUTABLE,
-      resolve(localAppData, 'ms-playwright', 'chromium_headless_shell-1234', 'chrome-headless-shell-win64', 'chrome-headless-shell.exe'),
-      resolve(localAppData, 'ms-playwright', 'chromium-1234', 'chrome-win64', 'chrome.exe'),
-    ].filter(Boolean);
-    for (const exe of fallbacks) {
-      if (existsSync(exe)) {
-        return await chromium.launch({ executablePath: exe });
-      }
-    }
-    throw err;
-  }
-}
-const browser = await launchChromium();
+const browser = await launchChromium().catch(error => { server.kill(); throw error; });
 
 async function auditContrast(page) {
   return page.evaluate(() => {
@@ -268,7 +236,7 @@ try {
       removedDomCount,
       pasteHintVisible,
       glassTrayTop,
-      routeDiagramOk: routeDiagramText.includes('外部通信 0 B') && routeDiagramText.includes('外部サーバー'),
+      routeDiagramOk: routeDiagramText.includes('ファイルのアップロード 0 B') && routeDiagramText.includes('外部サーバー'),
       fountainOk,
       ossTableRows,
       footerBg,
@@ -294,7 +262,7 @@ try {
   assert.equal(bootMetrics.stepFilesVisible, true, 'Step 01 (#send-step-files) must start visible');
   assert.equal(bootMetrics.stepPhoneHidden, true, 'Step 02 (#send-step-phone) must start hidden');
   assert.equal(bootMetrics.txStageHidden, true, 'Step 03 (#tx-active-stage) must start hidden');
-  assert.equal(bootMetrics.winState, 'READY · 0 B EXTERNAL');
+  assert.equal(bootMetrics.winState, 'READY · 0 B UPLOAD');
   assert.equal(bootMetrics.hasLoopbackDom, false, '1-device loopback DOM/preload must be completely removed');
   assert.equal(bootMetrics.removedDomCount, 0, 'Removed header, theme toggle, traffic-box, stage-mat, and extra TX buttons must not exist');
   assert.equal(bootMetrics.pasteHintVisible, true, 'Desktop drop zone must show Ctrl+V / Cmd+V paste hint');
@@ -551,6 +519,10 @@ try {
   assert.equal(phoneStepState.startVisible, true);
   assert.equal(phoneStepState.startText, 'カメラを起動できたら映す');
 
+  assert.match(await page.innerText('#phone-eta-badge'), /iPhone 16e/);
+  assert.match(await page.innerText('.prep-qr-sub'), /暗号化されません/);
+  assert.match(await page.textContent('#rx-page'), /カメラを起動できたら映す/);
+  assert.equal(await page.getByRole('button', { name: /計測ログを保存/ }).count(), 0);
   const step2Contrast = await auditContrast(page);
   assert.equal(step2Contrast.failures.length, 0, `Step 02 contrast failures: ${JSON.stringify(step2Contrast.failures)}`);
   await page.evaluate(() => document.querySelector('#workspace').scrollIntoView({ behavior: 'instant', block: 'start' }));
@@ -600,7 +572,7 @@ try {
   });
   assert.equal(txMetrics.expanded, true);
   assert.equal(txMetrics.prepStepsHidden, true, 'Steps 01 & 02 must hide while live optical color matrix streams');
-  assert.equal(txMetrics.winState, 'STREAMING · 0 B EXTERNAL');
+  assert.equal(txMetrics.winState, 'STREAMING · 0 B UPLOAD');
   assert.ok(Math.abs(txMetrics.wrapWidth - 1000) <= 1, `1000px shared grid contract must hold during TX (got ${txMetrics.wrapWidth})`);
   assert.equal(txMetrics.canvasW, 1632);
   assert.equal(txMetrics.canvasH, 1080);
@@ -656,13 +628,13 @@ try {
   // Clicking Step 02 rail during streaming stops TX and returns to Step 02 QR; Space must NOT auto-start TX
   await page.click('#btn-step-phone');
   await page.waitForSelector('#send-step-phone:not([hidden])');
-  assert.equal(await page.textContent('#win-state-bar'), 'READY · 0 B EXTERNAL');
+  assert.equal(await page.textContent('#win-state-bar'), 'READY · 0 B UPLOAD');
   await page.keyboard.press('Space');
   await page.waitForTimeout(180);
   assert.equal(await page.evaluate(() => document.querySelector('#tx-active-stage').hidden), true, 'Space key must NOT auto-start TX on Step 02');
   await page.click('#btn-start-tx');
   await page.waitForSelector('#tx-active-stage:not([hidden])', { timeout: 5000 });
-  assert.equal(await page.textContent('#win-state-bar'), 'STREAMING · 0 B EXTERNAL');
+  assert.equal(await page.textContent('#win-state-bar'), 'STREAMING · 0 B UPLOAD');
 
   await page.click('#btn-tx-back');
   await page.waitForTimeout(260);

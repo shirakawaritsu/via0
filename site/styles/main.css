@@ -2677,7 +2677,8 @@ html.is-rx-camera body {
   border: 1.5px dashed var(--accent);
   background: var(--surface-card);
   color: var(--accent-ink);
-  animation: via0SlotRecover 5.6s ease-in-out infinite;
+  /* Switch both colors together so the number stays legible throughout. */
+  animation: via0SlotRecover 5.6s steps(1, end) infinite;
 }
 
 .fountain-mid {

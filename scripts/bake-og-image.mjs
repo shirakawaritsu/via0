@@ -3,25 +3,11 @@
  * Render the 1200x630 OGP card (site/assets/og-image.png) using via0's exact
  * daylight sky, DotGothic16 pixel typography, and classic PC preview window.
  */
-import { existsSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { homedir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const require = createRequire(import.meta.url);
-function loadPlaywright() {
-  const candidates = [
-    process.env.PLAYWRIGHT_MODULE,
-    'playwright',
-    resolve(homedir(), '.codex', 'tooling', 'playwright-test', '1.62.1', 'node_modules', 'playwright'),
-  ].filter(Boolean);
-  for (const id of candidates) {
-    try { return require(id); } catch {}
-  }
-  throw new Error('Playwright module not found. Install "playwright" or set PLAYWRIGHT_MODULE.');
-}
-const { chromium } = loadPlaywright();
+import { launchChromium } from '../scripts/browser.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const siteDir = resolve(root, 'site');
@@ -206,11 +192,11 @@ const html = `<!doctype html>
       <h1>PC画面の光で、<br>スマートフォンへ<br>ファイルを送る。</h1>
       <p class="lead">動くカラーコードが運ぶのはURLではなくファイルの中身そのもの。外部サーバーを1バイトも通らずに届きます。</p>
       <div class="specs">
-        <span>Wi-Fi不要</span>
+        <span>同じWi-Fi不要</span>
         <span>·</span>
         <span>ログイン不要</span>
         <span>·</span>
-        <span>転送時の外部通信 0 B</span>
+        <span>ファイルのアップロード 0 B</span>
       </div>
     </div>
 
@@ -230,7 +216,7 @@ const html = `<!doctype html>
           <text x="86" y="206" text-anchor="middle" fill="#475569" font-family="'Via0Geist','Yu Gothic UI',sans-serif" font-size="14" font-weight="600">PC画面（送信）</text>
 
           <!-- Optical Stream -->
-          <text x="220" y="88" text-anchor="middle" fill="#475569" font-family="'Via0Mono',monospace" font-size="12" font-weight="700" letter-spacing="1.2">LIGHT · 0 B</text>
+          <text x="220" y="88" text-anchor="middle" fill="#475569" font-family="'Via0Mono',monospace" font-size="12" font-weight="700" letter-spacing="1.2">LIGHT ONLY</text>
           <rect x="172" y="102" width="8" height="8" fill="#1F5FD1"/>
           <rect x="188" y="102" width="8" height="8" fill="#94A3B8"/>
           <rect x="204" y="102" width="8" height="8" fill="#94A3B8"/>
@@ -259,24 +245,6 @@ const html = `<!doctype html>
 </body>
 </html>`;
 
-async function launchChromium() {
-  try {
-    return await chromium.launch();
-  } catch (err) {
-    const localAppData = process.env.LOCALAPPDATA || resolve(homedir(), 'AppData', 'Local');
-    const fallbacks = [
-      process.env.CHROMIUM_EXECUTABLE,
-      resolve(localAppData, 'ms-playwright', 'chromium_headless_shell-1234', 'chrome-headless-shell-win64', 'chrome-headless-shell.exe'),
-      resolve(localAppData, 'ms-playwright', 'chromium-1234', 'chrome-win64', 'chrome.exe'),
-    ].filter(Boolean);
-    for (const exe of fallbacks) {
-      if (existsSync(exe)) {
-        return await chromium.launch({ executablePath: exe });
-      }
-    }
-    throw err;
-  }
-}
 
 const browser = await launchChromium();
 try {

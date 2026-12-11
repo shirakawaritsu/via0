@@ -17,20 +17,20 @@
   <meta property="og:image" content="https://via0.lolipop-now.app/assets/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="via0 — PC画面の光でスマートフォンへファイルを送る（外部通信 0 B / MIT OSS）">
+  <meta property="og:image:alt" content="via0 — PC画面の光でスマートフォンへファイルを送る（ファイルのアップロード 0 B / MIT OSS）">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="via0 — PC画面の光でスマートフォンへファイルを送る">
   <meta name="twitter:description" content="動くカラーコードが運ぶのはURLではなくファイルの中身そのものです。外部サーバーを1バイトも通らずに届きます。">
   <meta name="twitter:image" content="https://via0.lolipop-now.app/assets/og-image.png">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=57">
-  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=57">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=58">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=58">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="preload" href="./assets/fonts/dotgothic16-ui.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css?v=57">
-  <link rel="stylesheet" href="./styles/main.css?v=57">
-  <script src="./app/boot.js?v=57"></script>
+  <link rel="stylesheet" href="./styles/tokens.css?v=58">
+  <link rel="stylesheet" href="./styles/main.css?v=58">
+  <script src="./app/boot.js?v=58"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">送信エリアへ移動</a>
@@ -67,11 +67,11 @@
             動くカラーコードが運ぶのはURLではなくファイルの中身そのものです。専用アプリもログインも不要で、ファイル本体は外部サーバーを1バイトも通らずに届きます。
           </p>
           <p class="hero-specs">
-            <span>Wi-Fi不要</span>
+            <span>同じWi-Fiは不要</span>
             <span aria-hidden="true">·</span>
             <span>ログイン不要</span>
             <span aria-hidden="true">·</span>
-            <span>転送時の外部通信 0 B</span>
+            <span>ファイルのアップロード 0 B</span>
           </p>
         </div>
 
@@ -121,15 +121,15 @@
                   <li>
                     <span class="rx-step-num">01</span>
                     <div class="rx-step-text">
-                      <strong>PC画面にカラーコードを映す</strong>
-                      <span>PCのvia0で送るファイルを選び、「画面に映して送る」を押します。</span>
+                      <strong>このスマホでカメラを起動する</strong>
+                      <span>下の「カメラを起動して受け取る」を押し、カメラの使用を許可します。</span>
                     </div>
                   </li>
                   <li>
                     <span class="rx-step-num">02</span>
                     <div class="rx-step-text">
-                      <strong>白い四隅が切れない範囲で大きく映す</strong>
-                      <span>カメラが全画面で開きます。白い四隅がすべて入り、ピントが合う範囲でなるべく大きく映してください。</span>
+                      <strong>PCに映したコードを読み取る</strong>
+                      <span>PCで「カメラを起動できたら映す」を押し、白い四隅が入るように大きく映してください。</span>
                     </div>
                   </li>
                 </ol>
@@ -145,7 +145,7 @@
           </div>
 
           <div class="tray-foot rx-tray-foot">
-            <span class="tray-foot-label">転送時の外部通信 0 B · 端末内 SHA-256 照合</span>
+            <span class="tray-foot-label">ファイルのアップロード 0 B · 端末内 SHA-256 照合</span>
             <button type="button" class="rx-site-link" id="btn-rx-to-site">via0について読む</button>
           </div>
         </div>
@@ -197,7 +197,7 @@
               <div class="pc-bar-left">
                 <span>via0 · 光学ファイル送信</span>
               </div>
-              <span class="pc-state sr-only" id="win-state-bar">READY · 0 B EXTERNAL</span>
+              <span class="pc-state sr-only" id="win-state-bar">READY · 0 B UPLOAD</span>
             </div>
 
             <input type="file" id="file-input" multiple hidden>
@@ -270,7 +270,7 @@
                         <span>メモを書く</span>
                       </button>
                     </div>
-                    <p class="drop-limit-note">合計サイズ上限 40 MiB（最大64ファイル）</p>
+                    <p class="drop-limit-note">合計約40 MiBまで（最大64ファイル）</p>
                   </div>
 
                   <div class="sample-inline" id="tray-quick-bar">
@@ -288,7 +288,7 @@
                     <span>メモや長文テキストを送る</span>
                     <span class="file-sub">静止QRに入らない長文もそのまま送れます</span>
                   </label>
-                  <textarea class="note-textarea" id="note-textarea" placeholder="例：会場のWi-Fi情報やURL一覧など"></textarea>
+                  <textarea class="note-textarea" id="note-textarea" placeholder="例：買い物リストやURL一覧など"></textarea>
                   <div class="action-row">
                     <button type="button" class="btn btn--primary btn--sm" id="btn-save-note">リストへ追加</button>
                     <button type="button" class="btn btn--sec btn--sm" id="btn-cancel-note">戻る</button>
@@ -299,7 +299,7 @@
                   <div class="sel-header">
                     <div class="sel-summary tabular">
                       <span class="sel-count" id="sel-summary-text">0件（0 B）</span>
-                      <span class="eta-pill" id="sel-eta-badge">目安 約1秒</span>
+                      <span class="eta-pill" id="sel-eta-badge">iPhone 16eで約1秒</span>
                     </div>
                     <div class="sel-head-actions">
                       <button type="button" class="quiet-btn" id="btn-add-more">追加</button>
@@ -322,7 +322,7 @@
                 <div class="phone-step-bar">
                   <div class="sel-summary tabular">
                     <span class="sel-count" id="phone-summary-text">ファイル未選択</span>
-                    <span class="eta-pill" id="phone-eta-badge" hidden>目安 約1秒</span>
+                    <span class="eta-pill" id="phone-eta-badge" hidden>iPhone 16eで約1秒</span>
                   </div>
                   <button type="button" class="quiet-btn" id="btn-phone-back-files">ファイルを変更</button>
                 </div>
@@ -336,17 +336,17 @@
                     <ol class="phone-guide-steps">
                       <li>
                         <span class="phone-guide-num">01</span>
-                        <span>左の白黒QRをスマートフォンの標準カメラで読み取り、受信専用ページを開きます。</span>
+                        <span>白黒QRをスマートフォンの標準カメラで読み取り、受信専用ページを開きます。</span>
                       </li>
                       <li>
                         <span class="phone-guide-num">02</span>
                         <span>開いたら「カメラを起動して受け取る」を押して待機してください。</span>
                       </li>
                     </ol>
-                    <p class="prep-qr-sub">動くカラーコードは標準カメラでは読めません。</p>
+                    <p class="prep-qr-sub">コードは暗号化されません。周囲から画面が見えない場所で映してください。</p>
                     <p class="mobile-step2-note">スマホ1台で動きを確認するときは、このまま下のボタンから動くカラーコードを映せます。別のスマホがあればQRから受け取りも試せます。</p>
                     <div class="qr-warn" id="prep-qr-local-warn" hidden>localhost のURLはスマホから開けません。ローカル実機テストは <code>npm run dev:lan</code> を使うか、公開HTTPS URLで開いてください。</div>
-                    <p class="prep-qr-lan-note" id="prep-qr-lan-info" hidden>LANテスト中：初回のみスマホの証明書警告で「詳細を表示 → 閲覧」を選んでください。</p>
+                    <p class="prep-qr-lan-note" id="prep-qr-lan-info" hidden>LANテスト中です。接続先とテスト用証明書を確認してください。</p>
                     <div class="prep-qr-url" id="prep-qr-url"></div>
                   </div>
                 </div>
@@ -408,23 +408,23 @@
       <div class="wrap">
         <div class="sec-head">
           <span class="sec-kicker">01 · MECHANISM</span>
-          <h2 class="sec-title">QRコードは引換券、via0は現物</h2>
-          <p class="sec-sub">白黒QRで受信ページを開き、動くカラーコードでファイル本体を受け取ります。</p>
+          <h2 class="sec-title">白黒QRでページを開き、光でファイルを受け取る</h2>
+          <p class="sec-sub">最初に読み取るQRと、あとから映すカラーコードには、それぞれ違う役割があります。</p>
         </div>
 
         <div class="two-col ticket-vs-payload">
           <div class="prose-col prose-col--ticket">
             <span class="ink-chip">引換券方式</span>
-            <h3>普段のQRやペアリング光は裏側で別回線を使っている</h3>
+            <h3>URLを読み取り、リンク先から取得する</h3>
             <p>
-              一般的な静止QRコード1枚に入るデータ量は最大でも約3 KB（2,953バイト）で、スマートフォンの写真1枚（約3 MB）は静止QR1,000枚分以上にあたります。そのためお店のメニューQRやChromeの「このページのQRコードを作成」が渡しているのはURL（ネット上の住所）だけです。デジカメやプリンターの転送QR、iPhoneの機種変更やApple Watchに出てくるモヤモヤした光の粒も、渡しているのは臨時Wi-Fiの設定や最初の認証鍵だけで、データ本体はBluetoothやWi-Fiに切り替えて送ります。
+              お店のメニューなどでよく見るQRは、ページのURLを伝えます。QR自体にもデータを入れられますが、バイナリ形式での<a href="https://www.qrcode.com/about/versionPage/versionPage31_40.html">最大容量は2,953バイト</a>（バージョン40・誤り訂正レベルL）。3 MBの写真なら、単純計算でも1,000枚以上が必要です。
             </p>
           </div>
           <div class="prose-col prose-col--payload">
             <span class="ink-chip">現物直送</span>
             <h3>via0は画面の光そのものにファイル本体を乗せる</h3>
             <p>
-              via0も最初の1回だけは白黒QRで受信ページを開きますが、そのあとは写真やPDFの中身そのものを多層のカラータイルに変えて毎秒60コマで映し、外部サーバーもWi-Fi切替も使わずに目の前のカメラへ直接手渡します。CSPで <code>connect-src 'none'</code> を指定して外部への通信を禁止しており、ページ読み込み後の転送は開発者ツールの Network タブで外部通信 0 B を確かめられます。
+              白黒QRには受信ページのURLが入っています。スマホでそのページを開いたら、次はPCがファイルの中身を動くカラーコードに変えて映します。スマホのカメラが読み取るので、ファイルをサーバーに預けたり、同じWi-Fiにつないだりする必要はありません。
             </p>
           </div>
         </div>
@@ -440,7 +440,7 @@
           <div class="route-body">
             <div class="route-lane route-lane--cloud">
               <div class="route-lane-head">
-                <span class="route-lane-title">一般的なQR・クラウド共有</span>
+                <span class="route-lane-title">クラウド共有のURLをQRで渡す場合</span>
                 <span class="route-lane-meta">外部サーバー経由（アップロード＆取得が発生）</span>
               </div>
               <div class="route-flow">
@@ -479,7 +479,7 @@
             <div class="route-lane route-lane--via0">
               <div class="route-lane-head">
                 <span class="route-lane-title">via0 の光転送</span>
-                <span class="route-lane-meta route-lane-meta--accent">外部通信 0 B · 目の前の光だけで直渡し</span>
+                <span class="route-lane-meta route-lane-meta--accent">ファイルのアップロード 0 B · 目の前の光だけで直渡し</span>
               </div>
               <div class="route-flow route-flow--direct">
                 <div class="route-node route-node--via0">
@@ -491,7 +491,7 @@
                     <rect x="9" y="7" width="3" height="2" fill="var(--ray-rose)"/>
                   </svg>
                   <strong>PC画面</strong>
-                  <span>動くカラーコード（60fps）</span>
+                  <span>動くカラーコード</span>
                 </div>
                 <div class="route-arrow route-arrow--beam" aria-hidden="true">
                   <span class="route-arrow-label route-arrow-label--accent">サーバー経由なし · ファイル本体が光で直接届く</span>
@@ -515,7 +515,7 @@
             </div>
 
             <p class="route-note">
-              ※最初の1回だけ白黒QRで受信ページを読み込みます。ページが開いたあとのファイル転送はサーバーを通らず、開発者ツールの Network タブで外部通信 0 B をそのまま確かめられます。
+              ※ページや送受信プログラム、画像の読み込みや更新には通信が発生します。送るファイルの中身は画面の光だけで届けます。
             </p>
           </div>
         </div>
@@ -550,7 +550,7 @@
             </button>
             <button type="button" class="step-card" data-step-target="display" aria-pressed="false">
               <span class="step-key-row"><span class="ink-chip step-key-cap">02</span><span class="step-num">画面の模様へ変換</span></span>
-              <span class="step-desc">毎秒60コマのカラータイルと一緒に基準色を映し、夜間モードや照明による色転びを毎フレーム補正します。</span>
+              <span class="step-desc">60Hzの画面では毎秒60コマを目安に表示します。各コマに映した基準色を使って、照明などによる色のずれを補正します。</span>
             </button>
             <button type="button" class="step-card" data-step-target="camera" aria-pressed="false">
               <span class="step-key-row"><span class="ink-chip step-key-cap">03</span><span class="step-num">カメラで4隅を追尾</span></span>
@@ -636,7 +636,7 @@
                       <span class="f-slot is-filled">04</span>
                       <span class="f-slot is-filled">05</span>
                     </div>
-                    <p class="fountain-done-chip">全ブロック揃う → SHA-256一致 ✓</p>
+                    <p class="fountain-done-chip">復元後にSHA-256を照合</p>
                   </div>
                 </div>
                 <p class="route-note">※番号は復元の流れを示す簡略化した例です。実際は各コマが複数ブロックを混ぜて運び、必要な数が集まれば元のファイルへ戻せます。</p>
@@ -674,7 +674,7 @@
               </div>
               <strong>スマホでの色味確認や連絡先なしでの受け渡し</strong>
               <p>
-                PCで書き出したイラストや写真をSNS投稿前に手元のスマホへ移して実機の色味を確かめたり、WindowsからiPhone・貸出PC・初対面の相手へアカウント登録やクラウド経由なしで数MBを渡したりできます。
+                PCで書き出した絵や写真をスマホに移して、SNSへの投稿前に色味を確認できます。連絡先を交換せずに、目の前の相手のスマホへ資料を渡すときにも使えます。
               </p>
             </div>
 
@@ -696,7 +696,7 @@
               </div>
               <strong>ゲストWi-Fiやネット隔離・共用PCからの取り出し</strong>
               <p>
-                カフェやホテルの端末間通信が遮断されたWi-Fiでも設定を触らずに渡せます。工場・研究室のオフラインPCやログインしたくない共用端末から、持ち出しが認められたログや控えを一方通行で受け取る場面にも向きます。
+                PCとスマホが別のネットワークにいても使えます。オフラインの場所で使うときは、事前に両方の端末でページと送受信プログラムを読み込んでください。共用端末では管理者が持ち出しを認めたファイルだけを扱ってください。
               </p>
             </div>
 
@@ -727,7 +727,7 @@
               <div class="usecase-top">
                 <div class="usecase-tag-row">
                   <span class="ink-chip">04</span>
-                  <span class="usecase-meta">MIT Wasm（約510 KB・依存0）</span>
+                  <span class="usecase-meta">MIT · Wasm本体 約381 KiB</span>
                 </div>
                 <svg class="usecase-ico" viewBox="0 0 92 26" width="92" height="26" fill="none" aria-hidden="true">
                   <rect x="6" y="3" width="80" height="20" stroke="#181A1E" stroke-width="1.5" fill="#FFFFFF"/>
@@ -739,7 +739,7 @@
               </div>
               <strong>MITライセンスの送受信部品を別の道具へ組み込む</strong>
               <p>
-                送受信の核は外部依存ゼロの純Rust Wasm（約510 KB・本体 約382 KB）で公開しています。業務ツールやスマートフォンアプリの両側へ組み込めば、初回に受信ページを開くQR手順も省いた光学転送機能を作れます（組み込み版は未提供）。
+                送受信エンジンのRustソースとビルド手順、JavaScript SDKをMITライセンスで公開しています。ブラウザ用のWasm本体は約381 KiB。ほかのソフトに組み込むこともできます（専用アプリは未提供）。
               </p>
             </div>
           </div>
@@ -771,7 +771,7 @@
           <span class="sec-kicker">02 · COMPARISON &amp; BENCHMARKS</span>
           <h2 class="sec-title">先行する光学転送OSSとの違い</h2>
           <p class="sec-sub">
-            画面の光でファイルを送るオープンソース実装はすでにいくつもあります。via0が狙ったのは<strong>ふつうの60Hz液晶モニターと手持ちスマホの標準ブラウザだけで、アプリを入れずに数MBを数秒で届けること</strong>です。先行実装との違いと、via0が強い点・まだ弱い点を同じ項目・同じ単位（KB/s）で比べます。
+            画面の光でファイルを送るオープンソースの道具は、すでにいくつもあります。via0が目指したのは、<strong>60Hzの液晶モニターと手持ちスマホの標準ブラウザだけで、数MBを数秒で届けること</strong>です。
           </p>
         </div>
 
@@ -780,21 +780,21 @@
             <span class="ink-chip">強み 01</span>
             <strong>普通の60Hz液晶 × アプリなしで数秒</strong>
             <p>
-              白黒QRの連続表示（約1〜数十 KB/s）や既存のカラー方式（約106 KB/s・専用アプリ主体）、大画面での並列QR（持続 418.5 KB/s）と比べても、ふつうの60Hz液晶とiPhoneの標準ブラウザだけで3.0 MBのファイルを最短2.69秒・中央値でも約4秒（749 KB/s）で送れます（30fps機は1.0 MBで最短8.91秒）。
+              31.5インチの60Hz液晶とiPhone 16eのSafariで、3 MBのワイド転送を19回計測しました。復元までの時間は中央値3.91秒、最短2.69秒。Redmi Note 11では、1 MBの正方形転送で最短8.91秒でした。
             </p>
           </div>
           <div class="oss-summary-card oss-summary-card--lead">
             <span class="ink-chip">強み 02</span>
-            <strong>反射に強い小タイルと約510 KBの単一Wasm</strong>
+            <strong>小さなタイルで読み落としに備える</strong>
             <p>
-              QR単位での復号をやめて明るさと色の小タイルへ分割し、照明反射で一部が白飛びしても残りのタイルから復元を続けられる設計にしました。OpenCVなどの外部ライブラリに頼らず、純Rust Wasm単体・単一Workerで軽く動きます。
+              カラーコードを明るさと色の小さなタイルに分けています。反射で一部が見えなくても、読み取れたタイルを使いながら復元を進めます。
             </p>
           </div>
           <div class="oss-summary-card oss-summary-card--caution">
             <span class="ink-chip">弱点・制約</span>
             <strong>先行OSSに一日の長がある領域も多い</strong>
             <p>
-              多機種での長年の実績、専用アプリ、圧縮・暗号化機能、スマホ同士での実測、古い端末で動く単一HTMLの軽さでは先行OSSが優位です。via0は公開直後で、実機で検証できたのはまだ2機種（60fps／30fps各1台）に限られます。
+              圧縮やスマホ同士の転送など、先行ツールにはそれぞれ得意な場面があります。via0で実機計測した受信端末は2機種です。画面や端末、ファイルサイズが違うため、下の数値は同じ条件での速度比較には使えません。
             </p>
           </div>
         </div>
@@ -823,35 +823,35 @@
                 <td data-label="ツール / 方式"><strong>連続白黒QR系</strong><span class="oss-sub">txqr / ShadowCat 等</span></td>
                 <td data-label="送り方"><div class="oss-method-cell"><figure class="oss-code-thumb" aria-hidden="true"><img src="./assets/compare-qr.png?v=41" alt="" width="240" height="160" loading="lazy" decoding="async"></figure><span class="oss-method-text">白黒QRコードを1枚ずつ連続表示（1bit）</span></div></td>
                 <td data-label="受信に要るもの"><span class="oss-req-pill">ブラウザ / 専用アプリ</span><span class="oss-req-note">単一HTML版もあり</span></td>
-                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num">約1〜数十 KB/s</span><span class="oss-speed-note">ShadowCat標準 約0.8 KB/s・txqr実測 約1〜9 KB/sなど。白黒1bitの上限あり</span></td>
-                <td data-label="得意なこと・向かない点">仕組みが単純で古い端末でも動きやすい。数MBの転送には時間がかかり、照明反射がQRを横切るとコマごと失敗しやすい。</td>
+                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num">約0.83 KB/s</span><span class="oss-speed-note">ShadowCatの標準設定（500文字 × 毎秒3コマ）での概算</span></td>
+                <td data-label="得意なこと・向かない点">ShadowCatは単一のHTMLで動作。読み落としたQRは次の周回で補います。</td>
               </tr>
               <tr>
                 <td data-label="ツール / 方式"><strong>並列高密度QR</strong><span class="oss-sub">Decimen</span></td>
                 <td data-label="送り方"><div class="oss-method-cell"><figure class="oss-code-thumb" aria-hidden="true"><img src="./assets/compare-decimen.png?v=41" alt="" width="240" height="160" loading="lazy" decoding="async"></figure><span class="oss-method-text">高密度の白黒QRを複数並べて同時表示（gzip圧縮対応）</span></div></td>
                 <td data-label="受信に要るもの"><span class="oss-req-pill">標準ブラウザのみ</span><span class="oss-req-note">並列Worker復号</span></td>
-                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num">418.5 KB/s <span class="oss-speed-tag">（49型 4並列・持続）</span></span><span class="oss-speed-num oss-speed-num--sub">最大 601.5 KB/s <span class="oss-speed-tag">（1秒窓ピーク）</span></span><span class="oss-speed-note">v0.4.0・2026年8月記録（Odyssey G9 49型→iPhone 17 Pro Max）。スマホ同士2並列は持続 199.2・最大 340.8 KB/s</span></td>
-                <td data-label="得意なこと・向かない点">アプリ不要でスマホ同士や最大64 MBまで対応。各QRを1枚単位で復号するため、照明反射やシャッター継ぎ目が横切るとそのQRコマごと失敗しやすく、4並列の高速化には広い大画面が効く。</td>
+                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num">418.5 KB/s <span class="oss-speed-tag">（49型 4並列・持続）</span></span><span class="oss-speed-num oss-speed-num--sub">最大 601.5 KB/s <span class="oss-speed-tag">（1秒以上の区間のピーク）</span></span><span class="oss-speed-note">v0.4.0・2026年8月記録（Odyssey G9 49型→iPhone 17 Pro Max）。スマホ同士2並列は持続 199.2・最大 340.8 KB/s</span></td>
+                <td data-label="得意なこと・向かない点">スマホ同士でも使えます。デスクトップの記録は49型の画面に4つのQRを並べたときのものです。</td>
               </tr>
               <tr>
                 <td data-label="ツール / 方式"><strong>カラー＋形状タイル</strong><span class="oss-sub">libcimbar / cimbar.org</span></td>
                 <td data-label="送り方"><div class="oss-method-cell"><figure class="oss-code-thumb" aria-hidden="true"><img src="./assets/compare-cimbar.png?v=41" alt="" width="240" height="160" loading="lazy" decoding="async"></figure><span class="oss-method-text">色とタイルの形の組み合わせ＋圧縮（zstd）</span></div></td>
                 <td data-label="受信に要るもの"><span class="oss-req-pill">専用アプリ主体</span><span class="oss-req-note">Web版もあるが高速受信はAndroidアプリ cfc 主体</span></td>
-                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num">約106 KB/s <span class="oss-speed-tag">（Mode B・持続）</span></span><span class="oss-speed-note">v0.6系公式値 852 kbps（約0.85 Mbps・圧縮後のオンワイヤ持続値）。旧8色モード約118 KB/s・Web復号約80 KB/s</span></td>
-                <td data-label="得意なこと・向かない点">カラー光学転送の定番で長年の実績と圧縮機能がある。C++＋OpenCV構成が大きく、ブラウザ単体での高速受信は不得意。</td>
+                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num">852 kbps</span><span class="oss-speed-note">Mode B。圧縮後の4,689,084バイトを44秒で転送した記録</span></td>
+                <td data-label="得意なこと・向かない点">zstdで圧縮して転送します。元のファイルの大きさと圧縮率によって所要時間が変わります。</td>
               </tr>
               <tr>
-                <td data-label="ツール / 方式"><strong>国際規格・研究例</strong><span class="oss-sub">JAB Code / Visual MIMO</span></td>
-                <td data-label="送り方"><div class="oss-method-cell"><figure class="oss-code-thumb" aria-hidden="true"><img src="./assets/compare-jab.png?v=41" alt="" width="240" height="160" loading="lazy" decoding="async"></figure><span class="oss-method-text">静止多色2次元コード規格（図：JAB Code）や、研究用の高密度カラー通信</span></div></td>
-                <td data-label="受信に要るもの"><span class="oss-req-pill">研究ツール中心</span><span class="oss-req-note">オフライン解析や専用環境が前提</span></td>
-                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num">静止規格 / 研究 約122〜1,220 KB/s超</span><span class="oss-speed-note">研究例は 1〜10 Mbps級（1 Mbps ≒ 122 KB/s・実験室最適条件やオフライン解析）。JAB Code（ISO/IEC 23634）は静止多色コードでQR比約3倍密度</span></td>
-                <td data-label="得意なこと・向かない点">国際規格化や理論限界の実証に強い。手持ち・普通の室内照明・標準ブラウザだけで日常的に使える実用ツールはほぼない。</td>
+                <td data-label="ツール / 方式"><strong>静止多色コード</strong><span class="oss-sub">JAB Code</span></td>
+                <td data-label="送り方"><div class="oss-method-cell"><figure class="oss-code-thumb" aria-hidden="true"><img src="./assets/compare-jab.png?v=41" alt="" width="240" height="160" loading="lazy" decoding="async"></figure><span class="oss-method-text">複数の色を使う静止2次元コード（ISO/IEC 23634）</span></div></td>
+                <td data-label="受信に要るもの"><span class="oss-req-pill">対応リーダー</span></td>
+                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num">静止コード</span><span class="oss-speed-note">毎秒の転送速度は比較対象外</span></td>
+                <td data-label="得意なこと・向かない点">色を使って1枚のコードに情報を収める方式です。動画によるファイル転送とは用途が異なります。</td>
               </tr>
               <tr class="oss-row--via0">
                 <td data-label="ツール / 方式"><strong>via0</strong><span class="oss-sub">Gen-5 光学転送コア · MIT OSS</span></td>
                 <td data-label="送り方"><div class="oss-method-cell"><figure class="oss-code-thumb" aria-hidden="true"><img src="./assets/compare-via0.webp?v=56" alt="" width="240" height="160" loading="lazy" decoding="async"></figure><span class="oss-method-text">明るさと色の小タイル＋毎フレーム色補正（噴水符号）</span></div></td>
-                <td data-label="受信に要るもの"><span class="oss-req-pill oss-req-pill--via0">標準ブラウザのみ</span><span class="oss-req-note">単一Wasm 約510 KB（本体382 KB）・外部依存0</span></td>
-                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num oss-speed-num--via0">749 KB/s <span class="oss-speed-tag">（60fps 中央値 · 約6.1 Mbps）</span></span><span class="oss-speed-num oss-speed-num--via0-peak">最大 1,090 KB/s <span class="oss-speed-tag">（約8.9 Mbps）</span></span><span class="oss-speed-num oss-speed-num--sub">70 KB/s <span class="oss-speed-tag">（30fps 中央値 · 最大 110 KB/s）</span></span><span class="oss-speed-note">2026年12月・60Hz液晶×手持ち非圧縮実測。60fps正方形は中央値 398・最大 499 KB/s。最大値も完走全体の実効値</span></td>
+                <td data-label="受信に要るもの"><span class="oss-req-pill oss-req-pill--via0">標準ブラウザのみ</span><span class="oss-req-note">Wasm本体 約381 KiB・外部依存0</span></td>
+                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num oss-speed-num--via0">749 KB/s <span class="oss-speed-tag">（iPhone・3 MB ワイドの中央値 · 約6.1 Mbps）</span></span><span class="oss-speed-num oss-speed-num--via0-peak">最大 1,090 KB/s <span class="oss-speed-tag">（約8.9 Mbps）</span></span><span class="oss-speed-num oss-speed-num--sub">78 KB/s <span class="oss-speed-tag">（Redmi・1 MB 正方形の中央値 · 最大 110 KB/s）</span></span><span class="oss-speed-note">2026年12月・60Hz液晶×手持ち非圧縮実測。iPhoneの1 MB正方形は中央値 398・最大 499 KB/s。最大値も完走全体の実効値</span></td>
                 <td data-label="得意なこと・向かない点">普通の60Hz液晶×ブラウザだけで数MBを数秒で送れる。一方、実機検証はまだ2機種のみで、圧縮・暗号化機能や専用アプリはない。</td>
               </tr>
               </tbody>
@@ -859,22 +859,22 @@
             </div>
           </div>
         </div>
-        <p class="oss-table-note">※他OSSの数値は2026年12月時点の各公式README・公開資料・論文記載の公表値で、画面サイズ・リフレッシュレート・カメラfps・圧縮有無などの測定条件は揃っていません（1 Byte = 8 bit 換算。via0の KB/s は 1,024 B 換算）。送り方欄の見た目画像は、via0は現行エンコーダの実出力フレーム、他方式は各公式仕様（ISO/IEC 18004・並列QR・libcimbar 4色形状タイル・ISO/IEC 23634 JAB Code）をもとに再現した静止サンプルです。via0の実機条件と未検証の環境はすぐ下に記載しています。</p>
+        <p class="oss-table-note">※他方式の数値と単位は各プロジェクトの公表値です。Decimenのピークは1秒以上の区間、via0の最大値は転送1回全体の平均です。図はvia0のみ実際の送信フレームで、ほかは方式を示す模式図です。<br>出典（2026年12月確認）　<a href="https://github.com/unprovable/ShadowCat">ShadowCat</a> · <a href="https://github.com/divan/txqr">txqr</a> · <a href="https://github.com/bashalarmistalt/decimen-optical-transfer">Decimen</a> · <a href="https://github.com/sz3/libcimbar/blob/master/PERFORMANCE.md">libcimbar</a> · <a href="https://github.com/jabcode/jabcode">JAB Code</a></p>
 
         <!-- Asymmetric Frameless Spec Figures + Ruled Engineering Test Log (Aligned to narrative-start) -->
         <div class="rail-split spec-ledger">
           <aside class="rail-col spec-readout-col tabular" aria-label="via0 基本仕様">
             <div class="spec-readout-item">
               <div class="stat-val">0 B</div>
-              <p class="stat-desc">ページ読み込み完了後のファイル転送における外部サーバー通信量です。</p>
+              <p class="stat-desc">送るファイルのうち、サーバーにアップロードするデータ量です。</p>
             </div>
             <div class="spec-readout-item">
               <div class="stat-val">0 deps</div>
-              <p class="stat-desc">Rustの外部クレートにもnpmの外部パッケージにも依存せず、難読化バンドルも行っていません。DevToolsでそのまま中身を確かめられます。</p>
+              <p class="stat-desc">送受信エンジンに外部のRustクレートは不要です。Webアプリも外部のnpmパッケージなしで動きます。</p>
             </div>
             <div class="spec-readout-item">
               <div class="stat-val">40 MiB</div>
-              <p class="stat-desc">仕様上の上限は1回につき最大40 MiB（最大64ファイル）です（実機で完走を確認した最大サイズは 3 MB）。</p>
+              <p class="stat-desc">ファイル名や照合情報を含む上限です。最大64ファイルまで。実機で確認した最大サイズは3 MBです。</p>
             </div>
           </aside>
 
@@ -887,7 +887,7 @@
                   <span class="measure-tag">60fps iPhone（現行 Gen-5）</span>
                 </div>
                 <p>
-                  31.5インチ 4K 60Hz 非光沢IPS × iPhone 16e（iOS 18.7 Safari・60fpsカメラ）。完走した126回（0.1〜3 MB・ワイド57回／正方形69回）すべてでSHA-256が一致しました（Androidの5回と合わせ計131回全一致）。
+                  31.5インチの4K 60Hz非光沢IPSモニターとiPhone 16e（iOS 18.7 Safari）で計測。開発用のGen-5計測ページで記録した通常ファイルの受信完了109件を集計しました。
                 </p>
                 <table class="measure-table tabular" aria-label="iPhone 16e 実機計測の条件別結果">
                   <thead>
@@ -925,7 +925,7 @@
                     </tr>
                   </tbody>
                 </table>
-                <p class="measure-subnote">※3.0 MB ワイドは旧版Gen-3.1（8.01秒 / 持続 374.6 KB/s）から最短で約3分の1、中央値でも約2.0倍へ短縮。ワイド 1.0 MB（29回・中央値 706 KB/s）には縦持ち試験も含み、横向き単体の中央値は約800 KB/s（縦持ち単体は約570 KB/s）です。</p>
+                <p class="measure-subnote">1 MBのワイドを横向きで受け取った19件は、すべて2秒以内に復元できました。中央値は横向きで797 KB/s、縦向きで573 KB/s（10件）。向きは受信時のコードの角度から判定しました。</p>
               </div>
               <div class="measure-row measure-row--real">
                 <div class="measure-row-head">
@@ -933,7 +933,7 @@
                   <span class="measure-tag">30fps Android（現行 Gen-5）</span>
                 </div>
                 <p>
-                  同モニターと Redmi Note 11（Snapdragon 680 / Android Chrome / 30fpsカメラ）で計測。720p自動切替と 7.5 ms 短露光アシストにより、<strong>1.0 MB 正方形で5回連続完走・全回SHA-256一致</strong>（<strong>最短 8.91秒 / 最大 110 KB/s・中央値 70 KB/s</strong>）を確認しています。
+                  同じモニターとRedmi Note 11（Android Chrome、720p、露光時間7.5 ms）で1 MBを転送。<strong>正方形は4件、中央値78 KB/s、最大110 KB/s（最短8.91秒）</strong>でした。ワイドは1件で38 KB/s（25.65秒）です。
                 </p>
               </div>
               <div class="measure-row measure-row--todo">
@@ -942,14 +942,14 @@
                   <span class="measure-tag">較正シミュレータ値と未検証の環境</span>
                 </div>
                 <p>
-                  実機59枚の生フレームで較正したシミュレータの予測（60HzワイドIPS 1,248.6 KB/s、120/144/240Hz条件）とデスクトップChromiumのWasm復号ベンチ（平均 4.4〜4.6 ms）は、実機転送とは別枠で管理しています。
+                  実機で撮った59フレームで調整したシミュレータでは、60HzのIPS液晶を想定したワイド転送で約1,219 KiB/s。デスクトップChromiumでのWasm復号は1コマ平均4.4〜4.6 msでした。どちらもスマホでの転送実測とは分けています。
                 </p>
                 <p>
                   <strong>未検証・今後の課題</strong>：MacBook等の光沢（グレア）液晶での実測、60fps撮影対応Android機でのワイド実測、低スペック30fps端末でのさらなる高速化、複数台同時受信や機内モード再起動の実機網羅。
                 </p>
               </div>
             </div>
-            <p class="measure-footnote">※速度の KB/s は 1 KB = 1,024 B（KiB/s）換算、カメラが4隅をロックしてから復元完了までの実効値です。</p>
+            <p class="measure-footnote">※実機の速度は1 KB＝1,024バイトで計算。受信側がセッションを認識してから復元するまでの時間で、復元データ量（ヘッダー込み）を割りました。位置合わせと復元後の照合・保存は含みません。開発中の受信完了通知131件のうち通常ファイル114件を集計し、イラスト専用の17件は除外しました。全試行の成功率や各回のSHA-256照合結果は、この記録からは確認できません。</p>
           </div>
         </div>
       </div>
@@ -972,8 +972,8 @@
               <summary>本当にインターネットなしで送れますか？最初にページを開くときは必要ですよね？</summary>
               <div class="faq-ans">
                 <div class="faq-ans-inner">
-                  <p>はい、はじめて使う1回目だけはスマートフォンでvia0の受信ページを読み込むためにネット接続が必要です。スマートフォンの標準カメラが直接読めるのは白黒の静止QRコードに限られるためですが、一度ページが開いたあとはファイル本体の送受信にネットは使わず、PC側が未ログインやオフラインでも、PCとスマートフォンが別のネットワークにいても届きます。</p>
-                  <p>Service Workerによるオフラインキャッシュにも対応しているため、通常モードで一度開いて「ホーム画面に追加」しておけば2回目以降はオフラインでも開けます（※プライベートブラウズやサイトデータ削除時を除く）。</p>
+                  <p>初回はPCとスマホの両方で、ページと送受信プログラムの読み込みにインターネット接続が必要です。ファイルを選んだときやカメラの起動時にも、プログラムを追加で読み込むことがあります。準備ができれば、ファイルの中身は画面からカメラへ直接届きます。</p>
+                  <p>ブラウザにはオフライン用のデータを保存する仕組みがあります。準備が完了していないときや、保存データが消えたときは、再度接続してください。機内モードでの再起動は実機で十分に確認できていません。</p>
                   <p>また送受信エンジンはMITライセンスの汎用コアのため、PCソフトやスマートフォンアプリへ組み込めば初回の読み込みも不要にできる設計です（組み込み版は未提供）。</p>
                 </div>
               </div>
@@ -983,7 +983,7 @@
               <summary>どの端末やブラウザで使えますか？</summary>
               <div class="faq-ans">
                 <div class="faq-ans-inner">
-                  <p>送信側は Windows の Chrome / Edge や Mac の主要ブラウザで表示を確認しています。受信側の実機計測は iPhone 16e（Safari・60fps ワイド／正方形）と Redmi Note 11（Android Chrome・30fps 正方形）の2機種で行いました。専用アプリのインストールは不要です。60fps撮影対応のAndroid機種でのワイド転送や、光沢（グレア）のノートPC画面での実測はまだ行っておらず、今後の課題です。</p>
+                  <p>送信にはPCのブラウザ、受信にはカメラを使えるスマホのブラウザが必要です。実機で計測したのはiPhone 16e（Safari・60fps）とRedmi Note 11（Chrome・30fps）の2機種です。どちらもワイドと正方形で受信できました。時間の目安はiPhone 16eが基準で、機種や撮影条件によっては大幅に長くなります。</p>
                 </div>
               </div>
             </details>
@@ -1001,8 +1001,8 @@
               <summary>共有PCで使っても安全ですか？写真の位置情報や危険なファイル対策はどうなっていますか？</summary>
               <div class="faq-ans">
                 <div class="faq-ans-inner">
-                  <p>送受信するファイルはブラウザのメモリ上だけで処理され、外部サーバーへ預けません。また他人の画面を読み取ったときの安全策として、危険なファイル名の無害化（パス区切りや拡張子偽装の制御文字 <code>U+202E</code> の除去）、スクリプトを含むHTMLやSVGを実行しない安全なMIME扱い、極端に巨大な画像（幅・高さ16,384pxまたは総画素数67MP超）の展開拒否、40 MiBの上限チェックを組み込んでいます。</p>
-                  <p>ただし受信側で保存したファイル自体は受信端末に残り、写真に含まれるEXIFの位置情報も改変せず元のまま渡ります。人に見られたくないファイルは周囲から画面が見えない場所でお使いください。</p>
+                  <p>via0はファイルをサーバーに預けません。ただし、共用PCの管理ソフトやほかの利用者から操作や画面を隠す機能はありません。画面のコードは暗号化されず、撮影した人も受け取れる可能性があります。機密ファイルには使わないでください。</p>
+                  <p>ファイルをそのまま送ると、写真の位置情報なども残ります。保存したファイルは受信端末に残ります。via0はファイル名からパスや表示を紛らわしくする制御文字を取り除き、HTMLやSVGをページ内で実行しません。照合で確認できるのはデータの一致です。送信元がわからないファイルは開かないでください。</p>
                 </div>
               </div>
             </details>
@@ -1011,7 +1011,7 @@
               <summary>一度に送れる上限とライセンスを教えてください。</summary>
               <div class="faq-ans">
                 <div class="faq-ans-inner">
-                  <p>仕様上の上限は1回につき最大40 MiB（最大64ファイル）です（実機での完走確認は最大3 MBまで）。外部のAPIやCDNには依存しておらず、コア実装はMITライセンスのオープンソースソフトウェアです。</p>
+                  <p>1回に最大64ファイル、合計約40 MiBです。40 MiBにはファイル名と照合情報も含みます。実機で確認した最大サイズは3 MBです。Webアプリと送受信エンジンのソースコードはMITライセンスで公開しています。フォントには別途SIL Open Font Licenseが適用されます。</p>
                 </div>
               </div>
               </details>
@@ -1111,7 +1111,7 @@
                 最初の試作（Gen-1）は手元のシミュレータをすべて通過していました。「案外すぐ動いたな」と思いながら31.5インチの4Kモニターの前に立ち、縦に持ったiPhone 16eをかざしてみたのですが、進捗バーは0%のままピクリとも動きませんでした。モニターの白い枠に輪郭検出が吸われてロック率0%で止まり、枠の影響を除いて読ませても、縦持ち時のローリングシャッターと非光沢液晶のにじみ、広角レンズの歪みが重なってタイル単位のエラー率は30%に達していました。
               </p>
               <p>
-                そこから実機で転んだ箇所をひとつずつAIに伝えて、4隅マーカーやレンズ歪み補正、距離連動の階層変調、VA液晶パネルで起きやすい黒にじみを避ける配色を入れてもらい、Gen-3.1でようやく41回連続のSHA-256一致までこぎ着けました。ただ、それでも初期シミュレータの予測（706 KB/s）に対して、実機の持続速度（374.6 KB/s）は半分ほどしか出ていません。
+                実機でうまくいかなかった場面をひとつずつAIに伝え、四隅に目印を置き、レンズのゆがみや距離に合わせて読み取り方を調整しました。Gen-3.1で3 MBを送れたときの記録は8.01秒。まだシミュレータで期待した速さには届きませんでした。
               </p>
               <p>
                 「なぜ現実の画面とカメラだと速度が半分になるのか」がどうしても気になり、iPhone実機から59枚の生のNV12カメラフレームを抜き出してAIと中身を調べたところ、シミュレータが見落としていた原因が4つ出てきました。
@@ -1155,7 +1155,7 @@
                     <text x="122" y="34" fill="#991B1B" font-family="monospace" font-size="8.5" font-weight="700">γ≒2.2 輝度ずれ</text>
                   </svg>
                   <strong>γ≒2.2 による色→明るさへの漏れ</strong>
-                  <p>sRGBで色だけ変えたつもりがモニターの非線形発光で輝度信号まで揺らしていた現象。線形光子空間の変換テーブルで相殺しました。</p>
+                  <p>同じ明るさのつもりで色を変えても、画面が出す光の強さは揺れていました。実際の光の強さを基準に、色の組み合わせを調整しました。</p>
                 </div>
 
                 <div class="physics-card" role="listitem">
@@ -1176,7 +1176,7 @@
                     <line x1="92" y1="26" x2="196" y2="26" stroke="#E11D48" stroke-width="1.5" stroke-dasharray="3 2"/>
                   </svg>
                   <strong>縦持ち時のシャッター走査軸</strong>
-                  <p>スマホを縦に持つと露光の継ぎ目が画面の横方向へ走ります。画面座標ではなくセンサー物理軸に沿って時間の混ざりを分離しました。</p>
+                  <p>カメラは画面を少しずつ読み取るので、1枚に前後のコマが混ざることがあります。スマホの向きが変わっても、センサーが読み取る方向に沿って分けるようにしました。</p>
                 </div>
 
                 <div class="physics-card" role="listitem">
@@ -1201,12 +1201,12 @@
                     <rect x="188" y="11" width="5" height="26" fill="#1F5FD1"/>
                   </svg>
                   <strong>Windows拡大モアレとVSync落ち</strong>
-                  <p>125%・150%表示の縮小モアレと描画19ms遅延によるコマ落ちを、WebGL2ゼロコピー描画と線形補間・基底クロック分離で解消しました。</p>
+                  <p>画面の表示倍率を125%や150%にすると、模様に縞が出たり、描画が追いつかなかったりしました。WebGL2で描くようにして、縮小方法と表示のタイミングを見直しました。</p>
                 </div>
               </div>
 
               <p>
-                これら4つの原因とお絵描き用ペンディスプレイの非光沢によるにじみをシミュレータへ組み込んで較正し、シミュレータ上の240Hz条件で自分の新鮮なパケットを重複と勘違いして捨てていたバグの修正や、Android 30fpsの時間ノイズ除去（TNR）をすり抜ける隣接2群の更新ずらしを統合したのが現行のGen-5です（途中のGen-2・Gen-4は検証で捨てた試作です）。シミュレータ上の明るさ揺れ指標（マクロフリッカ標準偏差）も、旧世代の3.89から1.99へとほぼ半減させました。
+                実機で見つけた問題をシミュレータにも取り入れました。240Hzの画面で新しいデータを重複と誤認する問題を直し、30fpsのカメラで前後のコマが混ざっても読み取れるよう、隣り合うタイルの更新をずらしました。シミュレータで測った明るさの揺れの指標は、旧世代の3.89からGen-5では1.99まで下がりました。
               </p>
             </div>
           </article>
@@ -1277,12 +1277,12 @@
                       <div class="wasm-bar wasm-bar--after" style="width: 22.5%"></div>
                     </div>
                   </div>
-                  <p class="wasm-footnote">横軸は 0〜20 ms（1段目の薄赤帯は制限の 16.67 ms を大きく突き抜けた最大 81.2 ms スパイク）。デスクトップChromium計測、テスト映像12本すべてでSHA-256一致。</p>
+                  <p class="wasm-footnote">デスクトップChromiumで計測。横軸は0〜20 msです。改善前の最長処理時間は81.2 msで、グラフの範囲を超えています。</p>
                 </div>
               </div>
 
               <p>
-                これらを解消したところ、送信側の映像を1ビットも変えないまま（テスト映像12本すべてでSHA-256が一致）、デスクトップChromium上の復号時間は平均12.3〜12.8 msから<strong>4.4〜4.6 ms（約2.8倍の高速化、終盤94%条件での平均も2.81 ms）</strong>へ短縮できました。
+                受信処理を直すと、デスクトップChromium上での復号時間は1コマ平均12.3〜12.8 msから<strong>4.4〜4.6 ms</strong>に縮まりました。送信側の出力が変わっていないことも、修正前後のSHA-256を12条件で比較して確かめました。
               </p>
 
               <a class="skill-ref-card" href="https://github.com/shirakawaritsu/uncanon" target="_blank" rel="noopener noreferrer">
@@ -1306,17 +1306,17 @@
             <div class="story-body">
               <h3>3MBが2.69秒で届いた日とAndroidが数%で止まった夜</h3>
               <p>
-                いよいよGen-5を実際のモニターとスマホへ持ち込んだ日、進捗バーが一気に伸びて、同じ3 MB（ワイド）を送る時間が旧版の8.01秒から<strong>最短 2.69秒</strong>（19回の中央値でも749 KB/s）へ縮まりました。サイズや向きを変えた試験を含め、iPhoneで完走した計126回すべてでSHA-256が一致したときは、机の上で思わず声が出ました。
+                Gen-5を実際のモニターとiPhone 16eで試すと、進捗バーが一気に伸びました。3 MBのワイド転送が<strong>最短2.69秒</strong>。19回の中央値でも3.91秒で、旧版で記録した8.01秒のおよそ半分です。
               </p>
               <p>
-                ところがその夜、同じ机で試した30fpsのミドル帯Android（Redmi Note 11 / Chrome）は、4隅をきちんとロックしているのに進捗が数%でピタリと止まりました。ぬか喜びから一転して受信ログと生のカメラ映像を抜き出して調べてみると、理由は2つありました。
+                ところがRedmi Note 11では、四隅を捉えているのに進捗が数％で止まりました。受信ログとカメラ映像を調べると、特に気になったのが次の2点です。
               </p>
               <ol class="story-points">
-                <li><span class="story-point-num">01</span>Android Chromeの縦持ちバッファ（1080×1920）が事前に回転済みで、ローリングシャッターの走査軸が横（X方向）になっていたこと</li>
-                <li><span class="story-point-num">02</span>カメラの自動露出が 25 ms（60Hz画面の1.5コマ分）もシャッターを開けっ放しにしてしまい、前後のコマの色が混ざって色差信号がほぼゼロまで落ちていたこと</li>
+                <li><span class="story-point-num">01</span>この端末では縦持ちのカメラ映像がすでに回転していて、受信側が想定した方向と実際の読み取り方向がずれていたこと</li>
+                <li><span class="story-point-num">02</span>自動露出で25 ms、60Hz画面の約1.5コマ分の光を取り込むことがあり、前後のコマが混ざっていたこと</li>
               </ol>
               <p>
-                そこで縦持ちバッファ時の走査軸対称化、平面 I420 の固定小数点高速化、そして30fpsカメラ向けの 720p 自動切替＋ 7.5 ms 短露光アシストを受信側へ組み込んだところ、止まっていた Redmi Note 11 でも <strong>1.0 MB の正方形転送が5回連続で完走（最短 8.91秒 / 最大 110 KB/s・全回SHA-256一致）</strong>するようになりました。シミュレータだけでは見つけられなかった現実の癖を、実機ログがそのまま教えてくれました。
+                そこで縦持ち映像の読み取り方向を直し、色の計算を軽くしました。さらに解像度を720pに切り替え、光を取り込む時間を7.5 msに短縮。Redmi Note 11でも<strong>1 MBの正方形転送が4回完了し、最短で8.91秒</strong>でした。4回とも色から読み取れたタイルの記録はゼロ。明るさの情報で復元まで進んでいました。
               </p>
 
               <!-- Visual Anchor: Dark Instrument Readout Panels on Warm Book Paper -->
@@ -1335,7 +1335,7 @@
                       <span class="night-bar-num night-bar-num--hi">最短 2.69秒</span>
                     </div>
                   </div>
-                  <p class="night-card-note">旧版（実測 8.01秒 / 持続 374.6 KB/s）から最短で約3分の1、中央値（749 KB/s）でも約2.0倍へ高速化。他サイズを含むiPhone計126回すべてでSHA-256一致。</p>
+                  <p class="night-card-note">旧版での記録は8.01秒。Gen-5は19件の中央値で3.91秒（749 KB/s）でした。</p>
                 </div>
 
                 <div class="night-card">
@@ -1375,14 +1375,14 @@
                 自分でコードを隅々まで読んで安全を保証できないことが怖かったからこそ、公開する道具として最初から外せなかったルールが3つあります。
               </p>
               <ol class="story-points">
-                <li><span class="story-point-num">01</span>ファイルを処理するサーバーを持たない静的配信と外部通信なしの構成にすること（送るファイルをサーバーに預けず、転送用サーバーの運用も不要になります）</li>
-                <li><span class="story-point-num">02</span>安全に関わる条件（危険なファイル名や巨大な画像の拒否、二重SHA-256照合など）は自分の目視ではなく自動テストで繰り返し確かめること</li>
-                <li><span class="story-point-num">03</span>実機で測った数字とシミュレータや未検証の環境を絶対に混ぜないこと</li>
+                <li><span class="story-point-num">01</span>送るファイルの中身をサーバーに預けず、ページとプログラムの静的配信だけで動くようにすること</li>
+                <li><span class="story-point-num">02</span>ファイル名の処理やデータ量の上限、SHA-256による照合を自動テストで確かめること</li>
+                <li><span class="story-point-num">03</span>実機での測定結果とシミュレータの結果を区別し、未検証の条件も明記すること</li>
               </ol>
             </div>
 
             <p class="story-closing">
-              コードも仕組みもMITライセンスで公開しています。目の前の端末へファイルを渡したいときや、別の道具づくりの材料として、何かの役に立てばうれしいです。
+              Webアプリと光学エンジンのRustソース、ビルド手順をGitHubで公開しています。コードのライセンスはMITです。目の前の端末へファイルを渡したいときや、別の道具づくりの材料として、何かの役に立てばうれしいです。
             </p>
           </article>
         </div>
@@ -1397,7 +1397,7 @@
     <div class="wrap">
       <div class="foot-word">via0</div>
       <div class="foot-meta">
-        <span>外部通信 0 B</span>
+        <span>ファイルのアップロード 0 B</span>
         <span aria-hidden="true">·</span>
         <span>外部依存 0（Rust + WebAssembly）</span>
         <span aria-hidden="true">·</span>
@@ -1413,6 +1413,6 @@
     <canvas id="footer-horizon" aria-hidden="true"></canvas>
   </footer>
 
-  <script type="module" src="./app/main.js?v=57"></script>
+  <script type="module" src="./app/main.js?v=58"></script>
 </body>
 </html>

@@ -1,13 +1,13 @@
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const teardownDir = process.env.VIA0_TEARDOWN_DIR || resolve(homedir(), '.agents', 'skills', 'teardown', 'assets');
-const G = require(resolve(teardownDir, 'geometry.js'));
-const P = require(resolve(teardownDir, 'projection.js'));
+const teardownDir = process.env.VIA0_TEARDOWN_DIR;
+const hasGeometry = teardownDir && ['geometry.js', 'projection.js'].every(file => existsSync(resolve(teardownDir, file)));
+const G = hasGeometry && require(resolve(teardownDir, 'geometry.js'));
+const P = hasGeometry && require(resolve(teardownDir, 'projection.js'));
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -176,7 +176,7 @@ export function generateOpticalDiagram() {
   // Compute crisp labeled 01..04 callout pills directly below each 3D stage
   const stageLabels = [
     { id: 'payload',  label: '01 分割',       w: 31, world: [-68, 0, -28], part: p1 },
-    { id: 'display',  label: '02 60fps表示',  w: 46, world: [-14, 0, -38], part: p2 },
+    { id: 'display',  label: '02 光で表示',  w: 46, world: [-14, 0, -38], part: p2 },
     { id: 'camera',   label: '03 カメラ追尾', w: 46, world: [42,  0, -39], part: p3 },
     { id: 'verified', label: '04 復元・照合', w: 46, world: [92,  0, -27], part: p4 },
   ].map(s => {
@@ -222,13 +222,15 @@ export function generateOpticalDiagram() {
     `$1<g data-accent-tiles="" data-item="display">${tilePolys}</g><g data-accent-rays="" ${camFillMatch ? 'mask="url(#via0-behind-phone)"' : ''}>${rayLines}</g>`
   ) + `<g data-item="camera">${lensAccent}</g><g class="td-stage-tags" aria-hidden="true">${calloutMarkup}</g>`;
 
-  return `<svg class="teardown-svg" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" role="img" aria-label="via0の光転送構造図：01 ブロックへ分割、02 PC画面で60fpsのカラー模様へ変換、03 スマホの背面カメラレンズで斜めから捉えて4隅を追尾、04 端末内で復号しSHA-256照合" xmlns="http://www.w3.org/2000/svg">${camMaskDef}${layeredMarkup}</svg>`;
+  return `<svg class="teardown-svg" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" role="img" aria-label="via0の光転送構造図：01 ブロックへ分割、02 PC画面でカラー模様へ変換、03 スマホの背面カメラレンズで斜めから捉えて4隅を追尾、04 端末内で復号しSHA-256照合" xmlns="http://www.w3.org/2000/svg">${camMaskDef}${layeredMarkup}</svg>`;
 }
 
 const outDir = resolve(root, 'site', 'assets');
 mkdirSync(outDir, { recursive: true });
-const svg = generateOpticalDiagram();
-writeFileSync(resolve(outDir, 'optical-teardown.svg'), svg, 'utf8');
+const asset = resolve(outDir, 'optical-teardown.svg');
+const svg = hasGeometry ? generateOpticalDiagram() : readFileSync(asset, 'utf8');
+if (hasGeometry) writeFileSync(asset, svg, 'utf8');
+else console.log('Using the checked-in optical diagram.');
 
 const tplPath = resolve(root, 'src', 'index.template.html');
 if (existsSync(tplPath)) {

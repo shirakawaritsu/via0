@@ -4,7 +4,7 @@
 
 **Transfer files to a smartphone using the light from a computer screen.**
 
-`via0` is a Web application that transfers files to a smartphone using the light from a computer screen. By displaying moving color codes on a computer screen and simply capturing them with the camera of a browser built into a smartphone, any file can be delivered, including photos, PDFs, and audio. While the QR code on a restaurant menu carries only a URL (an address on the web), the color code of via0 carries **the content of the file itself**. When sending, files do not pass through servers on the Internet by even 1 byte. No dedicated app, login, or Wi-Fi reconnection is required.
+via0 sends files from a computer screen to a phone camera. A QR code opens the receiver page. The moving color tiles carry the file itself.
 
 ## Live Site (Demo)
 
@@ -16,40 +16,36 @@
 
 ## Features
 
-- **0 B External Communication During Transfer**: During file transfer after the initial load, not a single byte passes through external servers (guaranteed by strict CSP `connect-src 'none'`).
-- **No Login, No Cables, No Same Wi-Fi Required**: Files can be sent even if the computer and smartphone are on different networks, or even if the computer is offline.
-- **Offline Cache Support (PWA / Service Worker)**: Designed so that once opened in normal mode and added to the home screen, it can be launched offline from the second time onward (*excluding private browsing or when site data is cleared. Coverage of real-device restarts in airplane mode is unverified).
-- **High-Speed & Robust Optical Transfer Engine (via0 Gen-5)**:
-  - Skew correction and automatic tracking using independent 4-corner finders
-  - Restores data from fragments using Fountain codes, even if captured halfway, or if pieces are dropped due to camera shake or lighting reflections
-  - Verifies zero corruption upon completion of reception using double SHA-256 for individual files and overall content
-  - Pure Rust + WebAssembly (0 external dependencies, Base64-embedded JS `optical-wasm.js` approx. 510 KB / Wasm binary core approx. 382 KB)
-- **No Build Required, Zero Obfuscation**: The contents under `site/` consist of transparent static files that can be read directly in a browser as they are.
+- **0 B of file uploads.** Files and camera frames stay on the devices. Both devices initially load the site and its programs. Selecting a file or starting the camera may trigger additional script requests or updates.
+- **No login, dedicated app or shared Wi-Fi required.** Offline startup depends on a complete, retained browser cache. Airplane-mode restarts have limited device coverage.
+- **Gen-5 optical transfer.** Four-corner tracking and fountain coding handle missed frames. The web app checks SHA-256 for the bundle and each file before saving. The display is unencrypted. Anyone who can film it may receive the file. Avoid sensitive content and untrusted downloads.
+- **Static site and source code.** The [Rust codec](./src/opticallink/lib.rs) and [build script](./scripts/build-wasm.mjs) are included. The binary is about 381 KiB, or 508 KiB in its Base64 JavaScript wrapper.
 
 ---
 
 ## How to Use
 
-1. Open `via0` in a computer browser and select the files you want to send (supports drag & drop, file selection, and image/screenshot `Ctrl+V` / `⌘+V` pasting. Max 40 MiB / Max 64 files).
-2. Scan the black and white QR code in step `02 Open on smartphone` with the smartphone's standard camera, and tap "Start camera to receive" on the receiving screen (`#r`).
-3. On the computer side, press "Display when camera is ready", and capture all four white corners with the smartphone camera (when in wide mode, orienting the smartphone horizontally will make it arrive faster. You can switch between "Wide / Square" or enter "Fullscreen" display from the top bar while streaming as needed).
+1. Select or drop files, or paste an image. The limit is 64 files and 40 MiB including filenames, metadata and digests.
+2. Scan the QR in step 02 and tap 「カメラを起動して受け取る」 on the phone to start the camera.
+3. On the PC, click 「カメラを起動できたら映す」 to display the code. Keep all four white corners in view. Try landscape for wide mode. Time estimates use iPhone 16e as a reference.
 4. Once reception reaches 100% and double SHA-256 verification is complete, you can save the files directly from within the device.
 
 ---
 
 ## Real-Device Benchmarks (Actual Measurements in Dec 2026)
 
-Uncompressed actual measurements using a 31.5-inch 4K 60Hz non-glare IPS monitor × hand-held smartphone standard browsers (`1 KB/s = 1,024 B/s`, effective value from 4-corner lock to completion of restoration). **SHA-256 matches confirmed for all 131 completed runs across 2 models**.
+The Gen-5 development harness used a 31.5-inch 4K 60 Hz matte IPS display. Of 131 final events, 114 were ordinary file transfers (109 iPhone, 5 Redmi). We excluded 17 transfers using a separate illustration codec. These logs cannot establish an overall success rate or SHA-256 verification for each run.
 
-| Receiving Device / Conditions | Mode / Size | Completed Runs | Median | Max (Shortest Time) | SHA-256 Match |
-| --- | --- | ---: | ---: | ---: | --- |
-| iPhone 16e (iOS 18.7 Safari / 60fps NV12) | Wide · 3.0 MB | 19 | **749 KB/s** (approx. 6.1 Mbps) | **1,090 KB/s** (2.69 s / approx. 8.9 Mbps) | 19 / 19 |
-| iPhone 16e (iOS 18.7 Safari / 60fps NV12) | Wide · 1.0 MB | 29 | **706 KB/s** | **941 KB/s** (1.04 s) | 29 / 29 |
-| iPhone 16e (iOS 18.7 Safari / 60fps NV12) | Square · 1.0 MB | 52 | **398 KB/s** | **499 KB/s** (1.96 s) | 52 / 52 |
-| iPhone 16e (iOS 18.7 Safari / 60fps NV12) | Square · 3.0 MB | 9 | **383 KB/s** | **481 KB/s** (6.09 s) | 9 / 9 |
-| Redmi Note 11 (Android Chrome / 30fps I420) | Square · 1.0 MB | 5 | **70 KB/s** | **110 KB/s** (8.91 s) | 5 / 5 |
+| Receiving Device / Conditions | Mode / Size | Completed Runs | Median | Max (Shortest Time) |
+| --- | --- | ---: | ---: | ---: |
+| iPhone 16e (iOS 18.7 Safari / 60fps NV12) | Wide · 3.0 MB | 19 | **749 KB/s** (approx. 6.1 Mbps) | **1,090 KB/s** (2.69 s / approx. 8.9 Mbps) |
+| iPhone 16e (iOS 18.7 Safari / 60fps NV12) | Wide · 1.0 MB | 29 | **706 KB/s** | **941 KB/s** (1.04 s) |
+| iPhone 16e (iOS 18.7 Safari / 60fps NV12) | Square · 1.0 MB | 52 | **398 KB/s** | **499 KB/s** (1.96 s) |
+| iPhone 16e (iOS 18.7 Safari / 60fps NV12) | Square · 3.0 MB | 9 | **383 KB/s** | **481 KB/s** (6.09 s) |
+| Redmi Note 11 (Android Chrome / 30fps I420) | Square · 1.0 MB | 4 | **78 KB/s** | **110 KB/s** (8.91 s) |
+| Redmi Note 11 (same setup) | Wide · 1.0 MB | 1 | — | 38 KB/s (25.65 s, single observation) |
 
-* In addition to the above table, including 0.1 MB / 0.3 MB wide (9 runs total) and small square sizes (8 runs total) on iPhone 16e, all matched for a total of 126 runs on iPhone 16e + 5 runs on Android = 131 runs total.
+1 MB = 1,000,000 bytes. Rates use 1 KB = 1,024 bytes and count restored bytes including the header, from session recognition to reconstruction. Alignment, verification and saving are excluded. Of the 29 wide 1 MB iPhone runs, all 19 classified as landscape finished within two seconds (median 797 KB/s). The ten portrait runs had a median of 573 KB/s. Orientation was inferred from code angle. Redmi used 720p and 7.5 ms exposure.
 
 **Unverified Environments (Future Challenges)**:
 - Actual measurements on glossy (glare) LCDs (MacBook, etc.)
@@ -63,6 +59,7 @@ Uncompressed actual measurements using a 31.5-inch 4K 60Hz non-glare IPS monitor
 The transfer and reception core operates independently with just two files: `site/sdk/optical-wasm.js` and `site/sdk/opticallink.js` (0 external dependencies, MIT License).
 
 ```html
+<canvas></canvas>
 <script src="./sdk/optical-wasm.js"></script>
 <script src="./sdk/opticallink.js"></script>
 <script>
@@ -101,9 +98,34 @@ For packing multiple files, double SHA-256 verification, and filename sanitizati
 
 ---
 
+## Building the Rust codec and measuring transfers
+
+Serve the checked-in `site/` directly, or rebuild from the repository root. Tested with rustc 1.99.1 and Node.js 24 on Windows x64. No external crates are needed. Toolchain and host differences may affect byte-for-byte checks.
+
+```sh
+rustup target add wasm32-unknown-unknown
+npm run test:rust
+npm run check:wasm
+# Rebuild only after editing the Rust source
+npm run build:wasm
+npm run test:sdk
+```
+
+`check:wasm` compares a fresh build with the shipped wrapper without modifying it. `build:wasm` replaces the wrapper. Applications can call `measureBundle(entries)` before packing to check the exact size including metadata.
+
+See [local device measurements](./MEASUREMENTS.md). Camera samples, raw logs and the research simulator are outside this distribution.
+
 ## Running Locally
 
-If Node.js (v18+) is installed, basic features and SDK tests run without installing external packages (only comprehensive browser auditing uses Playwright).
+Use Node.js 22+ for the local server and dependency-free SDK tests. Browser audits and measurement tests require Playwright and Chromium. Use `PLAYWRIGHT_MODULE` and `CHROMIUM_EXECUTABLE` to point to existing installations.
+
+Regenerating comparison images also uses Playwright and Chromium. To set them up locally, run the following from the repository root. The deployed app needs neither.
+
+```bash
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+```
+
 
 ```bash
 # Start local HTTP server (http://127.0.0.1:4173/)
@@ -118,7 +140,7 @@ npm run diagrams
 # Regenerate favicon and PWA icons (site/assets/icon-*.png)
 npm run icons
 
-# Regenerate preview images for the 5 comparison methods (site/assets/compare-*.png)
+# Regenerate preview images for the 5 comparison methods (site/assets/compare-*.png, compare-via0.webp)
 npm run previews
 
 # Run SDK unit tests
@@ -126,6 +148,8 @@ npm run test:sdk
 
 # Run comprehensive browser audit (CSP / contrast / virtual camera E2E / responsive)
 npm run audit
+npm run test:measure
+npm run check:site
 ```
 
 When publishing to static hosting (Lolipop! Deploy Now, Cloudflare Pages, GitHub Pages, etc.), deploy the `site/` directory as it is. HTTPS is required for camera API (`getUserMedia`) and Service Worker operations.
@@ -145,6 +169,7 @@ via0/
 │   ├── styles/              # Design tokens & layout CSS
 │   └── assets/              # Font subsets, comparison method preview images, icons, OGP
 ├── src/
+│   ├── opticallink/         # Rust optical codec and unit tests
 │   └── index.template.html  # Template source for index.html
 ├── scripts/                 # Scripts for local server, diagrams/icons/comparison image generation
 └── tests/                   # SDK unit tests & comprehensive browser audit tests
@@ -158,6 +183,12 @@ via0/
 
 ---
 
+## Before publishing
+
+Deploy only the reviewed `site/` directory. Run `npm run check:site` to check the file inventory and embedded Wasm paths. Review the Git diff and keep device logs, certificates, transferred files and personal screenshots out of commits and issues.
+
 ## License
 
 [MIT License](./LICENSE) — Copyright (c) 2026 Ritsu Shirakawa (shirakawaritsu)
+
+Bundled fonts use the SIL Open Font License 1.1. [DotGothic16](./site/assets/fonts/dotgothic16-OFL.txt) · [Geist](./site/assets/fonts/geist-OFL.txt) · [Geist Mono](./site/assets/fonts/geistmono-OFL.txt)

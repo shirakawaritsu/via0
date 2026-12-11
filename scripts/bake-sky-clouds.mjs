@@ -5,24 +5,10 @@
  * renders the exact organic cloud texture at ~0ms runtime raster cost.
  */
 import { writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const require = createRequire(import.meta.url);
-function loadPlaywright() {
-  const candidates = [
-    process.env.PLAYWRIGHT_MODULE,
-    'playwright',
-    resolve(homedir(), '.codex', 'tooling', 'playwright-test', '1.62.1', 'node_modules', 'playwright'),
-  ].filter(Boolean);
-  for (const id of candidates) {
-    try { return require(id); } catch {}
-  }
-  throw new Error('Playwright module not found. Install "playwright" or set PLAYWRIGHT_MODULE.');
-}
-const { chromium } = loadPlaywright();
+import { launchChromium } from '../scripts/browser.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outPath = resolve(root, 'site', 'assets', 'sky-clouds.webp');
@@ -65,7 +51,7 @@ const html = `<!doctype html>
 </body>
 </html>`;
 
-const browser = await chromium.launch();
+const browser = await launchChromium();
 try {
   const page = await browser.newPage({ viewport: { width: 960, height: 352 }, deviceScaleFactor: 1 });
   await page.setContent(html, { waitUntil: 'load' });

@@ -8,6 +8,7 @@
  * - Smartphone Receiver (HTTPS):   https://<LAN_IP>:8443/#r
  * - Stores ephemeral self-signed SAN cert in OS temp dir (`os.tmpdir()/via0-lan-cert`).
  */
+import { measurementAsset } from './measure-local.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
@@ -18,10 +19,11 @@ import { fileURLToPath } from 'node:url';
 import { renderQrSvg } from '../site/sdk/qr.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+const measuring = process.argv.includes('--measure');
 const siteRoot = resolve(__dirname, '..', 'site');
 const certDir = join(os.tmpdir(), 'via0-lan-cert');
-const HTTP_PORT = Number(process.env.VIA0_HTTP_PORT || 4173);
-const HTTPS_PORT = Number(process.env.VIA0_HTTPS_PORT || 8443);
+const HTTP_PORT = Number(process.env.VIA0_HTTP_PORT || (measuring ? 4174 : 4173));
+const HTTPS_PORT = Number(process.env.VIA0_HTTPS_PORT || (measuring ? 8444 : 8443));
 const GIT_OPENSSL = 'C:\\Program Files\\Git\\usr\\bin\\openssl.exe';
 
 const MIME = {
@@ -161,6 +163,10 @@ function serveStaticFile(req, res, { injectLanRxUrl = '' } = {}) {
       res.end(html);
       return;
     }
+    if (measuring && (rel === '/app/main.js' || rel === '/sdk/opticallink.js')) {
+      res.end(measurementAsset(rel, readFileSync(safePath, 'utf8').replaceAll('\r\n', '\n')));
+      return;
+    }
     res.end(readFileSync(safePath));
   } catch {
     res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -214,8 +220,8 @@ function renderLanHelperHtml() {
           <div class="url">${RX_URL}</div>
           <ol>
             <li>スマホ標準カメラで左のQRを読む</li>
-            <li>初回のみ「この接続はプライベートではありません」と出たら <strong>詳細を表示 → このWebサイトを閲覧</strong> をタップ</li>
-            <li>下のボタンからPC側の送信画面を開き、写真やテストファイルをかざす</li>
+            <li>表示された接続先とテスト用証明書を確認する</li>
+            <li>PCでテストファイルを選び、スマホのカメラを起動してからPCにコードを映す</li>
           </ol>
           <div class="actions">
             <a class="btn primary" href="${PC_URL}" target="_blank" rel="noopener">PC送信画面を開く（via0）</a>
@@ -225,7 +231,7 @@ function renderLanHelperHtml() {
         </div>
       </div>
       <div class="note">
-        受信が完了すると、スマホ画面の進捗欄に <strong>実効 KB/s・所要秒数・1コマ平均 ms</strong> がそのまま表示されます（<code>via0/site/</code> は一切変更せず、証明書は OS の一時フォルダに保存されています）。
+        受信が完了すると、スマホ画面の進捗欄に <strong>容量・所要時間・実効速度</strong> がそのまま表示されます（<code>via0/site/</code> は一切変更せず、証明書は OS の一時フォルダに保存されています）。
       </div>
     </div>
   </main>
@@ -242,7 +248,7 @@ const httpServer = createHttpServer((req, res) => {
   }
   if (url.pathname === '/__testfile/1mb.bin' || url.pathname === '/__testfile/3mb.bin') {
     const is3m = url.pathname.includes('3mb');
-    const size = is3m ? 3 * 1024 * 1024 : 1024 * 1024;
+    const size = is3m ? 3_000_000 : 1_000_000;
     res.writeHead(200, {
       'Content-Type': 'application/octet-stream',
       'Content-Disposition': `attachment; filename="via0_test_${is3m ? '3mb' : '1mb'}.bin"`,

@@ -12,6 +12,7 @@ import {
   createSampleWavBytes,
   estimateTransferTime,
   inspectImageHeader,
+  measureBundle,
   packBundle,
   safeMimeType,
   sanitizeFilename,
@@ -155,6 +156,22 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   tampered[Math.floor(tampered.length / 2)] ^= 0x01;
   await assert.rejects(() => unpackBundle(tampered), /SHA-256/);
   console.log('PASS [3/6] VIA0B1 multi-file pack/unpack + 1-bit tamper fail-closed check');
+}
+
+// Preflight must match the wire size, including Unicode, duplicate names and digests.
+{
+  const item = bytes => ({ name: '原稿.txt', type: 'text/plain', bytes });
+  const entries = [item(new Uint8Array(12)), item(new Uint8Array(33))];
+  assert.equal(measureBundle(entries), (await packBundle(entries)).packet.length);
+  assert.throws(() => measureBundle(Array(65).fill(entries[0])), /64/);
+  const limit = 40 * 1024 * 1024;
+  const data = new Uint8Array(limit);
+  const probe = data.subarray(0, limit - 4096);
+  const overhead = measureBundle([item(probe)]) - probe.length;
+  assert.equal(measureBundle([item(data.subarray(0, limit - overhead))]), limit);
+  assert.throws(() => measureBundle([item(data.subarray(0, limit - overhead + 1))]), /40 MiB/);
+  assert.throws(() => measureBundle([item(data)]), /40 MiB/);
+  assert.equal(estimateTransferTime(limit).overLimit, true);
 }
 
 // 4. Independent QR Matrix verification (unmask + extract Byte-mode payload and compare!)

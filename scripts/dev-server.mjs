@@ -1,9 +1,11 @@
+import { measurementAsset } from './measure-local.mjs';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const measuring = process.argv.includes('--measure');
 const siteRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'site');
 const port = Number(process.env.PORT || 4173);
 
@@ -41,6 +43,10 @@ const server = createServer((req, res) => {
       'Cache-Control': 'no-cache',
       'X-Content-Type-Options': 'nosniff',
     });
+    if (measuring && (rel === '/app/main.js' || rel === '/sdk/opticallink.js')) {
+      res.end(measurementAsset(rel, readFileSync(safePath, 'utf8').replaceAll('\r\n', '\n')));
+      return;
+    }
     res.end(readFileSync(safePath));
   } catch (err) {
     res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
