@@ -322,7 +322,7 @@ function drawNightEmblem() {
   const ctx = cv.getContext('2d');
   if (!ctx) return;
   const lit = '#181A1E';
-  const voidBg = '#F5F3EE';
+  const voidBg = '#EFECE3';
   for (let y = 0; y < 32; y++) {
     for (let x = 0; x < 32; x++) {
       const d = Math.hypot(x - 15.5, y - 15.5);

@@ -2471,9 +2471,10 @@ html.is-rx-camera body {
 
 .teardown-svg .td-stage-tag text {
   fill: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 4.5px;
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-size: 4.15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
   transition: fill var(--dur-fast) ease;
 }
 
@@ -2818,6 +2819,18 @@ html.is-rx-camera body {
 .field-manual-pane p {
   padding: 0;
   color: #2A303B;
+}
+
+.principle-usecases {
+  margin-top: 96px;
+  padding-top: 44px;
+  border-top: 1px solid var(--hairline);
+}
+
+.unfit-spread {
+  margin-top: 64px;
+  padding-top: 36px;
+  border-top: 1px solid var(--hairline);
 }
 
 .manual-list {
@@ -3403,7 +3416,7 @@ html.is-tx-streaming .f-slot--recover {
 }
 
 /* =========================================================
-   ACT 6: OPEN LONG-FORM EDITORIAL STORY (5-BAND VISUAL RHYTHM)
+   ACT 6: UNIFIED WARM-PAPER LONG-FORM DEVELOPMENT STORY
    ========================================================= */
 .act-notes {
   padding: 0;
@@ -3420,29 +3433,25 @@ html.is-tx-streaming .f-slot--recover {
 
 .story-band--paper {
   background: var(--surface-paper);
-  padding: 120px 0 96px;
+  padding: 112px 0 124px;
 }
 
-.story-band--blueprint {
-  background-color: #EFF4F8;
-  background-image: none;
-  border-bottom: 1px solid var(--hairline);
+.story-gate-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 
-.story-band--white {
-  background-color: #FFFFFF;
+.story-kicker {
+  margin-bottom: 0;
 }
 
-.story-band--night {
-  background-color: #121620;
-  background-image: none;
-  color: #EEF3FA;
-  padding: 112px 0;
-}
-
-.story-band--dawn {
-  background: var(--surface-paper);
-  padding: 108px 0 124px;
+.story-chapter--divided {
+  margin-top: 84px;
+  padding-top: 76px;
+  border-top: 1px solid var(--hairline-strong);
 }
 
 .story-header {
@@ -3808,7 +3817,8 @@ html.is-tx-streaming .f-slot--recover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
 }
 
 .physics-num {
@@ -3820,8 +3830,17 @@ html.is-tx-streaming .f-slot--recover {
   font-weight: 700;
 }
 
+.physics-cap {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
 .physics-svg {
   display: block;
+  width: 100%;
+  height: auto;
   flex: none;
 }
 
@@ -3911,22 +3930,59 @@ html.is-tx-streaming .f-slot--recover {
   color: var(--accent-ink);
 }
 
+.wasm-scale-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--hairline);
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  color: var(--muted);
+}
+
+.wasm-scale-limit {
+  color: #991B1B;
+  font-weight: 700;
+}
+
 .wasm-track {
   position: relative;
   height: 12px;
   background: #ECEFF4;
   border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.wasm-spike-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 63%;
+  right: 0;
+  background-color: #FEE2E2;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(185, 28, 28, 0.24) 0 4px,
+    transparent 4px 8px
+  );
+  border-left: 1px solid rgba(185, 28, 28, 0.35);
 }
 
 .wasm-budget-line {
   position: absolute;
-  top: -3px;
-  bottom: -3px;
-  left: 92%;
-  border-left: 1.5px dashed #991B1B;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  left: 83.33%;
+  border-left: 2px dashed #991B1B;
 }
 
 .wasm-bar {
+  position: relative;
+  z-index: 1;
   height: 100%;
 }
 
@@ -4108,10 +4164,11 @@ html.is-tx-streaming .f-slot--recover {
   color: #E0F2FE;
 }
 
+.story-body .night-card-note,
 .night-card-note {
   font-size: 0.8rem;
-  line-height: 1.65;
-  color: #C7D4E8;
+  line-height: 1.68;
+  color: #D4DEEE;
 }
 
 /* EPILOGUE: Full-Width Frameless 2x2 Use Cases (Aligned to split-seam) */
@@ -4492,10 +4549,12 @@ html.is-tx-streaming .f-slot--recover {
     padding: 92px 0;
   }
   .story-band,
-  .story-band--paper,
-  .story-band--night,
-  .story-band--dawn {
+  .story-band--paper {
     padding: 84px 0;
+  }
+  .story-chapter--divided {
+    margin-top: 64px;
+    padding-top: 56px;
   }
   .hero-grid,
   .two-col,

@@ -173,24 +173,26 @@ export function generateOpticalDiagram() {
     return { ...t, corners2d, center2d, lensPt };
   });
 
-  // Compute crisp 01..04 callout coordinates directly below each 3D stage
+  // Compute crisp labeled 01..04 callout pills directly below each 3D stage
   const stageLabels = [
-    { id: 'payload',  num: '01', world: [-68, 0, -28], part: p1 },
-    { id: 'display',  num: '02', world: [-14, 0, -38], part: p2 },
-    { id: 'camera',   num: '03', world: [42,  0, -39], part: p3 },
-    { id: 'verified', num: '04', world: [92,  0, -27], part: p4 },
+    { id: 'payload',  label: '01 分割',       w: 31, world: [-68, 0, -28], part: p1 },
+    { id: 'display',  label: '02 60fps表示',  w: 46, world: [-14, 0, -38], part: p2 },
+    { id: 'camera',   label: '03 カメラ追尾', w: 46, world: [42,  0, -39], part: p3 },
+    { id: 'verified', label: '04 復元・照合', w: 46, world: [92,  0, -27], part: p4 },
   ].map(s => {
     const [x, y] = paperPt(s.world, s.part);
     return { ...s, x, y };
   });
 
   const maxLabelY = Math.max(...stageLabels.map(s => s.y));
+  const minTagX = Math.min(res.bounds.x, ...stageLabels.map(s => s.x - s.w / 2));
+  const maxTagX = Math.max(res.bounds.x + res.bounds.width, ...stageLabels.map(s => s.x + s.w / 2));
   const padX = 16;
   const padTop = 18;
   const padBottom = Math.max(20, Math.ceil(maxLabelY - (res.bounds.y + res.bounds.height) + 12));
-  const vbX = Math.floor(res.bounds.x - padX);
+  const vbX = Math.floor(minTagX - padX);
   const vbY = Math.floor(res.bounds.y - padTop);
-  const vbW = Math.ceil(res.bounds.width + padX * 2);
+  const vbW = Math.ceil((maxTagX - minTagX) + padX * 2);
   const vbH = Math.ceil(res.bounds.height + padTop + padBottom);
 
   const tilePolys = accentTiles.map(t => {
@@ -207,8 +209,8 @@ export function generateOpticalDiagram() {
 
   const calloutMarkup = stageLabels.map(s => {
     const cx = s.x.toFixed(2);
-    const cy = s.y.toFixed(2);
-    return `<g class="td-stage-tag" data-item="${s.id}"><rect x="${(s.x - 7.5).toFixed(2)}" y="${(s.y - 4.4).toFixed(2)}" width="15" height="8.8" rx="4.4"/><text x="${cx}" y="${(s.y + 1.55).toFixed(2)}" text-anchor="middle">${s.num}</text></g>`;
+    const hw = s.w / 2;
+    return `<g class="td-stage-tag" data-item="${s.id}"><rect x="${(s.x - hw).toFixed(2)}" y="${(s.y - 4.8).toFixed(2)}" width="${s.w}" height="9.6" rx="4.8"/><text x="${cx}" y="${(s.y + 1.55).toFixed(2)}" text-anchor="middle">${s.label}</text></g>`;
   }).join('');
 
   const camFillMatch = res.markup.match(/<path data-fill="camera"[^>]*d="([^"]+)"/);

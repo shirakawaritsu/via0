@@ -9,9 +9,9 @@ import {
   safeMimeType,
   sanitizeFilename,
   unpackBundle,
-} from '../sdk/bundle.js?v=56';
-import { renderQrSvg } from '../sdk/qr.js?v=56';
-import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=56';
+} from '../sdk/bundle.js?v=57';
+import { renderQrSvg } from '../sdk/qr.js?v=57';
+import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=57';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
@@ -90,10 +90,10 @@ function ensureOpticalLink() {
   if (!opticalLinkPromise) {
     opticalLinkPromise = (async () => {
       if (!globalThis.OpticalLinkWasm) {
-        await loadClassicScript('./sdk/optical-wasm.js?v=56');
+        await loadClassicScript('./sdk/optical-wasm.js?v=57');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
-        await loadClassicScript('./sdk/opticallink.js?v=56');
+        await loadClassicScript('./sdk/opticallink.js?v=57');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
         throw new Error('送信エンジンの初期化に失敗しました。ページを再読み込みしてください。');
@@ -872,8 +872,8 @@ function updateTxShapeTip() {
   const isSq = appState.frameShape === 'standard';
   if (tip) {
     tip.textContent = isSq
-      ? '安定して読み取れるなら「ワイド」に切り替えてスマホを横向きにすると速く届きます（iPhone 16e・1 MBの中央値：約400 → 約800 KB/s）'
-      : 'スマホも横向きにすると速く届きます（iPhone 16e・1 MBの中央値：縦持ち 約570 → 横持ち 約800 KB/s）';
+      ? '安定して読み取れるなら「ワイド」に切り替えてスマホを横向きにすると速く届きます（iPhone 16e・1 MB実測：正方形 398 → ワイド横向き時 約800 KB/s）'
+      : 'スマホも横向きにすると画面いっぱいに映り速く届きます（iPhone 16e・1 MB実測：縦持ち時 約570 → 横向き時 約800 KB/s）';
   }
   if (fallback) fallback.hidden = isSq;
 }
@@ -1571,7 +1571,7 @@ async function startCameraReceive() {
       return;
     }
 
-    const worker = new Worker('./sdk/camera-worker.js?v=56');
+    const worker = new Worker('./sdk/camera-worker.js?v=57');
     appState.rx.worker = worker;
     appState.rx.stream = stream;
     appState.rx.active = true;

@@ -22,15 +22,15 @@
   <meta name="twitter:title" content="via0 — PC画面の光でスマートフォンへファイルを送る">
   <meta name="twitter:description" content="動くカラーコードが運ぶのはURLではなくファイルの中身そのものです。外部サーバーを1バイトも通らずに届きます。">
   <meta name="twitter:image" content="https://via0.lolipop-now.app/assets/og-image.png">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=56">
-  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=56">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=57">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=57">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="preload" href="./assets/fonts/dotgothic16-ui.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css?v=56">
-  <link rel="stylesheet" href="./styles/main.css?v=56">
-  <script src="./app/boot.js?v=56"></script>
+  <link rel="stylesheet" href="./styles/tokens.css?v=57">
+  <link rel="stylesheet" href="./styles/main.css?v=57">
+  <script src="./app/boot.js?v=57"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">送信エリアへ移動</a>
@@ -57,6 +57,8 @@
             </svg>
             <span class="masthead-name">via0</span>
             <span class="masthead-meta">· MIT OSS</span>
+            <span class="masthead-meta" aria-hidden="true">·</span>
+            <a class="masthead-link" href="#notes">開発ストーリー</a>
             <span class="masthead-meta" aria-hidden="true">·</span>
             <a class="masthead-link" href="https://github.com/shirakawaritsu/via0" target="_blank" rel="noopener noreferrer">GitHub</a>
           </div>
@@ -388,7 +390,7 @@
                 </div>
 
                 <div class="tx-foot-note">
-                  <span id="tx-shape-tip" class="tx-shape-tip">スマホも横向きにすると速く届きます（iPhone 16e・1 MBの中央値：縦持ち 約570 → 横持ち 約800 KB/s）</span>
+                  <span id="tx-shape-tip" class="tx-shape-tip">スマホも横向きにすると画面いっぱいに映り速く届きます（iPhone 16e・1 MB実測：縦持ち時 約570 → 横向き時 約800 KB/s）</span>
                   <span>画面を少し明るくして照明の映り込みを避けると速く読み取れます</span>
                   <span id="tx-square-fallback">読み取りにくいときは上の「正方形」へ切り替えられます</span>
                 </div>
@@ -586,13 +588,13 @@
                     <span class="fountain-step-tag">STEP 01 · PC画面</span>
                     <span class="fountain-col-head">順番不問でループ送出</span>
                     <div class="fountain-blocks" aria-hidden="true">
-                      <span class="f-blk f-blk--1">01</span>
-                      <span class="f-blk f-blk--2">02</span>
-                      <span class="f-blk f-blk--3">03</span>
                       <span class="f-blk f-blk--4">04</span>
+                      <span class="f-blk f-blk--1">01</span>
+                      <span class="f-blk f-blk--3">03</span>
                       <span class="f-blk f-blk--5">05</span>
+                      <span class="f-blk f-blk--2">02</span>
                     </div>
-                    <p class="fountain-col-sub">独立ブロックへ分けて流し続けます。</p>
+                    <p class="fountain-col-sub">独立ブロックを混ぜて流し続けます。</p>
                   </div>
 
                   <div class="fountain-arrow-sep" aria-hidden="true">→</div>
@@ -604,28 +606,29 @@
                       <div class="fountain-pass-row">
                         <span class="fountain-pass-label">1周目</span>
                         <div class="fountain-stream">
-                          <span class="f-drop f-drop--ok1">01</span>
-                          <span class="f-drop f-drop--ok2">02</span>
-                          <span class="f-drop f-drop--miss">03 ×</span>
                           <span class="f-drop f-drop--ok1">04</span>
-                          <span class="f-drop f-drop--ok2">05</span>
+                          <span class="f-drop f-drop--ok2">01</span>
+                          <span class="f-drop f-drop--miss">03 ×</span>
+                          <span class="f-drop f-drop--ok1">05</span>
+                          <span class="f-drop f-drop--ok2">02</span>
                         </div>
                       </div>
                       <div class="fountain-pass-row">
                         <span class="fountain-pass-label">2周目</span>
                         <div class="fountain-stream">
-                          <span class="f-drop f-drop--recover">03 ↻ 復元</span>
+                          <span class="f-drop f-drop--ok2">02</span>
+                          <span class="f-drop f-drop--recover">03 ↻ 補完</span>
                         </div>
                       </div>
                     </div>
-                    <span class="fountain-mid-cap">1周目で 03 が欠けても止まらず、次の周回で欠けた分を補完</span>
+                    <span class="fountain-mid-cap">1周目で 03 が欠けても止まらず、次の周回で欠けた分だけ補完</span>
                   </div>
 
                   <div class="fountain-arrow-sep" aria-hidden="true">→</div>
 
                   <div class="fountain-col">
                     <span class="fountain-step-tag">STEP 03 · スマホ内</span>
-                    <span class="fountain-col-head">欠けた穴だけ埋まる</span>
+                    <span class="fountain-col-head">元の順番に揃って埋まる</span>
                     <div class="fountain-slots" aria-hidden="true">
                       <span class="f-slot is-filled">01</span>
                       <span class="f-slot is-filled">02</span>
@@ -642,25 +645,113 @@
           </div>
         </div>
 
-        <!-- Open Field Manual Sheet (Aligned to split-seam) -->
-        <div class="two-col field-manual-sheet">
-          <div class="prose-col field-manual-pane">
-            <div class="field-manual-bar">
-              <span class="ink-chip">向いている場面</span>
-              <h3>光だから向いている4つの場面</h3>
-            </div>
-            <ol class="manual-list">
-              <li><span class="manual-num">01</span>PCで書き出したイラストや写真をSNS投稿前に手元のスマホへ移し、実機での色の見え方をすぐ確かめられます。</li>
-              <li><span class="manual-num">02</span>カフェ・ホテル・社内ゲストWi-Fiのように端末間通信が遮断された場所でも、通信設定を触らずに渡せます。</li>
-              <li><span class="manual-num">03</span>電波のように壁を越えず、送る側は映すだけなので受け取る人数が増えても映す手間は変わりません（複数台同時受信は未実測）。</li>
-              <li><span class="manual-num">04</span>画面からカメラへの一方通行にしかならないため、自分のアカウントでログインしたくない共有PCから控えを受け取る場面にも向いています。</li>
-            </ol>
+        <!-- Consolidated Use Cases (2x2 with SVG icons, aligned to split-seam) + Unfit Limitations (rail-split) -->
+        <div class="usecases-block principle-usecases">
+          <div class="usecases-head">
+            <span class="ink-chip">向いている場面</span>
+            <h3 class="usecases-title">光だから使える4つの場面</h3>
+            <p class="future-intro">
+              電波のように壁を越えず、画面からカメラへの一方通行で届きます。Webツールのまま使うほか、MITライセンスの部品として別のソフトへ組み込むこともできます。
+            </p>
           </div>
-          <div class="prose-col field-manual-pane field-manual-pane--caution">
-            <div class="field-manual-bar field-manual-bar--caution">
-              <span class="ink-chip">向いていないこと</span>
-              <h3>向いていない3つの場面</h3>
+
+          <div class="usecase-grid" role="list">
+            <div class="usecase-card" role="listitem">
+              <div class="usecase-top">
+                <div class="usecase-tag-row">
+                  <span class="ink-chip">01</span>
+                  <span class="usecase-meta">ログイン・連絡先不要</span>
+                </div>
+                <svg class="usecase-ico" viewBox="0 0 92 26" width="92" height="26" fill="none" aria-hidden="true">
+                  <rect x="2" y="4" width="26" height="17" stroke="#181A1E" stroke-width="1.5" fill="#F4F6FA"/>
+                  <line x1="33" y1="13" x2="64" y2="13" stroke="#1F5FD1" stroke-width="1.5"/>
+                  <polyline points="60,9 65,13 60,17" stroke="#1F5FD1" stroke-width="1.5" stroke-linecap="square"/>
+                  <rect x="41" y="6" width="16" height="13" fill="#FFFFFF" stroke="#1F5FD1" stroke-width="1.1"/>
+                  <text x="49" y="15" text-anchor="middle" fill="#164EB5" font-family="monospace" font-size="7.5" font-weight="700">0B</text>
+                  <rect x="71" y="3" width="15" height="20" rx="1.5" stroke="#181A1E" stroke-width="1.5" fill="#FFFFFF"/>
+                  <rect x="74" y="6" width="9" height="12" fill="#E6EEF6"/>
+                </svg>
+              </div>
+              <strong>スマホでの色味確認や連絡先なしでの受け渡し</strong>
+              <p>
+                PCで書き出したイラストや写真をSNS投稿前に手元のスマホへ移して実機の色味を確かめたり、WindowsからiPhone・貸出PC・初対面の相手へアカウント登録やクラウド経由なしで数MBを渡したりできます。
+              </p>
             </div>
+
+            <div class="usecase-card" role="listitem">
+              <div class="usecase-top">
+                <div class="usecase-tag-row">
+                  <span class="ink-chip">02</span>
+                  <span class="usecase-meta">1画面 → 1台（一方通行）</span>
+                </div>
+                <svg class="usecase-ico" viewBox="0 0 92 26" width="92" height="26" fill="none" aria-hidden="true">
+                  <rect x="2" y="3" width="28" height="18" stroke="#181A1E" stroke-width="1.5" fill="#F4F6FA"/>
+                  <line x1="11" y1="23" x2="21" y2="23" stroke="#181A1E" stroke-width="1.5"/>
+                  <rect x="6" y="7" width="8" height="8" fill="#1F5FD1" opacity="0.22" stroke="#1F5FD1" stroke-width="1"/>
+                  <line x1="36" y1="12" x2="62" y2="12" stroke="#1F5FD1" stroke-width="1.5" stroke-dasharray="3 2"/>
+                  <polyline points="58,8 63,12 58,16" stroke="#1F5FD1" stroke-width="1.5" stroke-linecap="square"/>
+                  <rect x="70" y="3" width="16" height="20" rx="1.5" stroke="#181A1E" stroke-width="1.5" fill="#FFFFFF"/>
+                  <rect x="73" y="6" width="10" height="12" fill="#E6EEF6"/>
+                </svg>
+              </div>
+              <strong>ゲストWi-Fiやネット隔離・共用PCからの取り出し</strong>
+              <p>
+                カフェやホテルの端末間通信が遮断されたWi-Fiでも設定を触らずに渡せます。工場・研究室のオフラインPCやログインしたくない共用端末から、持ち出しが認められたログや控えを一方通行で受け取る場面にも向きます。
+              </p>
+            </div>
+
+            <div class="usecase-card" role="listitem">
+              <div class="usecase-top">
+                <div class="usecase-tag-row">
+                  <span class="ink-chip">03</span>
+                  <span class="usecase-meta">1画面 → 複数台（一斉配布）</span>
+                </div>
+                <svg class="usecase-ico" viewBox="0 0 92 26" width="92" height="26" fill="none" aria-hidden="true">
+                  <rect x="2" y="3" width="32" height="19" stroke="#181A1E" stroke-width="1.5" fill="#EFF5FC"/>
+                  <rect x="6" y="7" width="24" height="11" stroke="#1F5FD1" stroke-width="1" fill="#1F5FD1" opacity="0.14"/>
+                  <line x1="38" y1="12" x2="58" y2="6" stroke="#1F5FD1" stroke-width="1.4" stroke-dasharray="2.5 2"/>
+                  <line x1="38" y1="13" x2="58" y2="13" stroke="#1F5FD1" stroke-width="1.4" stroke-dasharray="2.5 2"/>
+                  <line x1="38" y1="14" x2="58" y2="20" stroke="#1F5FD1" stroke-width="1.4" stroke-dasharray="2.5 2"/>
+                  <rect x="63" y="1" width="9" height="10" stroke="#181A1E" stroke-width="1.3" fill="#FFFFFF"/>
+                  <rect x="75" y="8" width="9" height="10" stroke="#181A1E" stroke-width="1.3" fill="#FFFFFF"/>
+                  <rect x="63" y="15" width="9" height="10" stroke="#181A1E" stroke-width="1.3" fill="#FFFFFF"/>
+                </svg>
+              </div>
+              <strong>プロジェクターや案内画面から複数の人へ同時に配る</strong>
+              <p>
+                勉強会や授業のスライド、展示会の案内画面に資料や設定ファイルを映しておけば、送る側は映し続けるだけで参加者がカメラを向けて受け取れます。Wi-Fiの混雑やURLの手入力を避けられます（複数台での同時受信は未実測）。
+              </p>
+            </div>
+
+            <div class="usecase-card" role="listitem">
+              <div class="usecase-top">
+                <div class="usecase-tag-row">
+                  <span class="ink-chip">04</span>
+                  <span class="usecase-meta">MIT Wasm（約510 KB・依存0）</span>
+                </div>
+                <svg class="usecase-ico" viewBox="0 0 92 26" width="92" height="26" fill="none" aria-hidden="true">
+                  <rect x="6" y="3" width="80" height="20" stroke="#181A1E" stroke-width="1.5" fill="#FFFFFF"/>
+                  <line x1="6" y1="8.5" x2="86" y2="8.5" stroke="#181A1E" stroke-width="1.1"/>
+                  <rect x="11" y="11.5" width="32" height="8" fill="#EFF5FC" stroke="#1F5FD1" stroke-width="1.2"/>
+                  <text x="27" y="17.8" text-anchor="middle" fill="#164EB5" font-family="monospace" font-size="7" font-weight="700">WASM</text>
+                  <line x1="48" y1="15.5" x2="78" y2="15.5" stroke="#94A3B8" stroke-width="1.5"/>
+                </svg>
+              </div>
+              <strong>MITライセンスの送受信部品を別の道具へ組み込む</strong>
+              <p>
+                送受信の核は外部依存ゼロの純Rust Wasm（約510 KB・本体 約382 KB）で公開しています。業務ツールやスマートフォンアプリの両側へ組み込めば、初回に受信ページを開くQR手順も省いた光学転送機能を作れます（組み込み版は未提供）。
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Unfit Limitations on Shared narrative-start Axis -->
+        <div class="rail-split unfit-spread">
+          <div class="rail-col">
+            <span class="ink-chip">向いていないこと</span>
+            <h3 class="rail-heading">向いていない3つの場面</h3>
+          </div>
+          <div class="narrative-col">
             <ol class="manual-list manual-list--caution">
               <li><span class="manual-num">01</span>上限40 MiBに近い動画のような大きなファイルは、AirDropやUSBケーブルを使ったほうが速く送れます。</li>
               <li><span class="manual-num">02</span>直射日光が強く当たる屋外では画面のコントラストが落ち、カメラで読み取りにくくなります。</li>
@@ -834,7 +925,7 @@
                     </tr>
                   </tbody>
                 </table>
-                <p class="measure-subnote">※3.0 MB ワイドは旧版Gen-3.1（8.01秒 / 持続 374.6 KB/s）から最短で約3分の1、中央値でも約2.0倍へ短縮。</p>
+                <p class="measure-subnote">※3.0 MB ワイドは旧版Gen-3.1（8.01秒 / 持続 374.6 KB/s）から最短で約3分の1、中央値でも約2.0倍へ短縮。ワイド 1.0 MB（29回・中央値 706 KB/s）には縦持ち試験も含み、横向き単体の中央値は約800 KB/s（縦持ち単体は約570 KB/s）です。</p>
               </div>
               <div class="measure-row measure-row--real">
                 <div class="measure-row-head">
@@ -910,7 +1001,7 @@
               <summary>共有PCで使っても安全ですか？写真の位置情報や危険なファイル対策はどうなっていますか？</summary>
               <div class="faq-ans">
                 <div class="faq-ans-inner">
-                  <p>送受信するファイルはブラウザのメモリ上だけで処理され、外部サーバーへ預けません。また他人の画面を読み取ったときの安全策として、パス区切りや拡張子偽装の制御文字（<code>U+202E</code>）の無害化、HTMLやSVGを実行しない安全なMIME扱い、幅・高さ16,384pxまたは総画素数67MPを超える過大な画像展開の拒否、40 MiB上限チェックを組み込んでいます。</p>
+                  <p>送受信するファイルはブラウザのメモリ上だけで処理され、外部サーバーへ預けません。また他人の画面を読み取ったときの安全策として、危険なファイル名の無害化（パス区切りや拡張子偽装の制御文字 <code>U+202E</code> の除去）、スクリプトを含むHTMLやSVGを実行しない安全なMIME扱い、極端に巨大な画像（幅・高さ16,384pxまたは総画素数67MP超）の展開拒否、40 MiBの上限チェックを組み込んでいます。</p>
                   <p>ただし受信側で保存したファイル自体は受信端末に残り、写真に含まれるEXIFの位置情報も改変せず元のまま渡ります。人に見られたくないファイルは周囲から画面が見えない場所でお使いください。</p>
                 </div>
               </div>
@@ -931,16 +1022,18 @@
     </section>
 
     <!-- =========================================================
-         ACT 6: OPEN LONG-FORM EDITORIAL STORY (5-BAND VISUAL RHYTHM)
+         ACT 6: UNIFIED WARM-PAPER LONG-FORM DEVELOPMENT STORY
          ========================================================= -->
-    <canvas class="dither-seam" data-seam-from="#F8FAFC" data-seam-to="#F5F3EE" height="20" aria-hidden="true"></canvas>
+    <canvas class="dither-seam" data-seam-from="#F8FAFC" data-seam-to="#EFECE3" height="24" aria-hidden="true"></canvas>
     <section class="act-notes" id="notes">
-      <!-- BAND A: PROLOGUE (WARM EDITORIAL PAPER #F5F3EE) -->
       <div class="story-band story-band--paper">
         <div class="wrap">
           <div class="story-header">
             <div class="story-header-copy">
-              <span class="sec-kicker">04 · DEVELOPMENT STORY</span>
+              <div class="story-gate-row">
+                <span class="ink-chip">READING</span>
+                <span class="sec-kicker story-kicker">DEVELOPMENT STORY · 開発の記録</span>
+              </div>
               <h2 class="sec-title">CSSの数値を変えていた延長で</h2>
               <p class="story-subtitle">絵を描こうと形から入ったはずが、お絵描きソフトから第5世代の光モデムになるまでの記録。</p>
             </div>
@@ -950,6 +1043,7 @@
             </div>
           </div>
 
+          <!-- PROLOGUE -->
           <article class="story-chapter">
             <div class="story-rail">
               <span class="story-tag">PROLOGUE</span>
@@ -1004,15 +1098,9 @@
               </blockquote>
             </div>
           </article>
-        </div>
-      </div>
 
-      <canvas class="dither-seam" data-seam-from="#F5F3EE" data-seam-to="#EFF4F8" height="20" aria-hidden="true"></canvas>
-
-      <!-- BAND B: CHAPTER 01 (COOL BLUEPRINT SLATE #EFF4F8) -->
-      <div class="story-band story-band--blueprint">
-        <div class="wrap">
-          <article class="story-chapter">
+          <!-- CHAPTER 01 -->
+          <article class="story-chapter story-chapter--divided">
             <div class="story-rail">
               <span class="story-tag">CHAPTER 01</span>
               <span class="story-rail-sub">Gen-1 → Gen-3.1 → 59枚解析</span>
@@ -1033,59 +1121,85 @@
                 <div class="physics-card" role="listitem">
                   <div class="physics-head">
                     <span class="physics-num">01</span>
-                    <svg class="physics-svg" width="56" height="32" viewBox="0 0 56 32" shape-rendering="crispEdges" aria-hidden="true">
-                      <rect x="2" y="2" width="52" height="28" fill="#F4F4F0" stroke="#9AA4B4" stroke-width="1"/>
-                      <rect x="10" y="6" width="36" height="20" fill="#121316"/>
-                      <rect x="12" y="8" width="4" height="4" fill="#FFFFFF"/>
-                      <rect x="40" y="8" width="4" height="4" fill="#FFFFFF"/>
-                      <rect x="12" y="20" width="4" height="4" fill="#FFFFFF"/>
-                      <rect x="40" y="20" width="4" height="4" fill="#FFFFFF"/>
-                      <rect x="20" y="12" width="16" height="8" fill="#1F5FD1"/>
-                    </svg>
+                    <span class="physics-cap">外枠検出 × → 4隅マーカー ✓</span>
                   </div>
+                  <svg class="physics-svg" width="220" height="48" viewBox="0 0 220 48" shape-rendering="crispEdges" aria-hidden="true">
+                    <rect x="1" y="1" width="218" height="46" fill="#FFFFFF" stroke="#D5D3CA" stroke-width="1"/>
+                    <rect x="12" y="8" width="76" height="32" fill="#F8F9FA" stroke="#B91C1C" stroke-width="1.2" stroke-dasharray="3 2"/>
+                    <rect x="24" y="13" width="52" height="22" fill="#22252B"/>
+                    <path d="M98 24h18m-4-4l4 4-4 4" stroke="#424A58" stroke-width="1.4" fill="none"/>
+                    <rect x="126" y="8" width="80" height="32" fill="#F8F9FA" stroke="#94A3B8" stroke-width="1"/>
+                    <rect x="138" y="13" width="56" height="22" fill="#121316" stroke="#1F5FD1" stroke-width="1.4"/>
+                    <rect x="140" y="15" width="5" height="5" fill="#FFFFFF"/>
+                    <rect x="187" y="15" width="5" height="5" fill="#FFFFFF"/>
+                    <rect x="140" y="28" width="5" height="5" fill="#FFFFFF"/>
+                    <rect x="187" y="28" width="5" height="5" fill="#FFFFFF"/>
+                    <rect x="154" y="20" width="24" height="8" fill="#1F5FD1" opacity="0.85"/>
+                  </svg>
                   <strong>白いモニター枠での輪郭誤認</strong>
-                  <p>暗い枠を前提にした検出が白ベゼルに吸われてロック率0%に。背景色に依存しない4隅独立マーカーへ刷新しました。</p>
+                  <p>暗い枠を前提にした外周検出が白ベゼルに吸われてロック率0%に。背景色に依存しない4隅独立マーカーへ刷新しました。</p>
                 </div>
+
                 <div class="physics-card" role="listitem">
                   <div class="physics-head">
                     <span class="physics-num">02</span>
-                    <svg class="physics-svg" width="56" height="32" viewBox="0 0 56 32" aria-hidden="true">
-                      <rect x="2" y="2" width="52" height="28" fill="#F7F9FC" stroke="#DCE0E7" stroke-width="1"/>
-                      <line x1="8" y1="26" x2="48" y2="6" stroke="#1F5FD1" stroke-width="1.5" stroke-dasharray="3 2"/>
-                      <path d="M8 26 Q 32 24 48 6" fill="none" stroke="#E11D48" stroke-width="1.8"/>
-                    </svg>
+                    <span class="physics-cap">sRGB直線（点線）と実際の発光曲線</span>
                   </div>
+                  <svg class="physics-svg" width="220" height="48" viewBox="0 0 220 48" aria-hidden="true">
+                    <rect x="1" y="1" width="218" height="46" fill="#FFFFFF" stroke="#D5D3CA" stroke-width="1"/>
+                    <line x1="26" y1="39" x2="196" y2="39" stroke="#94A3B8" stroke-width="1"/>
+                    <line x1="26" y1="9" x2="26" y2="39" stroke="#94A3B8" stroke-width="1"/>
+                    <line x1="26" y1="39" x2="192" y2="10" stroke="#1F5FD1" stroke-width="1.5" stroke-dasharray="4 3"/>
+                    <path d="M26 39 Q 118 37 192 10" fill="none" stroke="#E11D48" stroke-width="2"/>
+                    <line x1="114" y1="24" x2="114" y2="34" stroke="#E11D48" stroke-width="1.3"/>
+                    <text x="122" y="34" fill="#991B1B" font-family="monospace" font-size="8.5" font-weight="700">γ≒2.2 輝度ずれ</text>
+                  </svg>
                   <strong>γ≒2.2 による色→明るさへの漏れ</strong>
                   <p>sRGBで色だけ変えたつもりがモニターの非線形発光で輝度信号まで揺らしていた現象。線形光子空間の変換テーブルで相殺しました。</p>
                 </div>
+
                 <div class="physics-card" role="listitem">
                   <div class="physics-head">
                     <span class="physics-num">03</span>
-                    <svg class="physics-svg" width="56" height="32" viewBox="0 0 56 32" shape-rendering="crispEdges" aria-hidden="true">
-                      <rect x="16" y="2" width="24" height="28" fill="#121316"/>
-                      <rect x="18" y="5" width="20" height="22" fill="#E6EEF6"/>
-                      <rect x="18" y="8" width="20" height="3" fill="#0EA5E9"/>
-                      <rect x="18" y="14" width="20" height="3" fill="#1F5FD1"/>
-                      <rect x="18" y="20" width="20" height="3" fill="#0EA5E9"/>
-                    </svg>
+                    <span class="physics-cap">縦持ちカメラで横方向へ走る露光境目</span>
                   </div>
+                  <svg class="physics-svg" width="220" height="48" viewBox="0 0 220 48" shape-rendering="crispEdges" aria-hidden="true">
+                    <rect x="1" y="1" width="218" height="46" fill="#FFFFFF" stroke="#D5D3CA" stroke-width="1"/>
+                    <rect x="24" y="6" width="26" height="36" rx="2" fill="#121316"/>
+                    <rect x="27" y="10" width="20" height="28" fill="#E6EEF6"/>
+                    <rect x="27" y="14" width="20" height="4" fill="#1F5FD1"/>
+                    <rect x="27" y="24" width="20" height="4" fill="#E11D48"/>
+                    <path d="M62 24h18m-4-4l4 4-4 4" stroke="#424A58" stroke-width="1.4" fill="none"/>
+                    <rect x="92" y="10" width="104" height="28" fill="#EEF4FA" stroke="#94A3B8" stroke-width="1"/>
+                    <rect x="92" y="15" width="104" height="5" fill="#0EA5E9" opacity="0.45"/>
+                    <rect x="92" y="26" width="104" height="5" fill="#1F5FD1" opacity="0.75"/>
+                    <line x1="92" y1="26" x2="196" y2="26" stroke="#E11D48" stroke-width="1.5" stroke-dasharray="3 2"/>
+                  </svg>
                   <strong>縦持ち時のシャッター走査軸</strong>
                   <p>スマホを縦に持つと露光の継ぎ目が画面の横方向へ走ります。画面座標ではなくセンサー物理軸に沿って時間の混ざりを分離しました。</p>
                 </div>
+
                 <div class="physics-card" role="listitem">
                   <div class="physics-head">
                     <span class="physics-num">04</span>
-                    <svg class="physics-svg" width="56" height="32" viewBox="0 0 56 32" shape-rendering="crispEdges" aria-hidden="true">
-                      <rect x="2" y="2" width="52" height="28" fill="#F7F9FC" stroke="#DCE0E7" stroke-width="1"/>
-                      <rect x="8" y="8" width="4" height="16" fill="#B91C1C" opacity="0.35"/>
-                      <rect x="14" y="8" width="2" height="16" fill="#B91C1C" opacity="0.65"/>
-                      <rect x="19" y="8" width="5" height="16" fill="#B91C1C" opacity="0.35"/>
-                      <path d="M28 16h4m-2-2l2 2-2 2" stroke="#121316" stroke-width="1.4" fill="none"/>
-                      <rect x="36" y="8" width="3" height="16" fill="#1F5FD1"/>
-                      <rect x="41" y="8" width="3" height="16" fill="#1F5FD1"/>
-                      <rect x="46" y="8" width="3" height="16" fill="#1F5FD1"/>
-                    </svg>
+                    <span class="physics-cap">縮小モアレの潰れ → WebGL2 均等描画</span>
                   </div>
+                  <svg class="physics-svg" width="220" height="48" viewBox="0 0 220 48" shape-rendering="crispEdges" aria-hidden="true">
+                    <rect x="1" y="1" width="218" height="46" fill="#FFFFFF" stroke="#D5D3CA" stroke-width="1"/>
+                    <rect x="18" y="11" width="7" height="26" fill="#B91C1C" opacity="0.45"/>
+                    <rect x="28" y="11" width="2" height="26" fill="#B91C1C" opacity="0.85"/>
+                    <rect x="34" y="11" width="9" height="26" fill="#B91C1C" opacity="0.35"/>
+                    <rect x="46" y="11" width="2" height="26" fill="#B91C1C" opacity="0.85"/>
+                    <rect x="52" y="11" width="8" height="26" fill="#B91C1C" opacity="0.45"/>
+                    <rect x="64" y="11" width="3" height="26" fill="#B91C1C" opacity="0.75"/>
+                    <path d="M88 24h22m-4-4l4 4-4 4" stroke="#424A58" stroke-width="1.4" fill="none"/>
+                    <rect x="128" y="11" width="5" height="26" fill="#1F5FD1"/>
+                    <rect x="140" y="11" width="5" height="26" fill="#1F5FD1"/>
+                    <rect x="152" y="11" width="5" height="26" fill="#1F5FD1"/>
+                    <rect x="164" y="11" width="5" height="26" fill="#1F5FD1"/>
+                    <rect x="176" y="11" width="5" height="26" fill="#1F5FD1"/>
+                    <rect x="188" y="11" width="5" height="26" fill="#1F5FD1"/>
+                  </svg>
                   <strong>Windows拡大モアレとVSync落ち</strong>
                   <p>125%・150%表示の縮小モアレと描画19ms遅延によるコマ落ちを、WebGL2ゼロコピー描画と線形補間・基底クロック分離で解消しました。</p>
                 </div>
@@ -1096,13 +1210,9 @@
               </p>
             </div>
           </article>
-        </div>
-      </div>
 
-      <!-- BAND C: CHAPTER 02 (CRISP STUDIO WHITE #FFFFFF) -->
-      <div class="story-band story-band--white">
-        <div class="wrap">
-          <article class="story-chapter">
+          <!-- CHAPTER 02 -->
+          <article class="story-chapter story-chapter--divided">
             <div class="story-rail">
               <span class="story-tag">CHAPTER 02</span>
               <span class="story-rail-sub">平均解を破る道具づくり</span>
@@ -1132,14 +1242,19 @@
                   </div>
                 </div>
                 <div class="wasm-viz-body">
+                  <div class="wasm-scale-head" aria-hidden="true">
+                    <span class="wasm-scale-zero">0 ms</span>
+                    <span class="wasm-scale-limit">▼ 60fps制限 16.67 ms（超過でコマ落ち）</span>
+                  </div>
                   <div class="wasm-row">
                     <div class="wasm-label-row">
                       <span class="wasm-name">改善前（平均）</span>
-                      <span class="wasm-val">12.3〜12.8 ms <em class="wasm-badge wasm-badge--warn">終盤スパイク最大 81.2 ms</em></span>
+                      <span class="wasm-val">12.3〜12.8 ms <em class="wasm-badge wasm-badge--warn">終盤スパイク最大 81.2 ms →</em></span>
                     </div>
                     <div class="wasm-track">
+                      <div class="wasm-spike-zone" aria-hidden="true"></div>
                       <div class="wasm-budget-line" aria-hidden="true"></div>
-                      <div class="wasm-bar wasm-bar--before" style="width: 72%"></div>
+                      <div class="wasm-bar wasm-bar--before" style="width: 63%"></div>
                     </div>
                   </div>
                   <div class="wasm-row">
@@ -1149,7 +1264,7 @@
                     </div>
                     <div class="wasm-track">
                       <div class="wasm-budget-line" aria-hidden="true"></div>
-                      <div class="wasm-bar wasm-bar--mid" style="width: 63%"></div>
+                      <div class="wasm-bar wasm-bar--mid" style="width: 55.5%"></div>
                     </div>
                   </div>
                   <div class="wasm-row">
@@ -1159,10 +1274,10 @@
                     </div>
                     <div class="wasm-track">
                       <div class="wasm-budget-line" aria-hidden="true"></div>
-                      <div class="wasm-bar wasm-bar--after" style="width: 26%"></div>
+                      <div class="wasm-bar wasm-bar--after" style="width: 22.5%"></div>
                     </div>
                   </div>
-                  <p class="wasm-footnote">点線＝60fpsで次のコマが来るまでの制限時間（16.67 ms）。デスクトップChromium計測、テスト用の送信映像12本すべてで復号結果のSHA-256が一致。</p>
+                  <p class="wasm-footnote">横軸は 0〜20 ms（1段目の薄赤帯は制限の 16.67 ms を大きく突き抜けた最大 81.2 ms スパイク）。デスクトップChromium計測、テスト映像12本すべてでSHA-256一致。</p>
                 </div>
               </div>
 
@@ -1181,15 +1296,9 @@
               </a>
             </div>
           </article>
-        </div>
-      </div>
 
-      <canvas class="dither-seam" data-seam-from="#FFFFFF" data-seam-to="#121620" height="20" aria-hidden="true"></canvas>
-
-      <!-- BAND D: CHAPTER 03 (DEEP NIGHT WORKBENCH #121620) -->
-      <div class="story-band story-band--night">
-        <div class="wrap">
-          <article class="story-chapter">
+          <!-- CHAPTER 03 -->
+          <article class="story-chapter story-chapter--divided">
             <div class="story-rail">
               <span class="story-tag">CHAPTER 03</span>
               <span class="story-rail-sub">Gen-5 実機検証の明暗</span>
@@ -1210,7 +1319,7 @@
                 そこで縦持ちバッファ時の走査軸対称化、平面 I420 の固定小数点高速化、そして30fpsカメラ向けの 720p 自動切替＋ 7.5 ms 短露光アシストを受信側へ組み込んだところ、止まっていた Redmi Note 11 でも <strong>1.0 MB の正方形転送が5回連続で完走（最短 8.91秒 / 最大 110 KB/s・全回SHA-256一致）</strong>するようになりました。シミュレータだけでは見つけられなかった現実の癖を、実機ログがそのまま教えてくれました。
               </p>
 
-              <!-- Visual Anchor: Night Real-Device Split (placed after narrative twist for natural reading flow) -->
+              <!-- Visual Anchor: Dark Instrument Readout Panels on Warm Book Paper -->
               <div class="night-compare-grid" role="region" aria-label="Gen-5実機テストのiPhone高速化とAndroid短露光修正の図解">
                 <div class="night-card">
                   <span class="night-card-kicker">iPhone 16e · 3.0 MB ワイド（19回計測）</span>
@@ -1253,18 +1362,12 @@
               </div>
             </div>
           </article>
-        </div>
-      </div>
 
-      <canvas class="dither-seam" data-seam-from="#121620" data-seam-to="#F5F3EE" height="20" aria-hidden="true"></canvas>
-
-      <!-- BAND E: EPILOGUE & PRACTICAL USE CASES (WARM DAWN PAPER #F5F3EE) -->
-      <div class="story-band story-band--dawn">
-        <div class="wrap">
-          <article class="story-chapter story-chapter--epilogue">
+          <!-- EPILOGUE (CLEAN OSS ENDING) -->
+          <article class="story-chapter story-chapter--divided story-chapter--epilogue">
             <div class="story-rail">
               <span class="story-tag">EPILOGUE</span>
-              <span class="story-rail-sub">守ったルールと使いどころ</span>
+              <span class="story-rail-sub">守った3つのルール</span>
             </div>
             <div class="story-body">
               <h3>コードを読んで保証できないからこそ外せなかった3つのルール</h3>
@@ -1278,105 +1381,6 @@
               </ol>
             </div>
 
-            <div class="usecases-block">
-              <div class="usecases-head">
-                <span class="future-kicker">USE CASES</span>
-                <h3 class="usecases-title">この仕組みが使える場面</h3>
-                <p class="future-intro">
-                  ログインもケーブルも要らず、画面に映すだけで数MBを一方通行で渡せます。Webツールのまま使うほか、MITライセンスの部品として別のソフトへ組み込むこともできます。
-                </p>
-              </div>
-
-              <div class="usecase-grid" role="list">
-                <div class="usecase-card" role="listitem">
-                  <div class="usecase-top">
-                    <div class="usecase-tag-row">
-                      <span class="ink-chip">01</span>
-                      <span class="usecase-meta">1画面 → 1台（一方通行）</span>
-                    </div>
-                    <svg class="usecase-ico" viewBox="0 0 92 26" width="92" height="26" fill="none" aria-hidden="true">
-                      <rect x="2" y="3" width="28" height="18" stroke="#181A1E" stroke-width="1.5" fill="#F4F6FA"/>
-                      <line x1="11" y1="23" x2="21" y2="23" stroke="#181A1E" stroke-width="1.5"/>
-                      <rect x="6" y="7" width="8" height="8" fill="#1F5FD1" opacity="0.22" stroke="#1F5FD1" stroke-width="1"/>
-                      <line x1="36" y1="12" x2="62" y2="12" stroke="#1F5FD1" stroke-width="1.5" stroke-dasharray="3 2"/>
-                      <polyline points="58,8 63,12 58,16" stroke="#1F5FD1" stroke-width="1.5" stroke-linecap="square"/>
-                      <rect x="70" y="3" width="16" height="20" rx="1.5" stroke="#181A1E" stroke-width="1.5" fill="#FFFFFF"/>
-                      <rect x="73" y="6" width="10" height="12" fill="#E6EEF6"/>
-                    </svg>
-                  </div>
-                  <strong>ネット隔離やUSB禁止の端末からファイルを取り出す</strong>
-                  <p>
-                    工場や研究室のオフラインPCや来客用の共用端末など、外部ネットワークやUSBメモリを使えない環境で、持ち出しが認められたログや報告書を画面に映してスマートフォンで受け取れます。通信は画面からカメラへの一方通行に限られます。
-                  </p>
-                </div>
-
-                <div class="usecase-card" role="listitem">
-                  <div class="usecase-top">
-                    <div class="usecase-tag-row">
-                      <span class="ink-chip">02</span>
-                      <span class="usecase-meta">1画面 → 複数台（一斉配布）</span>
-                    </div>
-                    <svg class="usecase-ico" viewBox="0 0 92 26" width="92" height="26" fill="none" aria-hidden="true">
-                      <rect x="2" y="3" width="32" height="19" stroke="#181A1E" stroke-width="1.5" fill="#EFF5FC"/>
-                      <rect x="6" y="7" width="24" height="11" stroke="#1F5FD1" stroke-width="1" fill="#1F5FD1" opacity="0.14"/>
-                      <line x1="38" y1="12" x2="58" y2="6" stroke="#1F5FD1" stroke-width="1.4" stroke-dasharray="2.5 2"/>
-                      <line x1="38" y1="13" x2="58" y2="13" stroke="#1F5FD1" stroke-width="1.4" stroke-dasharray="2.5 2"/>
-                      <line x1="38" y1="14" x2="58" y2="20" stroke="#1F5FD1" stroke-width="1.4" stroke-dasharray="2.5 2"/>
-                      <rect x="63" y="1" width="9" height="10" stroke="#181A1E" stroke-width="1.3" fill="#FFFFFF"/>
-                      <rect x="75" y="8" width="9" height="10" stroke="#181A1E" stroke-width="1.3" fill="#FFFFFF"/>
-                      <rect x="63" y="15" width="9" height="10" stroke="#181A1E" stroke-width="1.3" fill="#FFFFFF"/>
-                    </svg>
-                  </div>
-                  <strong>プロジェクターや案内画面から複数の人へ同時に配る</strong>
-                  <p>
-                    勉強会や授業のスライド、展示会の案内画面に資料や設定ファイルを映しておけば、会場の参加者がカメラを向けるだけで同じファイルを受け取れます。Wi-Fiの混雑やURLの手入力を避けられます（複数台での同時受信は未実測）。
-                  </p>
-                </div>
-
-                <div class="usecase-card" role="listitem">
-                  <div class="usecase-top">
-                    <div class="usecase-tag-row">
-                      <span class="ink-chip">03</span>
-                      <span class="usecase-meta">ログイン・連絡先不要</span>
-                    </div>
-                    <svg class="usecase-ico" viewBox="0 0 92 26" width="92" height="26" fill="none" aria-hidden="true">
-                      <rect x="2" y="4" width="26" height="17" stroke="#181A1E" stroke-width="1.5" fill="#F4F6FA"/>
-                      <line x1="33" y1="13" x2="64" y2="13" stroke="#1F5FD1" stroke-width="1.5"/>
-                      <polyline points="60,9 65,13 60,17" stroke="#1F5FD1" stroke-width="1.5" stroke-linecap="square"/>
-                      <rect x="41" y="6" width="16" height="13" fill="#FFFFFF" stroke="#1F5FD1" stroke-width="1.1"/>
-                      <text x="49" y="15" text-anchor="middle" fill="#164EB5" font-family="monospace" font-size="7.5" font-weight="700">0B</text>
-                      <rect x="71" y="3" width="15" height="20" rx="1.5" stroke="#181A1E" stroke-width="1.5" fill="#FFFFFF"/>
-                      <rect x="74" y="6" width="9" height="12" fill="#E6EEF6"/>
-                    </svg>
-                  </div>
-                  <strong>連絡先を交換せずにその場で数MBだけ渡す</strong>
-                  <p>
-                    WindowsからiPhoneへ写真を数枚送るときや、一時的な貸出PC・初対面の相手からPDFを受け取るときに、クラウドへのアップロードやアカウント登録を省けます。ファイルは外部サーバーを経由せずその場で受け渡しが終わります。
-                  </p>
-                </div>
-
-                <div class="usecase-card" role="listitem">
-                  <div class="usecase-top">
-                    <div class="usecase-tag-row">
-                      <span class="ink-chip">04</span>
-                      <span class="usecase-meta">MIT Wasm（約510 KB・依存0）</span>
-                    </div>
-                    <svg class="usecase-ico" viewBox="0 0 92 26" width="92" height="26" fill="none" aria-hidden="true">
-                      <rect x="6" y="3" width="80" height="20" stroke="#181A1E" stroke-width="1.5" fill="#FFFFFF"/>
-                      <line x1="6" y1="8.5" x2="86" y2="8.5" stroke="#181A1E" stroke-width="1.1"/>
-                      <rect x="11" y="11.5" width="32" height="8" fill="#EFF5FC" stroke="#1F5FD1" stroke-width="1.2"/>
-                      <text x="27" y="17.8" text-anchor="middle" fill="#164EB5" font-family="monospace" font-size="7" font-weight="700">WASM</text>
-                      <line x1="48" y1="15.5" x2="78" y2="15.5" stroke="#94A3B8" stroke-width="1.5"/>
-                    </svg>
-                  </div>
-                  <strong>MITライセンスの送受信部品を別の道具へ組み込む</strong>
-                  <p>
-                    送受信の核は外部依存ゼロの純Rust Wasm（約510 KB・本体 約382 KB）で公開しています。業務ツールやスマートフォンアプリの両側へ組み込めば、初回に受信ページを開くQR手順も省いた光学転送機能を作れます（組み込み版は未提供）。
-                  </p>
-                </div>
-              </div>
-            </div>
-
             <p class="story-closing">
               コードも仕組みもMITライセンスで公開しています。目の前の端末へファイルを渡したいときや、別の道具づくりの材料として、何かの役に立てばうれしいです。
             </p>
@@ -1385,6 +1389,8 @@
       </div>
     </section>
   </main>
+
+  <canvas class="dither-seam" data-seam-from="#EFECE3" data-seam-to="#0B0D12" height="24" aria-hidden="true"></canvas>
 
   <!-- Deep Night Obsidian Finale Footer + Luminous Optical-Blue Bayer Horizon -->
   <footer class="site-footer">
@@ -1407,6 +1413,6 @@
     <canvas id="footer-horizon" aria-hidden="true"></canvas>
   </footer>
 
-  <script type="module" src="./app/main.js?v=56"></script>
+  <script type="module" src="./app/main.js?v=57"></script>
 </body>
 </html>

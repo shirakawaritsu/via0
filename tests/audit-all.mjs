@@ -170,7 +170,7 @@ async function auditContrast(page) {
 
     const prevY = window.scrollY;
     if (document.documentElement.dataset.view === 'site') {
-      for (const sel of ['.act-hero', '#tool', '#principle', '#oss', '#faq', '#notes .story-band--paper', '#notes .story-band--blueprint', '#notes .story-band--white', '#notes .story-band--night', '#notes .story-band--dawn', '.site-footer']) {
+      for (const sel of ['.act-hero', '#tool', '#principle', '#oss', '#faq', '#notes', '.site-footer']) {
         const band = document.querySelector(sel);
         if (band) {
           band.scrollIntoView({ behavior: 'instant', block: 'start' });
@@ -327,6 +327,7 @@ try {
     const narrativeNodes = [
       { s: '#principle .principle-bridge .narrative-col', el: document.querySelector('#principle .principle-bridge .narrative-col') },
       { s: '#principle .fountain-spread .narrative-col', el: document.querySelector('#principle .fountain-spread .narrative-col') },
+      { s: '#principle .unfit-spread .narrative-col', el: document.querySelector('#principle .unfit-spread .narrative-col') },
       { s: '#oss .spec-ledger .narrative-col', el: document.querySelector('#oss .spec-ledger .narrative-col') },
       { s: '#faq .faq-split .narrative-col', el: document.querySelector('#faq .faq-split .narrative-col') },
       ...[...document.querySelectorAll('#notes .story-chapter > .story-body')].map((el, i) => ({ s: `#notes .story-body[${i}]`, el })),
@@ -338,9 +339,8 @@ try {
       return (a.getBoundingClientRect().right + b.getBoundingClientRect().left) / 2;
     };
     const twoCols = [...document.querySelector('#principle .ticket-vs-payload').querySelectorAll(':scope > .prose-col')];
-    const manualCols = [...document.querySelector('#principle .field-manual-sheet').querySelectorAll(':scope > .prose-col')];
     const stepCols = [...document.querySelectorAll('.steps-grid > .step-card')];
-    const usecaseCols = [...document.querySelectorAll('#notes .usecase-grid > .usecase-card')];
+    const usecaseCols = [...document.querySelectorAll('#principle .usecase-grid > .usecase-card')];
 
     const out = {
       wraps,
@@ -348,7 +348,6 @@ try {
       seams: [
         { s: 'ticket-vs-payload', x: midpoint(twoCols[0], twoCols[1]) },
         { s: 'steps-grid', x: midpoint(stepCols[1], stepCols[2]) },
-        { s: 'field-manual-sheet', x: midpoint(manualCols[0], manualCols[1]) },
         { s: 'usecase-grid', x: midpoint(usecaseCols[0], usecaseCols[1]) },
       ],
     };
@@ -424,19 +423,19 @@ try {
   await page.waitForTimeout(200);
   await page.screenshot({ path: resolve(shotDir, '06_open_story_notes.png') });
 
-  await page.evaluate(() => document.querySelector('.story-band--blueprint').scrollIntoView({ behavior: 'instant', block: 'start' }));
+  await page.evaluate(() => document.querySelector('#notes .story-chapter:nth-of-type(2)').scrollIntoView({ behavior: 'instant', block: 'start' }));
   await page.waitForTimeout(160);
   await page.screenshot({ path: resolve(shotDir, '06b_story_ch1_blueprint.png') });
 
-  await page.evaluate(() => document.querySelector('.story-band--white').scrollIntoView({ behavior: 'instant', block: 'start' }));
+  await page.evaluate(() => document.querySelector('#notes .story-chapter:nth-of-type(3)').scrollIntoView({ behavior: 'instant', block: 'start' }));
   await page.waitForTimeout(160);
   await page.screenshot({ path: resolve(shotDir, '06c_story_ch2_wasm_viz.png') });
 
-  await page.evaluate(() => document.querySelector('.story-band--night').scrollIntoView({ behavior: 'instant', block: 'start' }));
+  await page.evaluate(() => document.querySelector('#notes .story-chapter:nth-of-type(4)').scrollIntoView({ behavior: 'instant', block: 'start' }));
   await page.waitForTimeout(160);
   await page.screenshot({ path: resolve(shotDir, '06d_story_ch3_night_workbench.png') });
 
-  await page.evaluate(() => document.querySelector('.story-band--dawn').scrollIntoView({ behavior: 'instant', block: 'start' }));
+  await page.evaluate(() => document.querySelector('#notes .story-chapter:nth-of-type(5)').scrollIntoView({ behavior: 'instant', block: 'start' }));
   await page.waitForTimeout(160);
   await page.screenshot({ path: resolve(shotDir, '06e_story_epilogue_future.png') });
 
