@@ -39,7 +39,7 @@ function startLocalMeter(engine) {
       landscape: topAlongX === (p.width >= p.height),
     };
   }
-  // Numbers only: medians over the transfer, plus tiles and decode time per half second.
+  // Numbers only: medians over the transfer, plus tiles, decode time and brightness tiles per half second.
   function summary() {
     const at = (values, q) => values.sort((a, b) => a - b)[Math.floor((values.length - 1) * q)];
     const round = (v, n) => Math.round(v * n) / n;
@@ -52,10 +52,12 @@ function startLocalMeter(engine) {
       codeFill: round(at(seen.map(f => f.shape.fill), 0.5), 1000),
       codeSkew: round(at(seen.map(f => f.shape.skew), 0.5), 1000),
       frames: frames.length,
+      lumaTiles: at(frames.map(f => f.luma), 0.5),
+      colorTiles: at(frames.map(f => f.tiles - f.luma), 0.5),
       decodeMs: round(at(frames.map(f => f.ms), 0.5), 10),
       decodeMsP90: round(at(frames.map(f => f.ms), 0.9), 10),
       timeline: Array.from(parts, part => part
-        ? [at(part.map(f => f.tiles), 0.5), round(at(part.map(f => f.ms), 0.5), 10)] : null),
+        ? [at(part.map(f => f.tiles), 0.5), round(at(part.map(f => f.ms), 0.5), 10), at(part.map(f => f.luma), 0.5)] : null),
     };
   }
   addEventListener('pagehide', () => { finish(rx, 'page-hidden'); finish(tx, 'page-hidden'); });
@@ -74,7 +76,7 @@ function startLocalMeter(engine) {
     },
     frame(p) {
       if (rx?.status !== 'active' || !rx.sessionAt || rx.restoredAt || !p || frames.length >= 20000) return;
-      frames.push({ t: Date.now(), tiles: p.tiles || 0, ms: p.decodeMs || 0,
+      frames.push({ t: Date.now(), tiles: p.tiles || 0, luma: p.luma || 0, ms: p.decodeMs || 0,
         shape: p.corners?.length === 8 && p.inliers >= 14 && p.width > 0 && p.height > 0 ? shape(p) : null });
     },
     session(session) {
@@ -107,14 +109,17 @@ export function measurementAsset(path, source) {
     if (source.split(from).length !== 2) throw Error('Missing or ambiguous measurement hook: ' + from);
     source = source.replace(from, () => to);
   };
+  const after = (from, action) => patch(from, from + '\n' + action);
   if (path === '/sdk/opticallink.js') {
     patch('crypto.getRandomValues(new Uint32Array(1))[0]', 'this.sessionNonce = crypto.getRandomValues(new Uint32Array(1))[0]');
+    // Brightness packets are read first, so the count at this point excludes color.
+    after('core.push(state.ptr, yPtr, n, width, height, stride, timestamp);', 'const luma = core.stat(state.ptr, 1) >>> 0;');
+    patch('return {inliers, tiles:stat(1),', 'return {inliers, luma, tiles:stat(1),');
     return source;
   }
   if (path !== '/app/main.js') return source;
   const codec = readFileSync(new URL('../site/sdk/optical-wasm.js', import.meta.url), 'utf8');
   const engine = createHash('sha256').update(Buffer.from(codec.split('"')[1], 'base64')).digest('hex');
-  const after = (from, action) => patch(from, from + '\n' + action);
   after('appState.tx.running = true;', 'meter.send(encoder, appState.frameShape, packet, header);');
   after('appState.tx.encoder = nextEnc;', 'meter.send(nextEnc, nextShape, appState.tx.packet, appState.tx.header);');
   after("nextStep = 'files' } = {}) {", 'meter.stopSend();');

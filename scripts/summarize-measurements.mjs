@@ -47,8 +47,8 @@ export function summarize(rows) {
   }
   const table = ['| Wasm | Mode | Phone held | Bytes | Verified | Median KiB/s | Min KiB/s | Max KiB/s | Median code size |',
     '|---|---|---|---:|---:|---:|---:|---:|---:|'];
-  const detail = ['| Mode | Phone held | Code size | Skew | KiB/s | Seconds | Frames/s | Decode ms (p50 / p90) |',
-    '|---|---|---:|---:|---:|---:|---:|---:|'];
+  const detail = ['| Mode | Phone held | Code size | Skew | KiB/s | Seconds | Frames/s | Tiles per frame (brightness + color) | Decode ms (p50 / p90) |',
+    '|---|---|---:|---:|---:|---:|---:|---:|---:|'];
   for (const [key, runs] of groups) {
     const speeds = runs.map(r => r.speed);
     table.push('| ' + [...key.split('|'), runs.length, middle(speeds).toFixed(1), Math.min(...speeds).toFixed(1),
@@ -56,7 +56,8 @@ export function summarize(rows) {
     const [, mode, held] = key.split('|');
     for (const r of runs.sort((a, b) => (a.codeFill ?? 0) - (b.codeFill ?? 0))) {
       detail.push('| ' + [mode, held, share(r.codeFill), share(r.codeSkew), r.speed.toFixed(1), r.seconds.toFixed(2),
-        r.frames ? (r.frames / r.seconds).toFixed(1) : '–', ms(r.decodeMs) + ' / ' + ms(r.decodeMsP90)].join(' | ') + ' |');
+        r.frames ? (r.frames / r.seconds).toFixed(1) : '–',
+        Number.isFinite(r.lumaTiles) ? r.lumaTiles + ' + ' + r.colorTiles : '–', ms(r.decodeMs) + ' / ' + ms(r.decodeMsP90)].join(' | ') + ' |');
     }
   }
   return [...table, '', 'Each verified run, smallest code first (size = longer side of the code / longer side of the camera frame):', '',

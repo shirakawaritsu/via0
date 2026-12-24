@@ -130,11 +130,13 @@ try {
   assert.ok(rx.codeFill > 0.75 && rx.codeFill < 0.87, `Unexpected code size: ${rx.codeFill}`);
   assert.ok(rx.codeSkew < 0.02, `Unexpected skew: ${rx.codeSkew}`);
   assert.ok(rx.frames > 0 && rx.decodeMs > 0 && rx.decodeMsP90 >= rx.decodeMs && rx.timeline.length > 0);
+  assert.ok(rx.lumaTiles > 0 && rx.colorTiles >= 0, `Unexpected split: ${rx.lumaTiles} + ${rx.colorTiles}`);
+  assert.ok(rx.timeline.every(part => !part || (part.length === 3 && part[2] <= part[0])));
   const [sender] = tx;
   const table = summarize([sender, rx, rx]);
   assert.match(table, /standard \| landscape \| 63000 \| 1 \|/);
   assert.match(table, /standard \| landscape \| [78]\d% \| \d% \|/);
-  const { hold, codeFill, codeSkew, frames, decodeMs, decodeMsP90, timeline, ...older } = rx;
+  const { hold, codeFill, codeSkew, frames, lumaTiles, colorTiles, decodeMs, decodeMsP90, timeline, ...older } = rx;
   assert.match(summarize([sender, older]), /\(viewport\) \| 63000 \| 1 \|/);
   assert.match(table, /incomplete receiver records: 0/);
   for (const change of [{ status: 'interrupted' }, { hashes: [] }, { digest: 'a'.repeat(64) }, { verifiedAt: null }]) {

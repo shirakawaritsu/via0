@@ -17,9 +17,10 @@ node scripts/summarize-measurements.mjs sender.json receiver.json
 - **Phone held**：スマホの持ち方です。コードの写り方から判定するため、画面の向きをロックしていても正しく記録されます。
 - **Code size**：四隅の目印の間で測ったコードの長辺 ÷ カメラ映像の長辺。正方形モードはカメラの短辺で頭打ちになり、16:9の映像では約56%が上限です。モードをまたいで比べないでください。
 - **Skew**：向かい合う辺の長さの差。正面なら0%に近く、斜めから映すほど大きくなります。
+- **Tiles per frame**：1コマで新しく読めたタイル数の中央値です。明るさのタイルと色のタイルに分けて出します。
 - **Decode ms**：1コマの処理時間の中央値と、遅いほうから1割目の値。60fpsでは約16.7 msを超えるとコマ落ちの可能性があります。途中から延びたときは、端末の発熱も疑ってください。
 
-JSONの `timeline` には、0.5秒ごとの「1コマで読めたタイル数」と「処理時間」の中央値が入ります。転送中に遅くなった時点を調べるときに使えます。
+JSONの `timeline` には、0.5秒ごとの「1コマで読めたタイル数」「処理時間」「そのうち明るさのタイル数」の中央値が入ります。転送中に遅くなった時点を調べるときに使えます。
 
 ## How to run
 
@@ -31,7 +32,7 @@ Use test data on a trusted LAN. With Node.js and OpenSSL available, run `npm run
 - `startedAt` marks the sender start or receiver camera request. `firstLockAt` is the first observed progress update with corners and at least 14 inliers. This may follow session detection or be absent. `orientation` describes the browser viewport, which stays portrait when rotation is locked. `hold` is taken from how the code appears in the camera frame and is used for grouping. Older exports without `hold` are grouped as `(viewport)`.
 - `sessionAt`, `restoredAt` and `verifiedAt` distinguish session detection, reconstruction and successful bundle plus per-file verification. A session that never reaches verification contributes no speed sample. Exporting an active session does not mark it as failed.
 - `codeFill`, `codeSkew`, `decodeMs` and `decodeMsP90` are computed between session detection and reconstruction. `codeFill` is the code's longer side between its corner markers divided by the longer side of the camera frame. It strongly affects speed, so compare runs of similar size. In square mode a 16:9 frame limits it to about 56%. `codeSkew` is the larger relative difference between opposite sides. At 60 fps, decode times above about 16.7 ms may drop frames.
-- `timeline` lists `[tiles, decode ms]` medians per half second. No camera image or corner position is exported.
+- `timeline` lists `[tiles, decode ms, brightness tiles]` medians per half second. The summary shows brightness and color tiles separately. No camera image or corner position is exported.
 - Match both exports on session, Wasm SHA-256, bundle digest, file hashes and total bytes. Deduplicate identical record IDs. Exclude ambiguous, partial or conflicting matches. Speed uses original file bytes divided by 1,024 and by seconds between session detection and reconstruction. The historical benchmark counted the legacy envelope as well. Do not pool those datasets.
 - `npm run test:measure` uses a virtual camera. It checks local export, matching, duplicate handling and exclusion of incomplete data. It cannot establish physical device performance.
 

@@ -22,17 +22,17 @@
   <meta name="twitter:title" content="via0 — PC画面の光でスマートフォンへファイルを送る">
   <meta name="twitter:description" content="動くカラーコードが運ぶのはURLではなくファイルの中身そのものです。外部サーバーを1バイトも通らずに届きます。">
   <meta name="twitter:image" content="https://via0.lolipop-now.app/assets/og-image.png">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=63">
-  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=63">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=64">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=64">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="preload" href="./assets/fonts/dotgothic16-ui.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css?v=63">
-  <link rel="stylesheet" href="./styles/main.css?v=63">
-  <link rel="stylesheet" href="./styles/sky.css?v=63">
-  <link rel="stylesheet" href="./styles/letter.css?v=63">
-  <script src="./app/boot.js?v=63"></script>
+  <link rel="stylesheet" href="./styles/tokens.css?v=64">
+  <link rel="stylesheet" href="./styles/main.css?v=64">
+  <link rel="stylesheet" href="./styles/sky.css?v=64">
+  <link rel="stylesheet" href="./styles/letter.css?v=64">
+  <script src="./app/boot.js?v=64"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">送信エリアへ移動</a>
@@ -995,11 +995,10 @@ requestAnimationFrame(render);</code></pre>
           <div class="narrative-col faq-inner">
             <div class="faq-list">
             <details open>
-              <summary>インターネット接続はいつ必要ですか？</summary>
+              <summary>本当にインターネットなしで送れますか？最初にページを開くときは必要ですよね？</summary>
               <div class="faq-ans">
                 <div class="faq-ans-inner">
-                  <p>最初にページと送受信プログラムを読み込むとき、PCとスマホの両方で必要です。ファイルを選んだときやカメラの起動時にも、プログラムを追加で読み込むことがあります。準備ができれば、ファイルの中身は画面からカメラへ直接届きます。</p>
-                  <p>ブラウザにはオフライン用のデータを保存する仕組みがあります。準備が完了していないときや、保存データが消えたときは、再度接続してください。機内モードでの再起動は実機で十分に確認できていません。</p>
+                  <p>はい、ページやプログラムを読み込むときは必要です。ファイルの中身はインターネットを通らず、画面の光だけで届きます。</p>
                 </div>
               </div>
             </details>
@@ -1008,7 +1007,7 @@ requestAnimationFrame(render);</code></pre>
               <summary>どの端末やブラウザで使えますか？</summary>
               <div class="faq-ans">
                 <div class="faq-ans-inner">
-                  <p>送信にはPCのブラウザ、受信にはカメラを使えるスマホのブラウザが必要です。実機で計測したのはiPhone 16e（Safari・60fps）とRedmi Note 11（Chrome・30fps）の2機種です。どちらもワイドと正方形で受信できました。送る側の画面は31.5インチの4KモニターとMacBook Airで試しています。時間の目安はiPhone 16eが基準で、機種や撮影条件によっては大幅に長くなります。</p>
+                  <p>送信にはPCのブラウザ、受信にはカメラを使えるスマホのブラウザが必要です。実機で試したスマホはiPhone 16e（Safari）とRedmi Note 11（Chrome）の2機種です。</p>
                 </div>
               </div>
             </details>
@@ -1017,7 +1016,7 @@ requestAnimationFrame(render);</code></pre>
               <summary>途中で手が揺れたりカメラが外れたりしてデータが破損しませんか？</summary>
               <div class="faq-ans">
                 <div class="faq-ans-inner">
-                  <p>壊れたまま保存されることはありません。同じファイルの送信が続いていれば、もう一度カメラを向けてください。それまでに読めたデータと、そのあと届く復元用のデータを組み合わせて続きを読み取れます。最後に元のファイルと同じ中身かを照合し、一致しなければ保存できません。</p>
+                  <p>壊れたまま保存されることはありません。同じファイルの送信が続いていれば、もう一度カメラを向けると続きから読み取れます。</p>
                 </div>
               </div>
             </details>
@@ -1026,8 +1025,7 @@ requestAnimationFrame(render);</code></pre>
               <summary>うまく読み取れないときはどうすればいいですか？</summary>
               <div class="faq-ans">
                 <div class="faq-ans-inner">
-                  <p>コードの四隅がすべて入る範囲で、なるべく大きく映してください。大きく映すほど速く届きやすくなります。PCの画面を少し明るくして、照明の映り込みを避けると読み取りやすくなります。</p>
-                  <p>ワイドで送るときはスマホを横向きにします。それでも進まないときは、送信中の画面で「正方形」に切り替えてください。</p>
+                  <p>コードの四隅がすべて入る範囲で、なるべく大きく映してください。ワイドではスマホを横向きにします。それでも進まないときは、PCの送信画面で「正方形」に切り替えてください。</p>
                 </div>
               </div>
             </details>
@@ -1036,7 +1034,7 @@ requestAnimationFrame(render);</code></pre>
               <summary>共用PCで使ったり、機密ファイルを送ったりしても大丈夫ですか？</summary>
               <div class="faq-ans">
                 <div class="faq-ans-inner">
-                  <p>機密ファイルには使わないでください。via0はファイルをサーバーに預けませんが、共用PCの管理ソフトやほかの利用者から操作や画面を隠す機能はありません。画面のコードは暗号化されず、撮影した人も受け取れる可能性があります。</p>
+                  <p>機密ファイルには使わないでください。コードは暗号化されず、画面を撮影した人も受け取れる可能性があります。共用PCの管理ソフトやほかの利用者から、操作や画面を隠す機能もありません。</p>
                 </div>
               </div>
             </details>
@@ -1045,7 +1043,7 @@ requestAnimationFrame(render);</code></pre>
               <summary>写真の位置情報は残りますか？</summary>
               <div class="faq-ans">
                 <div class="faq-ans-inner">
-                  <p>ファイルをそのまま送ると残ります。保存したファイルも受信端末に残ります。</p>
+                  <p>はい、ファイルをそのまま送ると残ります。</p>
                 </div>
               </div>
             </details>
@@ -1054,7 +1052,7 @@ requestAnimationFrame(render);</code></pre>
               <summary>受け取ったファイルは安全ですか？</summary>
               <div class="faq-ans">
                 <div class="faq-ans-inner">
-                  <p>照合で確認できるのは、元のファイルと同じ中身かどうかだけです。送信元がわからないファイルは開かないでください。via0はファイル名からパスや表示を紛らわしくする制御文字を取り除き、HTMLやSVGをページ内で実行しません。</p>
+                  <p>via0が確かめるのは、元のファイルと同じ中身かどうかだけです。送信元がわからないファイルは開かないでください。</p>
                 </div>
               </div>
             </details>
@@ -1063,7 +1061,7 @@ requestAnimationFrame(render);</code></pre>
               <summary>一度にどれくらい送れますか？</summary>
               <div class="faq-ans">
                 <div class="faq-ans-inner">
-                  <p>1回に最大64ファイル、合計約40 MiBです。40 MiBにはファイル名と照合情報も含みます。実機で確認した最大サイズは3 MBです。</p>
+                  <p>1回に最大64ファイル、合計約40 MiBまでです。実機で確認した最大サイズは3 MBです。</p>
                 </div>
               </div>
             </details>
@@ -1072,7 +1070,7 @@ requestAnimationFrame(render);</code></pre>
               <summary>ライセンスは何ですか？</summary>
               <div class="faq-ans">
                 <div class="faq-ans-inner">
-                  <p>MITライセンスです。Webアプリと送受信エンジンのソースコードを公開しています。フォントには別途SIL Open Font Licenseが適用されます。</p>
+                  <p>MITライセンスです。フォントには別途SIL Open Font Licenseが適用されます。</p>
                 </div>
               </div>
               </details>
@@ -1634,6 +1632,6 @@ requestAnimationFrame(render);</code></pre>
     </div>
   </footer>
 
-  <script type="module" src="./app/main.js?v=63"></script>
+  <script type="module" src="./app/main.js?v=64"></script>
 </body>
 </html>
