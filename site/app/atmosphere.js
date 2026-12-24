@@ -157,13 +157,13 @@ function drawOssStippleMat() {
   drawStippleField(cv, {
     fallbackH: 460,
     seed: 90127,
-    bg: '#F2F4F8',
-    dotRgb: [24, 34, 52],
+    bg: '#C3DAE5',
+    dotRgb: [36, 80, 107],
     gridStep: 4,
-    gridAlpha: 44,
+    gridAlpha: 36,
     clusters: [
-      { nx: 0.10, ny: 0.86, rx: 0.34, ry: 0.42, strength: 0.76, alpha: 128, phase: 0.9 },
-      { nx: 0.90, ny: 0.16, rx: 0.30, ry: 0.38, strength: 0.68, alpha: 116, phase: 2.3 },
+      { nx: 0.10, ny: 0.86, rx: 0.34, ry: 0.42, strength: 0.76, alpha: 84, phase: 0.9 },
+      { nx: 0.90, ny: 0.16, rx: 0.30, ry: 0.38, strength: 0.68, alpha: 76, phase: 2.3 },
     ],
   });
 }
@@ -238,9 +238,9 @@ function drawHeroVisual() {
   px(bx2 + 6, by - 1, 2, 2, accent);
 
   ctx.fillStyle = muted;
-  ctx.font = '600 10px "Via0Mono", monospace';
+  ctx.font = '12.5px "Via0Pixel", "MS Gothic", monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('LIGHT ONLY', (bx1 + bx2) / 2 + 2, by - 18);
+  ctx.fillText('光だけで届く', (bx1 + bx2) / 2 + 2, by - 18);
 
   // Classic Pixel Smartphone Receiver (Right) — steady calm state
   const sx = 312, sy = 28;
@@ -283,36 +283,46 @@ function hexToRgb(hex) {
   return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
 }
 
+// data-seam lists the colours from top to bottom; each neighbouring pair is one Bayer dither.
+// Dots are drawn in whole device pixels so display scaling cannot stripe them.
 function drawDitherSeams() {
-  const seams = document.querySelectorAll('canvas.dither-seam');
-  const vw = window.innerWidth || 1280;
-  for (const cv of seams) {
-    const [fr, fg, fb] = hexToRgb(cv.dataset.seamFrom || '#F8FAFC');
-    const [tr, tg, tb] = hexToRgb(cv.dataset.seamTo || '#F5F3EE');
-    const h = Number(cv.getAttribute('height')) || 20;
-    const gw = Math.max(1, Math.ceil(vw / 2));
-    const gh = Math.max(1, Math.ceil(h / 2));
-    cv.width = gw;
-    cv.height = gh;
-    const ctx = cv.getContext('2d', { willReadFrequently: true });
-    if (!ctx) continue;
+  const dpr = window.devicePixelRatio || 1;
+  const cell = Math.max(1, Math.round(2 * dpr));
+  for (const cv of document.querySelectorAll('canvas.dither-seam')) {
+    const box = cv.getBoundingClientRect();
+    if (!box.width || !box.height) continue;
+    const stops = cv.dataset.seam.split(',').map(hexToRgb);
+    const w = Math.round(box.width * dpr);
+    const h = Math.round(box.height * dpr);
+    const gw = Math.ceil(w / cell);
+    const gh = Math.ceil(h / cell);
+    const dots = document.createElement('canvas');
+    dots.width = gw;
+    dots.height = gh;
+    const dotCtx = dots.getContext('2d');
+    cv.width = w;
+    cv.height = h;
+    const ctx = cv.getContext('2d');
+    if (!dotCtx || !ctx) continue;
 
-    const img = ctx.createImageData(gw, gh);
+    const img = dotCtx.createImageData(gw, gh);
     const d = img.data;
     for (let y = 0; y < gh; y++) {
-      const ratio = (y + 0.5) / gh;
+      const at = ((y + 0.5) / gh) * (stops.length - 1);
+      const i = Math.min(stops.length - 2, Math.floor(at));
       const bRow = BAYER4[y & 3];
-      const rowOff = y * gw;
       for (let x = 0; x < gw; x++) {
-        const useTo = ratio > (bRow[x & 3] + 0.5) * 0.0625;
-        const idx = (rowOff + x) * 4;
-        d[idx] = useTo ? tr : fr;
-        d[idx + 1] = useTo ? tg : fg;
-        d[idx + 2] = useTo ? tb : fb;
+        const c = at - i > (bRow[x & 3] + 0.5) * 0.0625 ? stops[i + 1] : stops[i];
+        const idx = (y * gw + x) * 4;
+        d[idx] = c[0];
+        d[idx + 1] = c[1];
+        d[idx + 2] = c[2];
         d[idx + 3] = 255;
       }
     }
-    ctx.putImageData(img, 0, 0);
+    dotCtx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(dots, 0, 0, gw * cell, gh * cell);
   }
 }
 
@@ -322,7 +332,7 @@ function drawNightEmblem() {
   const ctx = cv.getContext('2d');
   if (!ctx) return;
   const lit = '#181A1E';
-  const voidBg = '#EFECE3';
+  const voidBg = '#F6F4EE';
   for (let y = 0; y < 32; y++) {
     for (let x = 0; x < 32; x++) {
       const d = Math.hypot(x - 15.5, y - 15.5);
@@ -335,61 +345,6 @@ function drawNightEmblem() {
       ctx.fillRect(x, y, 1, 1);
     }
   }
-}
-
-function drawFooterHorizon() {
-  const cv = document.getElementById('footer-horizon');
-  if (!cv) return;
-  const w = window.innerWidth || 1280;
-  const h = 112;
-  cv.width = w;
-  cv.height = h;
-  const ctx = cv.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return;
-
-  const img = ctx.createImageData(w, h);
-  const d = img.data;
-  const CELL = 3;
-  const cols = Math.ceil(w / CELL);
-  const rows = Math.ceil(h / CELL);
-  const rnd = mulberry32(40961);
-  const invCols = 1 / Math.max(1, cols - 1);
-  const invRows = 1 / Math.max(1, rows - 1);
-
-  for (let y = 0; y < rows; y++) {
-    const ny = y * invRows;
-    const bRow = BAYER4[y & 3];
-    const r = ny > 0.74 ? 59 : ny > 0.48 ? 29 : 125;
-    const g = ny > 0.74 ? 130 : ny > 0.48 ? 86 : 211;
-    const b = ny > 0.74 ? 246 : ny > 0.48 ? 196 : 252;
-    const py0 = y * CELL;
-    const py1 = py0 + 1;
-    for (let x = 0; x < cols; x++) {
-      const nx = x * invCols;
-      const curve = 0.24 + 0.14 * Math.cos((nx - 0.5) * Math.PI * 1.15) + 0.04 * Math.sin(nx * Math.PI * 4.5);
-      const rise = (ny - curve) / (1 - curve);
-      if (rise <= 0) continue;
-      const density = rise * Math.pow(rise, 0.32);
-      const th = (bRow[x & 3] + 0.5) * 0.0625;
-      if (density + (rnd() - 0.5) * 0.18 <= th) continue;
-
-      const px0 = x * CELL;
-      const px1 = px0 + 1;
-      for (const py of [py0, py1]) {
-        if (py >= h) continue;
-        const rowOff = py * w;
-        for (const px of [px0, px1]) {
-          if (px >= w) continue;
-          const idx = (rowOff + px) * 4;
-          d[idx] = r;
-          d[idx + 1] = g;
-          d[idx + 2] = b;
-          d[idx + 3] = 255;
-        }
-      }
-    }
-  }
-  ctx.putImageData(img, 0, 0);
 }
 
 let belowFoldDrawn = false;
@@ -408,7 +363,6 @@ function renderBelowFoldStatic() {
   drawDitherSeams();
   setTimeout(() => {
     drawNightEmblem();
-    drawFooterHorizon();
   }, 0);
 }
 
@@ -427,7 +381,6 @@ export function renderAtmosphere() {
   if (belowFoldDrawn) {
     drawDitherSeams();
     drawNightEmblem();
-    drawFooterHorizon();
   } else {
     scheduleBelowFold();
   }
@@ -436,7 +389,20 @@ export function renderAtmosphere() {
   }
 }
 
+// The dithered sky stores one image pixel per dot. Size and offset it in whole device pixels,
+// otherwise 125% / 150% display scaling turns the even dots into visible stripes.
+function fitSkyDots() {
+  const dpr = window.devicePixelRatio || 1;
+  const tile = 960 * Math.max(1, Math.round(2 * dpr));
+  const root = document.documentElement;
+  root.style.setProperty('--sky-tile', `${tile / dpr}px`);
+  root.style.setProperty('--sky-x', `${Math.round((root.clientWidth * dpr - tile) / 2) / dpr}px`);
+}
+
 export function initAtmosphere() {
+  fitSkyDots();
+  window.addEventListener('resize', fitSkyDots);
+
   // Defer first canvas pass to rAF so HTML parse & DOMContentLoaded finish without synchronous reflow
   requestAnimationFrame(() => {
     renderAboveFold();

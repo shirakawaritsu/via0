@@ -4,19 +4,20 @@
   const h = window.location.hash;
   const explicitRx = h === '#r' || h === '#receive';
   root.dataset.view = explicitRx ? 'receive' : 'site';
+  if (explicitRx && new URLSearchParams(window.location.search).get('view') === 'art') root.dataset.rx = 'art';
 
   // Automatically purge legacy SW caches (v1..v13) so returning browsers immediately sync HTML/CSS/JS
   if ('caches' in window && navigator.onLine !== false) {
     caches.keys().then(keys => {
-      const legacy = keys.filter(k => k.startsWith('via0-static-') && k !== 'via0-static-v58');
+      const legacy = keys.filter(k => k.startsWith('via0-static-') && k !== 'via0-static-v59');
       if (!legacy.length) return;
       Promise.all(legacy.map(k => caches.delete(k)))
         .then(() => navigator.serviceWorker?.getRegistrations?.() || [])
         .then(regs => Promise.all(regs.map(r => r.update().catch(() => {}))))
         .then(() => {
           try {
-            if (sessionStorage.getItem('via0-healed-v58') !== '1') {
-              sessionStorage.setItem('via0-healed-v58', '1');
+            if (sessionStorage.getItem('via0-healed-v59') !== '1') {
+              sessionStorage.setItem('via0-healed-v59', '1');
               window.location.reload();
             }
           } catch {}

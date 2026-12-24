@@ -413,8 +413,8 @@ export async function unpackBundle(packet) {
 export function formatBytes(bytes) {
   if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10 * 1024 ? 1 : 0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10 * 1024 ? 1 : 0)} KiB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MiB`;
 }
 
 // Realistic 60Hz physical screen-to-phone transfer duration estimate (conservative real-world goodput)
@@ -571,7 +571,7 @@ export function createSamplePdfWithJpegBytes(jpegBytes, imgW, imgH) {
   return out;
 }
 
-export function createSampleWavBytes({ sampleRate = 44100, durationSec = 10.0, channels = 2 } = {}) {
+function pcm16Buffer(sampleRate, durationSec, channels) {
   const numFrames = Math.floor(sampleRate * durationSec);
   const blockAlign = channels * 2;
   const dataSize = numFrames * blockAlign;
@@ -591,6 +591,14 @@ export function createSampleWavBytes({ sampleRate = 44100, durationSec = 10.0, c
   dv.setUint16(34, 16, true);
   writeStr(36, 'data');
   dv.setUint32(40, dataSize, true);
+
+  return dv;
+}
+
+export function createSampleWavBytes({ sampleRate = 44100, durationSec = 10.0, channels = 2 } = {}) {
+  const dv = pcm16Buffer(sampleRate, durationSec, channels);
+  const buf = dv.buffer, blockAlign = channels * 2;
+  const numFrames = (buf.byteLength - 44) / blockAlign;
 
   // Calm 4-chord ambient electric-piano / chime progression (~1.68 MB at 10s 44.1kHz stereo)
   const chords = [

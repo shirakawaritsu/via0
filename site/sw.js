@@ -1,4 +1,4 @@
-const CACHE_NAME = 'via0-static-v58';
+const CACHE_NAME = 'via0-static-v59';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const PRECACHE_URLS = [
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/sky-clouds.webp',
+  './assets/sky-dither.webp',
   './assets/compare-qr.png',
   './assets/compare-decimen.png',
   './assets/compare-cimbar.png',
@@ -25,6 +26,9 @@ const PRECACHE_URLS = [
   './app/boot.js',
   './app/atmosphere.js',
   './app/main.js',
+  './app/letter.js',
+  './styles/sky.css',
+  './styles/letter.css',
 ];
 
 self.addEventListener('install', event => {

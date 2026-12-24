@@ -71,7 +71,7 @@
   /* Typography */
   --font-pixel: "Via0Pixel", "Via0PixelFallback", "BIZ UDGothic", "MS Gothic", monospace;
   --font-sans: "Via0Geist", "Via0GeistFallback", "BIZ UDPGothic", -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
-  --font-mono: "Via0Mono", "Via0MonoFallback", "Cascadia Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-mono: "Via0Mono", "Via0MonoFallback", "Cascadia Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", monospace;
 
   /* Fluid Type Scale */
   --t-h1: clamp(1.68rem, 2.8vw, 2.32rem);
@@ -110,7 +110,7 @@
   --surface-stone: #F6F6F3;
   --surface-blue: #EDF3F8;
   --surface-mist: #F8FAFC;
-  --surface-paper: #EFECE3;
+  --surface-paper: #F6F4EE;
   --surface-soft: #F7F7F5;
   --surface-card: #FFFFFF;
   --surface-sub: #EEF0F4;
@@ -118,7 +118,7 @@
   --hairline-strong: rgba(18, 19, 22, 0.22);
   --win-frame: #1B1C20;
   --win-mat: #E7E8EC;
-  --footer-bg: #0B0D12;
+  --footer-bg: #D8E8EE;
   --footer-border: #1E2430;
   --footer-ink: #EEF3FA;
   --footer-muted: #B8C3D6;

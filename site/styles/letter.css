@@ -1,0 +1,212 @@
+/* The last page shares its background with the colophon. */
+.ending-area {position:relative;container-type:inline-size;--wash:#d8e8ee;background:var(--wash)}
+.after-hours {background:#d8e8ee;color:#17273b}
+.ending-area .last-page {padding-block:clamp(58px,7vw,102px) clamp(52px,6.6vw,96px);max-width:1072px;grid-template-columns:minmax(0,1.42fr) minmax(306px,1fr);gap:clamp(38px,6vw,86px)}
+.last-label {color:#2d6092;font-size:.77rem}
+.last-copy h3 {margin:12px 0 22px -.42em;color:#12253a}
+.last-copy p {color:#1e3042;line-height:2.02;line-break:strict;text-wrap:pretty;overflow-wrap:anywhere}
+.last-copy p+p {margin-top:1em}
+.paint-window {width:100%;max-width:404px;justify-self:center;background:#fafaf5;border:1px solid #202830;box-shadow:4px 4px #203a5a26;font:400 .9rem/1.45 var(--font-pixel);color:#152334}
+.paint-title {display:flex;gap:10px;align-items:center;height:32px;padding:0 11px;background:var(--win-bar);color:var(--win-bar-fg);font:400 .77rem var(--font-mono)}
+.pencil {position:relative;width:12px;height:4px;background:#fff1ba;box-shadow:3px 0 #ee9a88;transform:rotate(-45deg)}
+.pencil::before {position:absolute;content:"";width:2px;height:2px;background:#fff;left:-2px;top:1px}
+.ridges {margin-left:auto;width:24px;height:9px;background:repeating-linear-gradient(#c3d2de 0 1px,transparent 1px 4px)}
+.paint-sheet {padding:10px 10px 0}
+#meadow,#preview-image {display:block;width:100%;height:auto;image-rendering:pixelated}
+#meadow {outline:1px solid #263d5e3b}
+.paint-controls {display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:10px}
+.palette {margin-right:auto;width:48px;height:12px;background:linear-gradient(90deg,#629ce2 25%,#bbe3f7 25% 50%,#aacd69 50% 75%,#519767 75%)}
+.paint-window button {min-height:40px;cursor:pointer;border:1px solid #748290;background:#fff;padding:6px 12px;color:#1c2d41;font:inherit}
+.paint-window button:hover {background:#e9eff6}
+.paint-window #last-send,.paint-window #save-confirm,.paint-window .is-primary {text-decoration:none;color:white;background:var(--btn-bg);border-color:var(--btn-bg-hover)}
+.paint-window #last-send:hover,.paint-window #save-confirm:hover,.paint-window .is-primary:hover {background:var(--btn-bg-hover)}
+.paint-window button:disabled {opacity:.6;cursor:default}
+.paint-window button:focus-visible,.after-hours :focus-visible {outline:2px solid #1246a9;outline-offset:2px}
+#last-message:not(:empty) {font:400 .88rem/1.7 var(--font-sans);color:#803321;margin:0 12px 12px}
+#picture-dialog {margin:auto;padding:0;max-width:min(94vw,840px,max(280px,calc((95dvh - 200px)*1.86)))}
+#send-dialog::backdrop {background:#080c167a}
+#picture-dialog::backdrop {background:linear-gradient(#d8e8ee,#fff)}
+#picture-dialog .save-choice {padding:12px}
+#preview-image {object-fit:contain;max-height:calc(95dvh - 200px)}
+#send-dialog {margin:auto;padding:0;width:min(416px,94vw);max-width:94vw;max-height:96dvh;overflow-y:auto;box-shadow:4px 4px #080b1255}
+#send-dialog[data-step="stream"] {width:min(516px,94vw)}
+.send-pane {padding:16px 16px 0}
+.send-pane .save-choice {padding:14px 0 16px}
+.send-qr-grid {display:grid;grid-template-columns:136px minmax(0,1fr);gap:16px;align-items:center}
+.send-qr-grid.is-no-qr {grid-template-columns:1fr}
+.send-qr-grid.is-no-qr .send-qr-box {display:none}
+.send-qr-box {background:#fff;border:1px solid #263d5e3b;padding:5px}
+.send-qr-box svg {display:block;width:100%;height:auto}
+.send-lead {margin:0 0 8px;font:400 .95rem/1.5 var(--font-pixel);color:#12253a}
+.send-lead:focus,#send-stream-heading:focus {outline:none}
+.send-note {margin:0;font:400 .84rem/1.68 var(--font-sans);color:#2d3d50;text-wrap:pretty}
+.send-warn {margin-top:8px;padding:8px 10px;background:#fff5ea;border:1px solid #d9a36c;font:400 .8rem/1.55 var(--font-sans);color:#5c320e}
+.send-error {margin:12px 0 0;padding:8px 10px;background:#fdf1ef;border:1px solid #d48779;font:400 .84rem/1.55 var(--font-sans);color:#7a2719}
+.send-stream-tip {margin-bottom:10px}
+.send-canvas-well {padding:8px;background:#eef3f8;border:1px solid #cad6e3;display:grid;place-items:center}
+.send-canvas-frame {width:min(100%,464px,calc(100dvh - 216px));padding:8px;background:#121418;border:1px solid #202830;cursor:none}
+#ending-tx-canvas {display:block;width:100%;height:auto;aspect-ratio:1}
+@media(max-width:480px){
+  .send-qr-grid {grid-template-columns:1fr;justify-items:center;text-align:left}
+  .send-qr-box {width:144px}
+}
+.save-choice {flex-wrap:wrap}
+.site-footer .foot-strip {padding:52px 0 20px;gap:0}
+.foot-strip .foot-word {font-size:1.85rem;letter-spacing:.02em;margin-bottom:16px}
+@media(max-width:860px){
+  .ending-area .last-page {max-width:35rem;grid-template-columns:1fr;gap:32px}
+  .paint-window {max-width:360px}
+  .paint-window button {min-height:44px}
+  .last-copy h3 {margin-bottom:17px}
+  .site-footer .foot-strip {padding:40px 0 14px}
+}
+@media(max-width:540px){
+  .ending-area .paint-window {width:min(100%,294px)}
+  .paint-window .paint-title {height:29px}
+  .ending-area .last-page {gap:26px}
+  .paint-sheet {padding:8px 8px 0}
+  .palette {display:none}
+  .paint-controls {justify-content:flex-end;padding:8px}
+}
+@media(max-width:380px){
+  .palette {display:none}
+  .paint-controls {justify-content:center}
+  .paint-window button {font-size:.85rem;padding:5px 8px}
+}
+/* Small labels: Japanese uses the body face (see --font-mono) at 12px or larger. */
+.ink-chip,.wasm-badge,.physics-num,.physics-cap,.usecase-meta,.route-arrow-label,.night-card-kicker,.wasm-scale-head,.detour-badge,.step-rail-num,.sec-kicker {font-size:.76rem}
+.tile-strip>span:not(.piece) {font-size:1.5rem;font-weight:400}
+.piece .xor {position:relative;top:.12em;font-size:1.25em;line-height:0;font-weight:400}
+.unfit-spread .manual-list li {padding-left:1.2rem}
+.measure-extra + .measure-extra {margin-top:0}
+.measure-extra .measure-row {padding:14px 0 18px}
+.measure-extra .measure-tag {font-size:1rem}
+@media(max-width:640px){
+  .step-rail-list {flex-wrap:nowrap;justify-content:space-between;gap:6px}
+  .step-rail-sep {display:none}
+  .step-rail {padding-inline:14px}
+  .step-rail-btn {gap:5px;font-size:.8rem;letter-spacing:0;white-space:nowrap}
+  .diagram-well:not(.enlarged) .td-word,.diagram-well:not(.enlarged) .td-stage-tag rect {display:none}
+  .diagram-well:not(.enlarged) .td-stage-tag text {font-size:14px;transform:translateY(5px)}
+}
+@media(max-width:370px){.step-rail-num {display:none}}
+
+/* PC reading pass */
+.embed-spread {margin-top:36px}
+.embed-spread .rail-prose+.rail-prose {margin-top:10px}
+.embed-spread .rail-prose code {font:500 .92em var(--font-mono);overflow-wrap:anywhere}
+.embed-code {margin:0;padding:20px 22px;overflow-x:auto;background:#fff;color:#1b2430;font:400 .83rem/1.75 var(--font-mono);tab-size:2}
+.embed-code code {font:inherit;padding:0;border:0;background:none;color:inherit}
+.embed-code .c {color:#4a5a6e}
+.embed-code:focus-visible {outline:2px solid #1246a9;outline-offset:-2px}
+#embed {scroll-margin-top:22px}
+.usecase-card p,.step-desc,.physics-card p,.oss-table td,.oss-speed-note,.oss-req-note,.oss-table-note,.oss-summary-card p,.sec-sub,.rail-prose,.decode-row p,.route-note,.story-body>p {text-wrap:pretty}
+.story-body .wasm-footnote {font-size:.8rem;line-height:1.7}
+@media(min-width:641px){
+  .teardown-svg .td-stage-tag text {font-size:5px;transform:translateY(.25px)}
+}
+@media(max-width:640px){
+  .embed-code {padding:16px 14px;font-size:.78rem}
+  .act-hero .masthead-link[href="#embed"],.act-hero .masthead-link[href="#embed"]+.masthead-meta {display:none}
+}
+
+/* The original stream-kit sky is the wallpaper behind the hero and the sender. */
+/* Baked as a 5-tone Bayer dither. --sky-tile and --sky-x are set by atmosphere.js so dots land on whole device pixels. */
+html[data-view="site"] .sky-backdrop {display:none}
+html[data-view="site"] .sky-stage {background:url("../assets/sky-dither.webp") var(--sky-x,50%) 0/var(--sky-tile,1920px) auto repeat-x #fff}
+.sky-stage {image-rendering:pixelated}
+.sky-stage>* {image-rendering:auto}
+.sky-stage {overflow-x:clip}
+.act-tool {background:none;border-top:0;border-bottom:0}
+/* Soften the dither only where the hero copy sits. */
+.act-hero .hero-copy {position:relative}
+.act-hero .hero-copy::before {content:"";position:absolute;z-index:-1;inset:-40px -50px -34px -70px;background:radial-gradient(closest-side,#ffffff70 30%,#fff0);pointer-events:none}
+/* Keep the area around a live code plain so nothing competes with its corner marks. */
+html[data-view="site"].is-tx-streaming .sky-stage {background:#d3e4eb}
+.act-tool .pc-win,.oss-stage-mat .pc-win {box-shadow:5px 5px 0 #14283a24}
+#oss-stipple-mat {display:none}
+
+/* Colour flow: day sky, plain white explanations, paper for the story, then pale sky fading to white. */
+.act-principle,.act-faq {background-color:var(--bg)}
+.oss-stage-mat {padding:0;border:0;background:none;overflow:visible}
+.dither-seam--dawn {height:48px}
+.ending-area .last-page {padding-top:clamp(36px,5vw,72px);padding-bottom:clamp(40px,5vw,72px)}
+
+/* Chapter 3 readouts share the white window style of the other figures. */
+.night-card {padding:0 3px 3px;gap:0;background:var(--win-mat);border-color:var(--win-frame)}
+.night-card-body {flex:1;display:flex;flex-direction:column;gap:16px;padding:18px;background:#fff}
+.night-bar-cap,.shutter-lbl {color:var(--muted)}
+.night-bar-num {color:var(--ink)}
+.night-bar-num--hi {color:var(--accent-ink)}
+.night-bar-track,.exposure-axis {background:#eef0f4}
+.night-bar-fill--new {background:var(--accent)}
+.shutter-frames span {background:#f7f7f5;border-color:#c5cbd6;color:var(--ink)}
+.exposure-axis::after {border-left-color:#181a1e}
+.story-body .night-card-note,.night-card-note {color:var(--muted)}
+@media(max-width:420px){.night-card-body {padding:14px}}
+
+/* The epilogue has the hero's light: sky above, white below, footer on the white.
+   No clouds here, so the only ones are in the picture. */
+.ending-area,.ending-area .after-hours {background:#fff}
+.ending-area .after-hours {position:relative;isolation:isolate;margin-top:-1px}
+.dither-seam--sky {position:absolute;z-index:-1;inset:0 0 auto;height:420px}
+/* Overlap 1px: a fractional page height would otherwise leave a seam. */
+.site-footer {margin-top:-1px;padding-top:0;background:#fff;color:var(--ink)}
+.site-footer .foot-strip {flex-direction:row;justify-content:flex-start;gap:0;padding:0 0 24px;border:0;font-family:var(--font-mono)}
+.site-footer .foot-word {width:auto;margin:0;gap:8px;font-size:1.25rem;color:var(--ink)}
+.site-footer .foot-word svg {width:20px;height:20px}
+.site-footer .foot-strip nav {justify-content:flex-start;gap:0}
+.site-footer .foot-strip a {min-height:44px;font:600 .76rem/1.6 var(--font-mono);letter-spacing:.04em;color:var(--ink);text-decoration:underline;text-decoration-color:#181a1e61;text-underline-offset:3px}
+.site-footer .foot-strip nav a {position:relative;margin-left:24px}
+/* Out of flow so the separators do not inherit the link underline. */
+.site-footer .foot-strip nav a::before {content:"·";position:absolute;left:-16px;pointer-events:none}
+.site-footer .foot-strip a:hover {color:var(--accent-ink);text-decoration-color:currentColor}
+.site-footer .foot-strip :focus-visible {outline:2px solid #1246a9;outline-offset:1px}
+.site-footer .foot-strip .foot-return {flex:none;margin:0 0 0 auto}
+@media(max-width:640px){
+  .site-footer .foot-strip {padding:0 0 14px}
+  .site-footer .foot-strip .foot-return {order:0}
+  .site-footer .foot-strip nav {order:1;flex:1 0 100%}
+  .site-footer .foot-strip nav a {margin-left:18px;justify-content:flex-start}
+  .site-footer .foot-strip nav a::before {left:-13px}
+  .site-footer .foot-strip nav a:first-child {margin-left:0}
+  .site-footer .foot-strip nav a:first-child::before {display:none}
+}
+
+/* Received pictures are always shown whole. */
+.rx-photo-card img {object-fit:contain;background:var(--surface-sub)}
+.rx-gallery:has(> :only-child) {grid-template-columns:1fr}
+.rx-gallery > :only-child img {aspect-ratio:auto;max-height:70dvh}
+.received-output .file-thumb {object-fit:contain}
+/* The epilogue's QR opens the receiver as the paint app's preview. */
+.rx-art-title,.rx-art-close {display:none}
+[data-rx="art"] .rx-bar-name,[data-rx="art"] .rx-head {display:none}
+[data-rx="art"] .rx-art-title {display:inline-flex;align-items:center;gap:10px}
+[data-rx="art"] .rx-art-close {display:grid;place-items:center;width:44px;height:44px;margin:-10px -12px -10px auto;border:0;background:transparent;color:inherit;font:400 1.1rem/1 var(--font-mono);cursor:pointer}
+.rx-art-close:focus-visible {outline:2px solid #8fb8ff;outline-offset:-6px}
+.has-art .rx-wrap {width:min(100% - 24px,1000px)}
+.has-art .rx-tray-foot {display:none}
+.has-art .rx-well {padding:12px;background:#fafaf5}
+.has-art .received-output {gap:10px}
+.rx-art-sheet {display:grid;place-items:center}
+.rx-art-sheet img {display:block;max-width:100%;width:100%;height:auto;max-height:calc(100dvh - 190px);object-fit:contain;image-rendering:pixelated}
+.rx-art-actions {display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.rx-art-meta {font-size:.78rem;color:var(--muted);text-align:right}
+@media(orientation:landscape) and (max-height:500px){
+  .has-art.act-receive {padding-block:8px}
+  .has-art .received-output:has(.rx-art-sheet) {display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:1fr auto;column-gap:14px}
+  .rx-art-sheet {grid-row:1/3}
+  .rx-art-sheet img {max-height:calc(100dvh - 92px)}
+  .rx-art-actions {flex-direction:column-reverse;align-self:end}
+}
+/* A thank-you below the picture, outside the paint app's window. */
+.rx-art-thanks {display:none}
+.has-art .rx-art-thanks {display:block;margin:28px 0 24px;color:#17273b}
+#picture-dialog {overflow:visible}
+.picture-thanks {position:absolute;top:calc(100% + 16px);inset-inline:0;color:#17273b}
+.rx-art-thanks,.picture-thanks {font:400 1rem/1.8 var(--font-pixel);text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){
+  .has-art .rx-art-thanks,#picture-dialog[open] .picture-thanks {animation:thanks-in .45s .3s ease-out both}
+}
+@keyframes thanks-in {from {opacity:0;transform:translateY(6px)}}
+@media(orientation:landscape) and (max-height:500px){.picture-thanks {inset-inline:-80px}}

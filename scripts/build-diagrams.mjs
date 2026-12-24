@@ -26,7 +26,7 @@ export function generateOpticalDiagram() {
   const parts = [];
 
   // Stage 01: Payload & Erasure Blocks
-  const p1 = G.part('payload', '01 Payload + RS Blocks', [-16, 0, 0]);
+  const p1 = G.part('payload', '01 Payload + LDPC', [-16, 0, 0]);
   const s1 = slabX(46, 36, 4.5, 3, 'edge');
   for (let r = -1; r <= 1; r++) {
     for (let c = -1; c <= 1; c++) {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -219,7 +219,8 @@ try {
     const pasteHintVisible = getComputedStyle(document.querySelector('.desktop-paste-hint')).display !== 'none';
     const glassTrayTop = document.querySelector('#glass-tray').getBoundingClientRect().top;
     const routeDiagramText = document.querySelector('#route-diagram')?.textContent || '';
-    const fountainOk = Boolean(document.querySelector('#fountain-diagram')?.textContent?.includes('SHA-256'));
+    const fountainText = document.querySelector('#fountain-diagram')?.textContent || '';
+    const fountainOk = fountainText.includes('復元用のデータ') && fountainText.includes('⊕') && Boolean(document.querySelector('#xor-demo'));
     const ossTableRows = document.querySelectorAll('#oss .oss-table tbody tr').length;
     const footerBg = getComputedStyle(document.querySelector('.site-footer')).backgroundColor;
 
@@ -250,7 +251,7 @@ try {
       canvasesOk: canvasHasInk('sky-grain')
         && canvasHasInk('hero-visual')
         && canvasHasInk('night-emblem')
-        && canvasHasInk('footer-horizon')
+        && canvasHasInk('meadow')
         && [...document.querySelectorAll('canvas.dither-seam')].every(cv => cv.width > 0 && cv.height > 0),
       forbiddenMatches,
     };
@@ -270,7 +271,7 @@ try {
   assert.equal(bootMetrics.routeDiagramOk, true, '#route-diagram must clearly show server vs 0 B direct optical route');
   assert.equal(bootMetrics.fountainOk, true, '#fountain-diagram must render out-of-order fountain recovery diagram');
   assert.equal(bootMetrics.ossTableRows, 5, '#oss comparison table must contain 5 rows');
-  assert.equal(bootMetrics.footerBg, 'rgb(11, 13, 18)', 'Dark finale footer must have #0B0D12 background');
+  assert.equal(bootMetrics.footerBg, 'rgb(255, 255, 255)', 'Footer must continue the white end of the epilogue sky');
   assert.equal(bootMetrics.mobileCardHidden, true, 'Mobile preview banner & Step 02 note must stay hidden on desktop');
   assert.equal(bootMetrics.heroRxRemoved, true, 'Duplicate hero mobile receive CTA must be removed');
   assert.equal(bootMetrics.selHidden, true, 'Progressive disclosure failed: #send-selected should start hidden');
@@ -278,9 +279,9 @@ try {
   assert.equal(bootMetrics.wsTabIndex, '-1', '#workspace must have tabindex="-1" for skip-link focus');
   assert.equal(bootMetrics.stickyCount, 0, 'position: sticky must not be used');
   assert.equal(bootMetrics.scrollRulerCount, 0, '.scroll-ruler must not exist');
-  assert.equal(bootMetrics.canvasesOk, true, 'All 3 atmospheric/emblem/horizon canvases must render real pixels');
+  assert.equal(bootMetrics.canvasesOk, true, 'Sky, hero, emblem, epilogue picture and dither seams must render real pixels');
   assert.equal(bootMetrics.forbiddenMatches.length, 0, `Forbidden/stale strings in DOM: ${JSON.stringify(bootMetrics.forbiddenMatches)}`);
-  console.log(`PASS [1/11] Local fonts (${bootMetrics.loadedFonts.join(', ')}), clean unframed sender (top=${Math.round(bootMetrics.glassTrayTop)}px), 3 canvases, OSS table, dark footer & hygiene verified`);
+  console.log(`PASS [1/11] Local fonts (${bootMetrics.loadedFonts.join(', ')}), clean unframed sender (top=${Math.round(bootMetrics.glassTrayTop)}px), canvases, OSS table, footer & hygiene verified`);
 
   // [1b] Semantic Grid Contract (derive-layout-grids: frame-start, frame-end, narrative-start, split-seam)
   const gridAudit = await page.evaluate(() => {
@@ -299,7 +300,6 @@ try {
       { s: '#oss .spec-ledger .narrative-col', el: document.querySelector('#oss .spec-ledger .narrative-col') },
       { s: '#faq .faq-split .narrative-col', el: document.querySelector('#faq .faq-split .narrative-col') },
       ...[...document.querySelectorAll('#notes .story-chapter > .story-body')].map((el, i) => ({ s: `#notes .story-body[${i}]`, el })),
-      { s: '#notes .story-closing', el: document.querySelector('#notes .story-closing') },
     ].map(item => ({ s: item.s, left: rectOf(item.el).left }));
 
     const midpoint = (a, b) => {
@@ -413,7 +413,7 @@ try {
 
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(160);
-  console.log(`PASS [2/11] WCAG 2.2 AA & APCA |Lc|>=60 contrast verified across all bands incl. dark footer (${lightContrast.checked} nodes) — 0 failures`);
+  console.log(`PASS [2/11] WCAG 2.2 AA & APCA |Lc|>=60 contrast verified across all bands incl. footer (${lightContrast.checked} nodes) — 0 failures`);
 
   // [3] Accessible names + [M-3] Note Composer focus under View Transitions
   const unnamedControls = await page.evaluate(() => {
@@ -520,7 +520,9 @@ try {
   assert.equal(phoneStepState.startText, 'カメラを起動できたら映す');
 
   assert.match(await page.innerText('#phone-eta-badge'), /iPhone 16e/);
-  assert.match(await page.innerText('.prep-qr-sub'), /暗号化されません/);
+  const step2Notes = (await page.locator('.prep-qr-sub').allInnerTexts()).join('\n');
+  assert.match(step2Notes, /暗号化されません/);
+  assert.match(step2Notes, /光の点滅/);
   assert.match(await page.textContent('#rx-page'), /カメラを起動できたら映す/);
   assert.equal(await page.getByRole('button', { name: /計測ログを保存/ }).count(), 0);
   const step2Contrast = await auditContrast(page);
@@ -590,7 +592,7 @@ try {
     tip: document.querySelector('#tx-shape-tip').textContent,
     fallbackHidden: document.querySelector('#tx-square-fallback').hidden,
   }));
-  assert.ok(wideTip.tip.includes('横向き') && wideTip.tip.includes('KB/s'), `Wide TX must show landscape speed tip: ${wideTip.tip}`);
+  assert.ok(wideTip.tip.includes('横向き'), `Wide TX must ask for a landscape phone: ${wideTip.tip}`);
   assert.equal(wideTip.fallbackHidden, false, 'Wide TX must show square fallback hint');
   await page.screenshot({ path: resolve(shotDir, '05_light_tx_streaming.png') });
 
@@ -618,7 +620,7 @@ try {
     tip: document.querySelector('#tx-shape-tip').textContent,
     fallbackHidden: document.querySelector('#tx-square-fallback').hidden,
   }));
-  assert.ok(sqTip.tip.includes('ワイド') && sqTip.tip.includes('KB/s'), `Square TX must suggest switching to wide: ${sqTip.tip}`);
+  assert.ok(sqTip.tip.includes('四隅') && !sqTip.tip.includes('横向き'), `Square TX must explain framing without a landscape hint: ${sqTip.tip}`);
   assert.equal(sqTip.fallbackHidden, true, 'Square TX must hide redundant square fallback hint');
   await page.screenshot({ path: resolve(shotDir, '05b_light_tx_square.png') });
   await page.click('#tx-active-stage [data-tx-shape="turbo"]');
@@ -664,12 +666,13 @@ try {
   await page.waitForTimeout(200);
   console.log(`PASS [4/11] Simplified 3-step Send (${sumBefore}), Step 02 QR (no Space start), PDF (${pdfSummary}), Audio (${wavSummary}) & mid-TX Wide/Square + Step 02 return verified`);
 
-  // Verify 3D Teardown focus + FAQ zero-jump smooth accordion + Open Long-Form Story chapters
+  // Verify XOR demo + FAQ zero-jump smooth accordion + Open Long-Form Story chapters
   await page.locator('#how').scrollIntoViewIfNeeded();
   await page.waitForTimeout(180);
-  await page.click('.step-card[data-step-target="camera"]');
-  assert.equal(await page.evaluate(() => document.querySelector('#how').dataset.focusPart), 'camera');
-  await page.click('.step-card[data-step-target="camera"]');
+  await page.click('#xor-demo');
+  assert.equal(await page.locator('.xor-overlay svg').count(), 2, 'XOR demo must superimpose the two input patterns');
+  await page.click('#xor-demo');
+  assert.equal(await page.locator('.xor-overlay').count(), 0, 'XOR demo must reset on the second click');
 
   await page.evaluate(() => document.querySelector('#faq').scrollIntoView({ behavior: 'instant', block: 'start' }));
   await page.waitForTimeout(150);
@@ -722,9 +725,9 @@ try {
   assert.deepEqual(sectionOrderAndStory.ids, ['tool', 'principle', 'oss', 'faq', 'notes']);
   assert.equal(sectionOrderAndStory.faqBeforeNotes, true, 'FAQ must come before Open Story Notes');
   assert.equal(sectionOrderAndStory.notesDetailsCount, 0, 'Open Story Notes must have 0 collapsed <details>');
-  assert.equal(sectionOrderAndStory.chapterCount, 5, 'Open Story Notes must display all 5 chapters (Prologue + 3 Chapters + Epilogue)');
+  assert.equal(sectionOrderAndStory.chapterCount, 5, 'Open Story Notes must display all 5 chapters (Prologue + 4 Chapters)');
   assert.equal(sectionOrderAndStory.allOpenVisible, true, 'All 5 story chapters must be openly visible');
-  console.log('PASS [5/11] 3D Teardown focus, FAQ zero-jump accordion, section order, and 5-part open story verified');
+  console.log('PASS [5/11] XOR demo, FAQ zero-jump accordion, section order, and 5-part open story verified');
 
   // [6] DEDICATED RECEIVE VIEW (#r) 3-STATE FULLSCREEN CAMERA + VIRTUAL CAMERA END-TO-END RECEIVE TEST
   await page.evaluate(() => { window.location.hash = '#r'; });
@@ -815,7 +818,7 @@ try {
   assert.equal(rxE2e.metrics.length, 3, `Expected 3 metric cells, got ${rxE2e.metrics.length}`);
   assert.deepEqual(rxE2e.metrics.map(m => m.label), ['容量', '時間', '実効速度']);
   assert.ok(rxE2e.metrics.every(m => m.val.length > 0), `All metric values must be non-empty: ${JSON.stringify(rxE2e.metrics)}`);
-  assert.ok(rxE2e.metrics[2].val.includes('KB/s'), `Effective speed metric must show KB/s: ${rxE2e.metrics[2].val}`);
+  assert.ok(rxE2e.metrics[2].val.includes('KiB/s'), `Effective speed metric must show KiB/s: ${rxE2e.metrics[2].val}`);
   assert.ok(/Mbps|kbps/.test(rxE2e.metrics[2].sub), `Speed sub-metric must show Mbps/kbps: ${rxE2e.metrics[2].sub}`);
   assert.ok(rxE2e.liveStatus.includes('受け取りが完了しました'), `[H-1] Always-visible SR live status must announce completion: "${rxE2e.liveStatus}"`);
   assert.equal(rxE2e.camHiddenOnDone, true, 'Fullscreen camera viewfinder must auto-close upon completion');
@@ -831,6 +834,82 @@ try {
   await page.waitForFunction(() => document.documentElement.dataset.view === 'site', null, { timeout: 5000 });
   console.log(`PASS [6/11] Dedicated Receive View (#r) contrast + Virtual Camera E2E verified (0 errors, ${rxE2e.metrics.map(m => `${m.label}:${m.val}`).join(' · ')})`);
 
+  // [6b] Epilogue: the paint window sends untitled.png, and /?view=art#r shows it whole as a picture
+  {
+    const artCtx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+    const art = await artCtx.newPage();
+    art.on('pageerror', e => errors.push(`art pageerror: ${e.message}`));
+    await art.goto(baseUrl, { waitUntil: 'networkidle' });
+    await art.locator('#last-send').scrollIntoViewIfNeeded();
+    await art.click('#last-save');
+    const [saved] = await Promise.all([art.waitForEvent('download'), art.click('#save-confirm')]);
+    const original = readFileSync(await saved.path());
+    await art.click('#last-send');
+    await art.waitForSelector('#send-dialog[open]');
+    await art.evaluate(async () => {
+      await globalThis.__via0EnsureOpticalLink();
+      const Original = globalThis.OpticalLink.BinaryEncoder;
+      globalThis.OpticalLink.BinaryEncoder = class extends Original {
+        constructor(...args) {
+          super(...args);
+          window.__artEncoder = this;
+          this.close = () => {};
+        }
+      };
+    });
+    await art.click('#send-start');
+    await art.waitForSelector('#send-pane-stream:not([hidden])');
+    await art.click('#send-stop');
+    await art.setViewportSize({ width: 390, height: 844 });
+    await art.evaluate(() => {
+      history.replaceState(null, '', '/?view=art');
+      window.location.hash = '#r';
+      const enc = window.__artEncoder;
+      const src = document.createElement('canvas');
+      src.width = enc.width;
+      src.height = enc.height;
+      const cam = document.createElement('canvas');
+      cam.width = cam.height = 960;
+      const draw = () => {
+        src.getContext('2d').putImageData(enc.nextFrame(), 0, 0);
+        const c = cam.getContext('2d');
+        c.fillStyle = '#f3f6fa';
+        c.fillRect(0, 0, 960, 960);
+        c.drawImage(src, 68, 68, 824, 824);
+      };
+      draw();
+      setInterval(draw, 33);
+      const stream = cam.captureStream(30);
+      Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: async () => stream } });
+    });
+    await art.waitForFunction(() => document.documentElement.dataset.rx === 'art');
+    await art.click('#btn-start-cam');
+    await art.waitForSelector('.rx-art-sheet img', { timeout: 15000 });
+    await art.waitForTimeout(900);
+    const shown = await art.evaluate(() => {
+      const img = document.querySelector('.rx-art-sheet img');
+      const r = img.getBoundingClientRect();
+      return {
+        ratio: r.width / r.height / (img.naturalWidth / img.naturalHeight),
+        thanks: getComputedStyle(document.querySelector('.rx-art-thanks')).opacity,
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
+      };
+    });
+    assert.ok(Math.abs(shown.ratio - 1) < 0.02, `Received picture must not be cropped: ${JSON.stringify(shown)}`);
+    assert.equal(shown.thanks, '1', 'Thank-you line must be visible after the picture');
+    assert.equal(shown.overflow, false);
+    const artContrast = await auditContrast(art);
+    assert.equal(artContrast.failures.length, 0, `Picture view contrast failures: ${JSON.stringify(artContrast.failures)}`);
+    await art.screenshot({ path: resolve(shotDir, '08c_art_received.png') });
+    const [kept] = await Promise.all([art.waitForEvent('download'), art.click('.rx-art-actions a[download]')]);
+    assert.equal(Buffer.compare(original, readFileSync(await kept.path())), 0, 'Received picture must match untitled.png byte for byte');
+    await art.click('#rx-art-close');
+    assert.equal(await art.evaluate(() => document.documentElement.dataset.view), 'site');
+    assert.ok(!art.url().includes('view=art'), 'Closing the picture must drop ?view=art');
+    await artCtx.close();
+  }
+  console.log('PASS [6b] Epilogue send, whole-picture receive view and thank-you line verified');
+
   // [7] prefers-reduced-motion check (cloud drift & smooth scroll suppressed)
   {
     const rmCtx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
@@ -838,11 +917,11 @@ try {
     await rmPage.goto(baseUrl, { waitUntil: 'networkidle' });
     const rmState = await rmPage.evaluate(() => ({
       cloudAnim: getComputedStyle(document.querySelector('.cloud-strip-a')).animationName,
-      slotAnim: getComputedStyle(document.querySelector('.f-slot--recover')).animationName,
+      thanksAnim: getComputedStyle(document.querySelector('.rx-art-thanks')).animationName,
       scrollBeh: getComputedStyle(document.documentElement).scrollBehavior,
     }));
     assert.equal(rmState.cloudAnim, 'none', 'prefers-reduced-motion must disable cloud drift animation');
-    assert.equal(rmState.slotAnim, 'none', 'prefers-reduced-motion must disable fountain recovery animation');
+    assert.equal(rmState.thanksAnim, 'none', 'prefers-reduced-motion must disable the thank-you fade');
     assert.equal(rmState.scrollBeh, 'auto');
     await rmCtx.close();
   }
@@ -854,7 +933,7 @@ try {
   await page.reload({ waitUntil: 'domcontentloaded' });
   const offlineBrand = await page.textContent('.masthead-name');
   const offlineH1 = await page.textContent('.hero-h1');
-  assert.ok(offlineBrand.includes('via0') && offlineH1.includes('PC画面の光で、スマートフォンへ'), `Offline reload mismatch: ${offlineBrand} / ${offlineH1}`);
+  assert.ok(offlineBrand.includes('via0') && offlineH1.includes('PC画面の光で') && offlineH1.includes('スマホにファイルを送る'), `Offline reload mismatch: ${offlineBrand} / ${offlineH1}`);
   await ctx.setOffline(false);
   console.log('PASS [8/11] Service Worker ready status + Network-First HTML offline fallback verified');
 

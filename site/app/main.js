@@ -10,9 +10,10 @@ import {
   safeMimeType,
   sanitizeFilename,
   unpackBundle,
-} from '../sdk/bundle.js?v=58';
-import { renderQrSvg } from '../sdk/qr.js?v=58';
-import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=58';
+} from '../sdk/bundle.js?v=59';
+import { renderQrSvg } from '../sdk/qr.js?v=59';
+import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=59';
+import { initEnding } from './letter.js?v=59';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
@@ -26,7 +27,6 @@ const appState = {
   noteComposerOpen: false,
   displayHz: 60,
   sendErrorKind: '',       // '' | 'size' | 'other'
-  pinnedStepTarget: '',
   txGen: 0,
   rxGen: 0,
   tx: {
@@ -91,10 +91,10 @@ function ensureOpticalLink() {
   if (!opticalLinkPromise) {
     opticalLinkPromise = (async () => {
       if (!globalThis.OpticalWasm) {
-        await loadClassicScript('./sdk/optical-wasm.js?v=58');
+        await loadClassicScript('./sdk/optical-wasm.js?v=59');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
-        await loadClassicScript('./sdk/opticallink.js?v=58');
+        await loadClassicScript('./sdk/opticallink.js?v=59');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
         throw new Error('送信エンジンの初期化に失敗しました。ページを再読み込みしてください。');
@@ -148,14 +148,15 @@ function detectDisplayHz() {
   requestAnimationFrame(sample);
 }
 
+const boundGlCanvases = new WeakSet();
+
 // WebGL2 Zero-Copy Blitter (preserveDrawingBuffer: true prevents black-out on pause/resize; auto 2D fallback on context loss)
-function initWebGLBlitter(canvas) {
-  if (!appState.tx.glListenerBound) {
-    appState.tx.glListenerBound = true;
+function createWebGLBlitter(canvas, onLost) {
+  if (!boundGlCanvases.has(canvas)) {
+    boundGlCanvases.add(canvas);
     canvas.addEventListener('webglcontextlost', e => {
       e.preventDefault();
-      appState.tx.glState = null;
-      appState.tx.ctx2d = canvas.getContext('2d');
+      onLost?.();
     });
   }
 
@@ -245,6 +246,13 @@ function initWebGLBlitter(canvas) {
       return true;
     },
   };
+}
+
+function initWebGLBlitter(canvas) {
+  return createWebGLBlitter(canvas, () => {
+    appState.tx.glState = null;
+    appState.tx.ctx2d = canvas.getContext('2d');
+  });
 }
 
 async function acquireWakeLock() {
@@ -395,6 +403,71 @@ function setViewMode(mode, { focusPrimary = false, scrollTarget = '' } = {}) {
   }
 }
 
+// The epilogue's QR opens the same receiver as /?view=art#r. Older pages ignore the query.
+const isArtView = () => document.documentElement.dataset.rx === 'art';
+
+function syncArtView() {
+  const art = appState.viewMode === 'receive'
+    && new URLSearchParams(window.location.search).get('view') === 'art';
+  if (art) document.documentElement.dataset.rx = 'art';
+  else delete document.documentElement.dataset.rx;
+  $('#btn-start-cam').textContent = art ? 'カメラを起動して絵を見る' : 'カメラを起動して受け取る';
+}
+
+function leaveReceiver() {
+  const u = new URL(window.location.href);
+  u.searchParams.delete('view');
+  u.hash = '';
+  try { history.replaceState(null, '', u); } catch {}
+  stopCameraReceive({ keepResult: false, restoreFocus: false });
+  setViewMode('site');
+  syncArtView();
+  window.scrollTo(0, 0);
+}
+
+function renderArtResult(host, bundle, elapsedSec, url, shareFiles, canShare) {
+  const f = bundle.files[0];
+  $('#rx-page').classList.add('has-art');
+  $('#rx-art-name').textContent = f.name;
+
+  const sheet = document.createElement('div');
+  sheet.className = 'rx-art-sheet';
+  const img = document.createElement('img');
+  img.src = url;
+  img.alt = f.name;
+  sheet.appendChild(img);
+
+  const row = document.createElement('div');
+  row.className = 'rx-art-actions';
+  const again = document.createElement('button');
+  again.type = 'button';
+  again.id = 'btn-rx-again';
+  again.className = 'btn btn--sec';
+  again.textContent = 'もう一度読み取る';
+  again.addEventListener('click', () => void startCameraReceive());
+  const save = document.createElement('a');
+  save.className = 'btn btn--primary';
+  save.href = url;
+  save.download = f.name;
+  save.textContent = '保存';
+  if (canShare) {
+    save.addEventListener('click', async e => {
+      if (!navigator.share) return;
+      e.preventDefault();
+      try { await navigator.share({ files: shareFiles }); }
+      catch (err) {
+        if (err?.name !== 'AbortError') showRxError('保存メニューを開けませんでした。絵を長押しして保存してください。');
+      }
+    });
+  }
+  row.append(again, save);
+
+  const meta = document.createElement('p');
+  meta.className = 'rx-art-meta tabular';
+  meta.textContent = `欠けなし確認済み${elapsedSec > 0 ? ` · ${formatRxDuration(elapsedSec)}` : ''}`;
+  host.append(sheet, row, meta);
+}
+
 function showSendError(msg, kind = 'other') {
   const el = $('#send-error');
   if (!el) return;
@@ -426,7 +499,7 @@ function getActiveSendEntries() {
   return appState.rawEntries;
 }
 
-async function addFilesFromBlobList(fileObjs) {
+async function addFilesFromBlobList(fileObjs, { morph = true } = {}) {
   showSendError('');
   appState.noteComposerOpen = false;
   appState.sendStep = 'files';
@@ -484,7 +557,7 @@ async function addFilesFromBlobList(fileObjs) {
     if (rejectedMsg) showSendError(rejectedMsg, 'other');
   };
 
-  if (wasEmpty && appState.rawEntries.length > 0) {
+  if (morph && wasEmpty && appState.rawEntries.length > 0) {
     runStageMorph(updateUi);
   } else {
     updateUi();
@@ -853,27 +926,50 @@ async function generateSamplePdf() {
   return new File([pdfBytes], 'via0-sample-sheet.pdf', { type: 'application/pdf' });
 }
 
+const endingTx = {
+  running: false,
+  gen: 0,
+  rafId: 0,
+  encoder: null,
+  wakeLock: null,
+  glState: null,
+  ctx2d: null,
+  packetPromise: null,
+  packetFile: null,
+};
+
+function stopEndingStream({ bumpGen = true } = {}) {
+  if (bumpGen) endingTx.gen++;
+  if (endingTx.rafId) cancelAnimationFrame(endingTx.rafId);
+  endingTx.rafId = 0;
+  endingTx.running = false;
+  endingTx.encoder?.close?.();
+  endingTx.encoder = null;
+  endingTx.wakeLock?.release?.().catch(() => {});
+  endingTx.wakeLock = null;
+  syncTxLiveChrome();
+}
+
 function syncTxLiveChrome() {
   const running = Boolean(appState.tx.running);
-  const streaming = running && !appState.tx.paused;
-  document.documentElement.classList.toggle('is-tx-streaming', streaming);
+  const mainStreaming = running && !appState.tx.paused;
+  document.documentElement.classList.toggle('is-tx-streaming', mainStreaming || endingTx.running);
   const frameEl = $('#tx-canvas-frame');
   if (frameEl) {
-    frameEl.classList.toggle('is-live-cursor', streaming);
+    frameEl.classList.toggle('is-live-cursor', mainStreaming);
     frameEl.classList.toggle('is-square', appState.frameShape === 'standard');
   }
   updateTxShapeTip();
 }
 
-// Measured on iPhone 16e (telemetry medians, 1 MB): wide portrait ~570 KB/s, wide landscape ~800 KB/s, square ~400 KB/s either way.
 function updateTxShapeTip() {
   const tip = $('#tx-shape-tip');
   const fallback = $('#tx-square-fallback');
   const isSq = appState.frameShape === 'standard';
   if (tip) {
     tip.textContent = isSq
-      ? '安定して読み取れるなら「ワイド」に切り替えてスマホを横向きにすると速く届きます（iPhone 16e・1 MB実測：正方形 398 → ワイド横向き時 約800 KB/s）'
-      : 'スマホも横向きにすると画面いっぱいに映り速く届きます（iPhone 16e・1 MB実測：縦持ち時 約570 → 横向き時 約800 KB/s）';
+      ? '白い四隅を入れたまま、できるだけ大きく映してください。'
+      : 'ワイドではスマホを横向きにして、白い四隅が入る範囲で大きく映してください。';
   }
   if (fallback) fallback.hidden = isSq;
 }
@@ -975,6 +1071,7 @@ async function startTransmission() {
     const [, { packet, header }] = await Promise.all([ensureOpticalLink(), packBundle(entries)]);
     if (gen !== appState.txGen || appState.viewMode !== 'site') return;
 
+    stopEndingStream();
     stopTransmission({ keepView: true, restoreFocus: false, bumpGen: false });
 
     const encoder = new globalThis.OpticalLink.BinaryEncoder(packet, {
@@ -1183,7 +1280,7 @@ async function copyTextWithFallback(text) {
 function formatTransferProgressBytes(gotBytes, totalBytes) {
   if (totalBytes >= 1024) {
     const fmt = n => Math.round(n / 1024).toLocaleString('en-US');
-    return `${fmt(gotBytes)} / ${fmt(totalBytes)} KB`;
+    return `${fmt(gotBytes)} / ${fmt(totalBytes)} KiB`;
   }
   return `${gotBytes} / ${totalBytes} B`;
 }
@@ -1200,9 +1297,9 @@ function formatRxDuration(sec) {
 
 function formatRxSpeed(kbps) {
   if (!Number.isFinite(kbps) || kbps <= 0) return '—';
-  if (kbps >= 1000) return `${Math.round(kbps).toLocaleString('en-US')} KB/s`;
-  if (kbps >= 100) return `${Math.round(kbps)} KB/s`;
-  return `${kbps.toFixed(1)} KB/s`;
+  if (kbps >= 1000) return `${Math.round(kbps).toLocaleString('en-US')} KiB/s`;
+  if (kbps >= 100) return `${Math.round(kbps)} KiB/s`;
+  return `${kbps.toFixed(1)} KiB/s`;
 }
 
 function formatRxMbps(bytes, sec) {
@@ -1337,6 +1434,12 @@ async function renderReceivedBundle(bytes, gen) {
     const canWebShareFiles = typeof navigator.canShare === 'function' && (() => {
       try { return navigator.canShare({ files: shareFiles }); } catch { return false; }
     })();
+
+    if (isArtView() && bundle.files.length === 1 && bundle.files[0].type.startsWith('image/') && bundle.files[0].previewSafe) {
+      host.innerHTML = '';
+      renderArtResult(host, bundle, elapsedSec, fileUrls[0], shareFiles, canWebShareFiles);
+      return;
+    }
 
     if (canWebShareFiles) {
       const shareBtn = document.createElement('button');
@@ -1571,7 +1674,7 @@ async function startCameraReceive() {
       return;
     }
 
-    const worker = new Worker('./sdk/camera-worker.js?v=58');
+    const worker = new Worker('./sdk/camera-worker.js?v=59');
     appState.rx.worker = worker;
     appState.rx.stream = stream;
     appState.rx.active = true;
@@ -1889,7 +1992,7 @@ async function startCameraReceive() {
           const locked = Boolean(p.inliers);
           $('#rx-progress-wrap')?.classList.toggle('is-paused', !locked);
           $('#rx-status-label').textContent = locked
-            ? '読み取り中'
+            ? (isArtView() ? 'untitled.png を開いています' : '読み取り中')
             : '画面へ戻すと続きから再開します';
 
           // Throttled SR announcements at milestones only (no 60fps aria-live spam)
@@ -2048,6 +2151,8 @@ function stopCameraReceive({ keepResult = false, restoreFocus = false } = {}) {
   appState.rx.lastHudLocked = null;
   resetRxHud();
   if (!keepResult) {
+    $('#rx-page').classList.remove('has-art');
+    $('#rx-art-name').textContent = 'untitled.png';
     revokeReceivedUrls();
     const host = $('#rx-result-host');
     if (host) host.innerHTML = '';
@@ -2130,7 +2235,126 @@ function setupSmoothAccordions() {
 // ============================================================================
 // Wire DOM Events & Initialization
 // ============================================================================
+function prepareEndingPacket(file) {
+  if (endingTx.packetFile === file && endingTx.packetPromise) return endingTx.packetPromise;
+  endingTx.packetFile = file;
+  endingTx.packetPromise = (async () => {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const [, packed] = await Promise.all([
+      ensureOpticalLink(),
+      packBundle([{ name: file.name, type: file.type, bytes }]),
+    ]);
+    return packed.packet;
+  })().catch(err => {
+    if (endingTx.packetFile === file) {
+      endingTx.packetFile = null;
+      endingTx.packetPromise = null;
+    }
+    throw err;
+  });
+  return endingTx.packetPromise;
+}
+
+function drawEndingTxFrame(canvas, enc) {
+  let drawn = false;
+  if (endingTx.glState) {
+    drawn = endingTx.glState.draw(enc.nextPixels(), enc.width, enc.height);
+    if (!drawn) {
+      endingTx.glState = null;
+      endingTx.ctx2d = canvas.getContext('2d');
+    }
+  }
+  if (!drawn && endingTx.ctx2d) {
+    if (canvas.width !== enc.width || canvas.height !== enc.height) {
+      canvas.width = enc.width;
+      canvas.height = enc.height;
+    }
+    endingTx.ctx2d.putImageData(enc.nextFrame(), 0, 0);
+  }
+}
+
+async function startEndingStream(file, canvas) {
+  const gen = ++endingTx.gen;
+  const packet = await prepareEndingPacket(file);
+  if (gen !== endingTx.gen || appState.viewMode !== 'site') return;
+
+  if (appState.tx.running) stopTransmission({ restoreFocus: false });
+  stopEndingStream({ bumpGen: false });
+
+  const encoder = new globalThis.OpticalLink.BinaryEncoder(packet, {
+    mode: 'standard',
+    displayFps: appState.displayHz,
+  });
+
+  if (!endingTx.glState && !endingTx.ctx2d) {
+    endingTx.glState = createWebGLBlitter(canvas, () => {
+      endingTx.glState = null;
+      endingTx.ctx2d = canvas.getContext('2d');
+    });
+    if (!endingTx.glState) endingTx.ctx2d = canvas.getContext('2d');
+  }
+
+  const wakeLock = await acquireWakeLock();
+  if (gen !== endingTx.gen || appState.viewMode !== 'site') {
+    encoder.close();
+    wakeLock?.release?.().catch(() => {});
+    return;
+  }
+
+  endingTx.encoder = encoder;
+  endingTx.wakeLock = wakeLock;
+  endingTx.running = true;
+  syncTxLiveChrome();
+
+  let last = 0;
+  let hz = appState.displayHz || 60;
+  const periods = [];
+  const tick = now => {
+    endingTx.rafId = 0;
+    if (!endingTx.running || !endingTx.encoder) return;
+    const enc = endingTx.encoder;
+    const elapsed = now - last;
+    if (last && elapsed > 2 && elapsed < 35) {
+      periods.push(elapsed);
+      if (periods.length > 24) periods.shift();
+      if (periods.length >= 4) {
+        const sorted = [...periods].sort((a, b) => a - b);
+        const rate = 1000 / sorted[Math.floor(sorted.length / 4)];
+        const nearest = [60, 90, 120, 144, 240].reduce((a, b) => Math.abs(a - rate) < Math.abs(b - rate) ? a : b);
+        if (nearest !== hz) {
+          hz = nearest;
+          appState.displayHz = nearest;
+          enc.setDisplayFps?.(nearest);
+        }
+      }
+    }
+    last = now;
+    drawEndingTxFrame(canvas, enc);
+    endingTx.rafId = requestAnimationFrame(tick);
+  };
+  drawEndingTxFrame(canvas, encoder);
+  endingTx.rafId = requestAnimationFrame(tick);
+}
+
 function init() {
+  initEnding(isTouchPhone, {
+    getQrState() {
+      const state = resolveReceiverQrState();
+      let qrSvg = '';
+      if (state.showQr) {
+        const artUrl = new URL(state.effectiveUrl);
+        artUrl.searchParams.set('view', 'art');
+        try { qrSvg = renderQrSvg(artUrl.href); }
+        catch { qrSvg = '<div style="padding:10px;font-size:11px;color:#3d4858;text-align:center">URLが長いためQRを省略しました</div>'; }
+      }
+      return { ...state, qrSvg };
+    },
+    preload(file) {
+      void prepareEndingPacket(file).catch(() => {});
+    },
+    startStream: startEndingStream,
+    stopStream: stopEndingStream,
+  });
   initAtmosphere();
   detectDisplayHz();
   if (document.documentElement.dataset.view !== 'receive') {
@@ -2156,6 +2380,12 @@ function init() {
         else wl?.release?.().catch(() => {});
       });
     }
+    if (endingTx.running && !endingTx.wakeLock) {
+      void acquireWakeLock().then(wl => {
+        if (wl && endingTx.running) endingTx.wakeLock = wl;
+        else wl?.release?.().catch(() => {});
+      });
+    }
     if (appState.rx.active && !appState.rx.wakeLock) {
       void acquireWakeLock().then(wl => {
         if (wl && appState.rx.active) appState.rx.wakeLock = wl;
@@ -2173,6 +2403,21 @@ function init() {
   });
 
   const fileInput = $('#file-input');
+  $('#quick-pick').addEventListener('click', () => {
+    setSendStep('files', { focus: false, morph: false });
+    scrollWorkspaceIntoView();
+    fileInput.click();
+  });
+  $('#quick-demo').addEventListener('click', async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      setSendStep('files', { focus: false, morph: false });
+      scrollWorkspaceIntoView();
+      await addFilesFromBlobList(await generateSamplePhotos());
+      $('#btn-to-phone-step')?.focus({preventScroll:true});
+    } finally { button.disabled = false; }
+  });
   $('#btn-pick-files')?.addEventListener('click', () => fileInput?.click());
   $('#btn-add-more')?.addEventListener('click', () => fileInput?.click());
   fileInput?.addEventListener('change', async () => {
@@ -2232,6 +2477,7 @@ function init() {
   // Escape closes Camera Viewfinder, Note Composer, or returns from Step 02 to Step 01
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
+      if (document.querySelector('dialog[open]')) return;
       if (appState.rx.active) {
         stopCameraReceive({ keepResult: true, restoreFocus: true });
       } else if (appState.noteComposerOpen) {
@@ -2335,11 +2581,8 @@ function init() {
     btn.addEventListener('click', () => setFrameShape(btn.dataset.txShape));
   });
 
-  $('#btn-rx-to-site')?.addEventListener('click', () => {
-    try { history.replaceState(null, '', `${window.location.pathname}${window.location.search}`); } catch {}
-    setViewMode('site');
-    window.scrollTo(0, 0);
-  });
+  $('#btn-rx-to-site')?.addEventListener('click', leaveReceiver);
+  $('#rx-art-close')?.addEventListener('click', leaveReceiver);
   $('#btn-tray-open-rx')?.addEventListener('click', e => {
     e.preventDefault();
     if (window.location.hash !== '#r') {
@@ -2389,27 +2632,51 @@ function init() {
   $('#btn-start-cam')?.addEventListener('click', () => void startCameraReceive());
   $('#btn-stop-cam')?.addEventListener('click', () => stopCameraReceive({ keepResult: true, restoreFocus: true }));
 
-  // Interactive 3D Teardown diagram highlight (hover preview + click/keyboard pin)
-  const howSection = $('#how');
-  const stepBtns = $$('[data-step-target]');
-  const syncFocusPart = hoverTarget => {
-    if (!howSection) return;
-    const active = hoverTarget || appState.pinnedStepTarget;
-    if (active) howSection.dataset.focusPart = active;
-    else delete howSection.dataset.focusPart;
-  };
-  stepBtns.forEach(btn => {
-    const target = btn.dataset.stepTarget;
-    btn.addEventListener('mouseenter', () => syncFocusPart(target));
-    btn.addEventListener('mouseleave', () => syncFocusPart(''));
-    btn.addEventListener('focusin', () => syncFocusPart(target));
-    btn.addEventListener('focusout', () => syncFocusPart(''));
-    btn.addEventListener('click', () => {
-      appState.pinnedStepTarget = appState.pinnedStepTarget === target ? '' : target;
-      stepBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stepTarget === appState.pinnedStepTarget)));
-      syncFocusPart('');
-    });
+  const demo = $('#xor-demo');
+  const equation = demo.closest('.decode-row').querySelector('.tile-strip');
+  const inputs = [...equation.querySelectorAll('.piece:not(.back) svg')];
+  const answer = equation.querySelector('.back svg');
+  // Superimpose the two actual bitmaps. Difference blending cancels coincident dots.
+  demo.addEventListener('click', () => {
+    const overlay = equation.querySelector('.xor-overlay');
+    if (overlay) {
+      overlay.remove();
+      demo.textContent = '模様を重ねてみる';
+      return;
+    }
+    const target = answer.getBoundingClientRect();
+    const layer = document.createElement('span');
+    layer.className = 'xor-overlay';
+    answer.parentNode.append(layer);
+    for (const input of inputs) {
+      const copy = input.cloneNode(true);
+      layer.append(copy);
+      if (!prefersReducedMotion()) {
+        const start = input.getBoundingClientRect();
+        copy.animate([{transform:'translateX('+(start.x-target.x)+'px)'},{transform:'translateX(0)'}],
+          {duration:850,easing:'ease-in-out'});
+      }
+    }
+    demo.textContent = '元に戻す';
+    if (!prefersReducedMotion()) {
+      setTimeout(() => {
+        if (!layer.isConnected) return;
+        layer.remove();
+        demo.textContent = 'もう一度重ねる';
+      }, 1750);
+    }
   });
+
+  const zoom = $('#figure-size');
+  const view = $('#optic-view');
+  function resizeFigure(expanded) {
+    view.classList.toggle('enlarged', expanded);
+    view.scrollLeft = 0;
+    zoom.textContent = expanded ? '全体表示' : '拡大';
+    zoom.setAttribute('aria-expanded', String(expanded));
+  }
+  zoom.addEventListener('click', () => resizeFigure(!view.classList.contains('enlarged')));
+  window.matchMedia('(max-width:640px)').addEventListener('change', () => resizeFigure(false));
 
   // URL hash routing:
   // - /#r and /#receive open the dedicated Smartphone Receiver View (#rx-page)
@@ -2418,9 +2685,10 @@ function init() {
     const h = window.location.hash;
     if (h === '#r' || h === '#receive') {
       setViewMode('receive');
-      return;
+    } else {
+      setViewMode('site');
     }
-    setViewMode('site');
+    syncArtView();
   };
   applyHashView();
   window.addEventListener('hashchange', () => { applyHashView(); });

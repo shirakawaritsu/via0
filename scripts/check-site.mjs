@@ -7,6 +7,7 @@ const site = fileURLToPath(new URL('../site/', import.meta.url));
 const expected = new Set([
   'app/atmosphere.js',
   'app/boot.js',
+  'app/letter.js',
   'app/main.js',
   'assets/compare-cimbar.png',
   'assets/compare-decimen.png',
@@ -24,6 +25,7 @@ const expected = new Set([
   'assets/og-image.png',
   'assets/optical-teardown.svg',
   'assets/sky-clouds.webp',
+  'assets/sky-dither.webp',
   'favicon.svg',
   'index.html',
   'manifest.webmanifest',
@@ -34,7 +36,9 @@ const expected = new Set([
   'sdk/opticallink.js',
   'sdk/qr.js',
   'sitemap.xml',
+  'styles/letter.css',
   'styles/main.css',
+  'styles/sky.css',
   'styles/tokens.css',
   'sw.js',
 ]);
