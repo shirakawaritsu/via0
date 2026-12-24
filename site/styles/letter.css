@@ -76,7 +76,6 @@
 /* Small labels: Japanese uses the body face (see --font-mono) at 12px or larger. */
 .ink-chip,.wasm-badge,.physics-num,.physics-cap,.usecase-meta,.route-arrow-label,.night-card-kicker,.wasm-scale-head,.detour-badge,.step-rail-num,.sec-kicker {font-size:.76rem}
 .tile-strip>span:not(.piece) {font-size:1.5rem;font-weight:400}
-.piece .xor {position:relative;top:.12em;font-size:1.25em;line-height:0;font-weight:400}
 .unfit-spread .manual-list li {padding-left:1.2rem}
 .measure-extra + .measure-extra {margin-top:0}
 .measure-extra .measure-row {padding:14px 0 18px}

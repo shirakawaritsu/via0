@@ -220,7 +220,7 @@ try {
     const glassTrayTop = document.querySelector('#glass-tray').getBoundingClientRect().top;
     const routeDiagramText = document.querySelector('#route-diagram')?.textContent || '';
     const fountainText = document.querySelector('#fountain-diagram')?.textContent || '';
-    const fountainOk = fountainText.includes('復元用のデータ') && fountainText.includes('⊕') && Boolean(document.querySelector('#xor-demo'));
+    const fountainOk = fountainText.includes('予備') && fountainText.includes('⊕') && document.querySelectorAll('#fountain-diagram .piece b').length === 10;
     const ossTableRows = document.querySelectorAll('#oss .oss-table tbody tr').length;
     const footerBg = getComputedStyle(document.querySelector('.site-footer')).backgroundColor;
 
@@ -666,14 +666,9 @@ try {
   await page.waitForTimeout(200);
   console.log(`PASS [4/11] Simplified 3-step Send (${sumBefore}), Step 02 QR (no Space start), PDF (${pdfSummary}), Audio (${wavSummary}) & mid-TX Wide/Square + Step 02 return verified`);
 
-  // Verify XOR demo + FAQ zero-jump smooth accordion + Open Long-Form Story chapters
+  // Verify FAQ zero-jump smooth accordion + Open Long-Form Story chapters
   await page.locator('#how').scrollIntoViewIfNeeded();
   await page.waitForTimeout(180);
-  await page.click('#xor-demo');
-  assert.equal(await page.locator('.xor-overlay svg').count(), 2, 'XOR demo must superimpose the two input patterns');
-  await page.click('#xor-demo');
-  assert.equal(await page.locator('.xor-overlay').count(), 0, 'XOR demo must reset on the second click');
-
   await page.evaluate(() => document.querySelector('#faq').scrollIntoView({ behavior: 'instant', block: 'start' }));
   await page.waitForTimeout(150);
   const faqBefore = await page.evaluate(() => {
@@ -728,7 +723,7 @@ try {
   assert.equal(sectionOrderAndStory.chapterCount, 7, 'Open Story Notes must display the prologue, 5 chapters and the next steps');
   assert.deepEqual(await page.locator('#notes .story-tag').allTextContents().then(tags => tags.map(t => t.trim()).slice(-3)), ['CHAPTER 04', 'CHAPTER 05', 'NEXT']);
   assert.equal(sectionOrderAndStory.allOpenVisible, true, 'All 7 story sections must be openly visible');
-  console.log('PASS [5/11] XOR demo, FAQ zero-jump accordion, section order, and 5-part open story verified');
+  console.log('PASS [5/11] FAQ zero-jump accordion, section order, and 5-part open story verified');
 
   // [6] DEDICATED RECEIVE VIEW (#r) 3-STATE FULLSCREEN CAMERA + VIRTUAL CAMERA END-TO-END RECEIVE TEST
   await page.evaluate(() => { window.location.hash = '#r'; });

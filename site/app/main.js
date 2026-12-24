@@ -10,10 +10,10 @@ import {
   safeMimeType,
   sanitizeFilename,
   unpackBundle,
-} from '../sdk/bundle.js?v=64';
-import { renderQrSvg } from '../sdk/qr.js?v=64';
-import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=64';
-import { initEnding } from './letter.js?v=64';
+} from '../sdk/bundle.js?v=65';
+import { renderQrSvg } from '../sdk/qr.js?v=65';
+import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=65';
+import { initEnding } from './letter.js?v=65';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
@@ -91,10 +91,10 @@ function ensureOpticalLink() {
   if (!opticalLinkPromise) {
     opticalLinkPromise = (async () => {
       if (!globalThis.OpticalWasm) {
-        await loadClassicScript('./sdk/optical-wasm.js?v=64');
+        await loadClassicScript('./sdk/optical-wasm.js?v=65');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
-        await loadClassicScript('./sdk/opticallink.js?v=64');
+        await loadClassicScript('./sdk/opticallink.js?v=65');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
         throw new Error('送信エンジンの初期化に失敗しました。ページを再読み込みしてください。');
@@ -2163,7 +2163,7 @@ async function startCameraReceive() {
     };
 
     const attachWorker = () => {
-      worker = new Worker('./sdk/camera-worker.js?v=64');
+      worker = new Worker('./sdk/camera-worker.js?v=65');
       appState.rx.worker = worker;
       worker.onmessage = onWorkerMessage;
       worker.onerror = onWorkerError;
@@ -2735,41 +2735,6 @@ function init() {
   // Camera Receive Controls
   $('#btn-start-cam')?.addEventListener('click', () => void startCameraReceive());
   $('#btn-stop-cam')?.addEventListener('click', () => stopCameraReceive({ keepResult: true, restoreFocus: true }));
-
-  const demo = $('#xor-demo');
-  const equation = demo.closest('.decode-row').querySelector('.tile-strip');
-  const inputs = [...equation.querySelectorAll('.piece:not(.back) svg')];
-  const answer = equation.querySelector('.back svg');
-  // Superimpose the two actual bitmaps. Difference blending cancels coincident dots.
-  demo.addEventListener('click', () => {
-    const overlay = equation.querySelector('.xor-overlay');
-    if (overlay) {
-      overlay.remove();
-      demo.textContent = '模様を重ねてみる';
-      return;
-    }
-    const target = answer.getBoundingClientRect();
-    const layer = document.createElement('span');
-    layer.className = 'xor-overlay';
-    answer.parentNode.append(layer);
-    for (const input of inputs) {
-      const copy = input.cloneNode(true);
-      layer.append(copy);
-      if (!prefersReducedMotion()) {
-        const start = input.getBoundingClientRect();
-        copy.animate([{transform:'translateX('+(start.x-target.x)+'px)'},{transform:'translateX(0)'}],
-          {duration:850,easing:'ease-in-out'});
-      }
-    }
-    demo.textContent = '元に戻す';
-    if (!prefersReducedMotion()) {
-      setTimeout(() => {
-        if (!layer.isConnected) return;
-        layer.remove();
-        demo.textContent = 'もう一度重ねる';
-      }, 1750);
-    }
-  });
 
   const zoom = $('#figure-size');
   const view = $('#optic-view');

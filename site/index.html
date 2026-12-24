@@ -22,17 +22,17 @@
   <meta name="twitter:title" content="via0 — PC画面の光でスマートフォンへファイルを送る">
   <meta name="twitter:description" content="動くカラーコードが運ぶのはURLではなくファイルの中身そのものです。外部サーバーを1バイトも通らずに届きます。">
   <meta name="twitter:image" content="https://via0.lolipop-now.app/assets/og-image.png">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=64">
-  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=64">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=65">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=65">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="preload" href="./assets/fonts/dotgothic16-ui.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css?v=64">
-  <link rel="stylesheet" href="./styles/main.css?v=64">
-  <link rel="stylesheet" href="./styles/sky.css?v=64">
-  <link rel="stylesheet" href="./styles/letter.css?v=64">
-  <script src="./app/boot.js?v=64"></script>
+  <link rel="stylesheet" href="./styles/tokens.css?v=65">
+  <link rel="stylesheet" href="./styles/main.css?v=65">
+  <link rel="stylesheet" href="./styles/sky.css?v=65">
+  <link rel="stylesheet" href="./styles/letter.css?v=65">
+  <script src="./app/boot.js?v=65"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">送信エリアへ移動</a>
@@ -601,16 +601,16 @@
               </div>
 
               <div class="fountain-body">
-                <div class="decode-row"><div><h4><span>01</span>PCから送る</h4><p>A、B、C に加えて、A と B を組み合わせた復元用のデータも送ります。</p></div>
-                  <div class="tile-strip" aria-hidden="true"><span class="piece A"><svg viewBox="0 0 19 19" shape-rendering="crispEdges" fill="currentColor"><path d="M0 0h4v4h-4zM10 0h4v4h-4zM5 5h4v4h-4zM15 5h4v4h-4zM5 10h4v4h-4zM15 10h4v4h-4zM0 15h4v4h-4zM10 15h4v4h-4z"/></svg>A</span><span class="piece B"><svg viewBox="0 0 19 19" shape-rendering="crispEdges" fill="currentColor"><path d="M0 0h4v4h-4zM5 0h4v4h-4zM10 5h4v4h-4zM15 5h4v4h-4zM10 10h4v4h-4zM0 15h4v4h-4zM5 15h4v4h-4zM15 15h4v4h-4z"/></svg>B</span><span class="piece C"><svg viewBox="0 0 19 19" shape-rendering="crispEdges" fill="currentColor"><path d="M0 0h4v4h-4zM15 0h4v4h-4zM0 5h4v4h-4zM5 5h4v4h-4zM10 10h4v4h-4zM15 10h4v4h-4zM5 15h4v4h-4zM10 15h4v4h-4z"/></svg>C</span><span class="piece mix"><svg viewBox="0 0 19 19" shape-rendering="crispEdges" fill="currentColor"><path d="M5 0h4v4h-4zM10 0h4v4h-4zM5 5h4v4h-4zM10 5h4v4h-4zM5 10h4v4h-4zM10 10h4v4h-4zM15 10h4v4h-4zM5 15h4v4h-4zM10 15h4v4h-4zM15 15h4v4h-4z"/></svg><span>A <span class="xor">⊕</span> B</span></span></div>
+                <div class="decode-row"><div><h4><span>01</span>PCから送る</h4><p>A、B、C に加えて、A と B を足した「予備」も送ります。</p></div>
+                  <div class="tile-strip" aria-hidden="true"><span class="piece"><b>3</b>A</span><span class="piece"><b>5</b>B</span><span class="piece"><b>2</b>C</span><span class="piece mix"><b>8</b>予備<small>A＋B</small></span></div>
                 </div>
-                <div class="decode-row"><div><h4><span>02</span>B を読み落とす</h4><p>手ぶれで B が読めなくても、A と C と復元用のデータが残ります。</p></div>
-                  <div class="tile-strip" aria-hidden="true"><span class="piece A"><svg viewBox="0 0 19 19" shape-rendering="crispEdges" fill="currentColor"><path d="M0 0h4v4h-4zM10 0h4v4h-4zM5 5h4v4h-4zM15 5h4v4h-4zM5 10h4v4h-4zM15 10h4v4h-4zM0 15h4v4h-4zM10 15h4v4h-4z"/></svg>A</span><span class="piece missing"><i>×</i>B</span><span class="piece C"><svg viewBox="0 0 19 19" shape-rendering="crispEdges" fill="currentColor"><path d="M0 0h4v4h-4zM15 0h4v4h-4zM0 5h4v4h-4zM5 5h4v4h-4zM10 10h4v4h-4zM15 10h4v4h-4zM5 15h4v4h-4zM10 15h4v4h-4z"/></svg>C</span><span class="piece mix"><svg viewBox="0 0 19 19" shape-rendering="crispEdges" fill="currentColor"><path d="M5 0h4v4h-4zM10 0h4v4h-4zM5 5h4v4h-4zM10 5h4v4h-4zM5 10h4v4h-4zM10 10h4v4h-4zM15 10h4v4h-4zM5 15h4v4h-4zM10 15h4v4h-4zM15 15h4v4h-4z"/></svg><span>A <span class="xor">⊕</span> B</span></span></div>
+                <div class="decode-row"><div><h4><span>02</span>B を読み落とす</h4><p>手ぶれで B が読めなくても、A と予備は残っています。</p></div>
+                  <div class="tile-strip" aria-hidden="true"><span class="piece"><b>3</b>A</span><span class="piece missing"><i>×</i>B</span><span class="piece"><b>2</b>C</span><span class="piece mix"><b>8</b>予備</span></div>
                 </div>
-                <div class="decode-row"><div><h4><span>03</span>スマホで B を復元する</h4><p>A と復元用の模様を重ねて、両方にドットがあるところを消すと、読み落とした B と同じ模様が残ります。これが ⊕（XOR）という計算です。</p><button type="button" id="xor-demo">模様を重ねてみる</button></div>
-                  <div class="tile-strip" aria-hidden="true"><span class="piece A"><svg viewBox="0 0 19 19" shape-rendering="crispEdges" fill="currentColor"><path d="M0 0h4v4h-4zM10 0h4v4h-4zM5 5h4v4h-4zM15 5h4v4h-4zM5 10h4v4h-4zM15 10h4v4h-4zM0 15h4v4h-4zM10 15h4v4h-4z"/></svg>A</span><span>⊕</span><span class="piece mix"><svg viewBox="0 0 19 19" shape-rendering="crispEdges" fill="currentColor"><path d="M5 0h4v4h-4zM10 0h4v4h-4zM5 5h4v4h-4zM10 5h4v4h-4zM5 10h4v4h-4zM10 10h4v4h-4zM15 10h4v4h-4zM5 15h4v4h-4zM10 15h4v4h-4zM15 15h4v4h-4z"/></svg><span>A <span class="xor">⊕</span> B</span></span><span>＝</span><span class="piece back"><svg viewBox="0 0 19 19" shape-rendering="crispEdges" fill="currentColor"><path d="M0 0h4v4h-4zM5 0h4v4h-4zM10 5h4v4h-4zM15 5h4v4h-4zM10 10h4v4h-4zM0 15h4v4h-4zM5 15h4v4h-4zM15 15h4v4h-4z"/></svg>B</span></div>
+                <div class="decode-row"><div><h4><span>03</span>スマホで B を復元する</h4><p>予備の 8 から A の 3 を引くと、読み落とした B の 5 が分かります。</p></div>
+                  <div class="tile-strip" aria-hidden="true"><span class="piece mix"><b>8</b>予備</span><span>−</span><span class="piece"><b>3</b>A</span><span>＝</span><span class="piece back"><b>5</b>B</span></div>
                 </div>
-                <p class="route-note">仕組みを示すための簡単な例です。実際は1コマに複数のデータを載せます。復元に必要な情報がそろうと元のファイルに戻せます。</p>
+                <p class="route-note">分かりやすく足し算にした例です。実際はたくさんのデータをXOR（⊕）という計算で混ぜて予備を作ります。復元に必要な情報がそろうと元のファイルに戻せます。</p>
               </div>
             </div>
           </div>
@@ -1632,6 +1632,6 @@ requestAnimationFrame(render);</code></pre>
     </div>
   </footer>
 
-  <script type="module" src="./app/main.js?v=64"></script>
+  <script type="module" src="./app/main.js?v=65"></script>
 </body>
 </html>
