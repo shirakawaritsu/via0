@@ -3565,10 +3565,6 @@ html.is-tx-streaming .f-slot--recover {
   word-break: auto-phrase;
 }
 
-.story-body p + h3 {
-  margin-top: 56px;
-}
-
 .story-body p {
   font-size: 0.94rem;
   line-height: 1.96;
@@ -4898,6 +4894,8 @@ html.is-tx-streaming .f-slot--recover {
 .shutter-row {grid-template-columns:5.65rem minmax(0,1fr);gap:6px}
 .shutter-frames {gap:0}
 .shutter-frames span {padding:4px 0}
+.night-compare-grid .night-card .shutter-frames--shot span {background:#1f5fd1;border-color:#0e131d;color:#fff}
+.night-compare-grid .night-card .shutter-frames--slow span {grid-column:1/-1;background:#c8324a;border-color:#0e131d;color:#fff}
 .exposure-axis {background:#0e131d;position:relative;padding:4px 0}
 .exposure-axis span {display:block;height:9px}
 .exposure-axis::after {content:'';position:absolute;inset:0 auto 0 50%;border-left:1px dashed white}

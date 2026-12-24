@@ -34,29 +34,31 @@ via0 sends files from a computer screen to a phone camera. A QR code opens the r
 
 ## Real-Device Benchmarks (Actual Measurements in Dec 2026)
 
+### 31.5-inch monitor → iPhone 16e and Redmi Note 11
+
 The Gen-5 development harness used a 31.5-inch 4K 60 Hz matte IPS display. Of 131 final events, 114 were ordinary file transfers (109 iPhone, 5 Redmi). We excluded 17 transfers using a separate illustration codec. These logs cannot establish an overall success rate or SHA-256 verification for each run.
 
 | Receiving Device / Conditions | Mode / Size | Completed Runs | Median | Max (Shortest Time) |
 | --- | --- | ---: | ---: | ---: |
-| iPhone 16e (iOS 26 Safari / 60fps NV12) | Wide · 3.0 MB | 19 | **749 KB/s** (approx. 6.1 Mbps) | **1,090 KB/s** (2.69 s / approx. 8.9 Mbps) |
-| iPhone 16e (iOS 26 Safari / 60fps NV12) | Wide · 1.0 MB | 29 | **706 KB/s** | **941 KB/s** (1.04 s) |
-| iPhone 16e (iOS 26 Safari / 60fps NV12) | Square · 1.0 MB | 52 | **398 KB/s** | **499 KB/s** (1.96 s) |
-| iPhone 16e (iOS 26 Safari / 60fps NV12) | Square · 3.0 MB | 9 | **383 KB/s** | **481 KB/s** (6.09 s) |
-| Redmi Note 11 (Android Chrome / 30fps I420) | Square · 1.0 MB | 4 | **78 KB/s** | **110 KB/s** (8.91 s) |
-| Redmi Note 11 (same setup) | Wide · 1.0 MB | 1 | — | 38 KB/s (25.65 s, single observation) |
+| iPhone 16e (iOS 26 Safari / 60fps NV12) | Wide · 3.0 MB | 19 | **749 KiB/s** (approx. 6.1 Mbps) | **1,090 KiB/s** (2.69 s / approx. 8.9 Mbps) |
+| iPhone 16e (iOS 26 Safari / 60fps NV12) | Wide · 1.0 MB | 29 | **706 KiB/s** | **941 KiB/s** (1.04 s) |
+| iPhone 16e (iOS 26 Safari / 60fps NV12) | Square · 1.0 MB | 52 | **398 KiB/s** | **499 KiB/s** (1.96 s) |
+| iPhone 16e (iOS 26 Safari / 60fps NV12) | Square · 3.0 MB | 9 | **383 KiB/s** | **481 KiB/s** (6.09 s) |
+| Redmi Note 11 (Android Chrome / 30fps I420) | Square · 1.0 MB | 4 | **78 KiB/s** | **110 KiB/s** (8.91 s) |
+| Redmi Note 11 (same setup) | Wide · 1.0 MB | 1 | — | 38 KiB/s (25.65 s, single observation) |
 
-1 MB = 1,000,000 bytes. Rates use 1 KB = 1,024 bytes and count restored bytes including the header, from session recognition to reconstruction. Alignment, verification and saving are excluded. Of the 29 wide 1 MB iPhone runs, all 19 classified as landscape finished within two seconds (median 797 KB/s). The ten portrait runs had a median of 573 KB/s. Orientation was inferred from code angle. Redmi used 720p and 7.5 ms exposure.
+1 MB = 1,000,000 bytes. Rates use 1 KiB = 1,024 bytes and count restored bytes including the header, from session recognition to reconstruction. Alignment, verification and saving are excluded. Of the 29 wide 1 MB iPhone runs, all 19 classified as landscape finished within two seconds (median 797 KiB/s). The ten portrait runs had a median of 573 KiB/s. Orientation was inferred from code angle. Redmi used 720p and 7.5 ms exposure.
 
-### Glossy laptop screen (MacBook Air)
+### MacBook Air → iPhone 16e
 
 A separate series used the glossy built-in display of a MacBook Air (M2, 2022) at 60 Hz with Chrome 159, and an iPhone 16e with Safari 26.5. All 32 recorded wide 3.0 MB transfers finished and passed the SHA-256 checks. The phone was held sideways throughout. Distance and angle were varied by hand, so the set includes small and tilted views.
 
 | Code size in the camera frame | Runs | Median | Range |
 | --- | ---: | ---: | ---: |
-| 70% or more | 6 | **836 KB/s** (3.5 s) | 500–865 KB/s |
-| 60–70% | 14 | **613 KB/s** (4.8 s) | 302–855 KB/s |
-| Under 60% | 12 | **430 KB/s** (6.8 s) | 208–691 KB/s |
-| All | 32 | **611 KB/s** (4.8 s) | 208–865 KB/s |
+| 70% or more | 6 | **836 KiB/s** (3.5 s) | 500–865 KiB/s |
+| 60–70% | 14 | **613 KiB/s** (4.8 s) | 302–855 KiB/s |
+| Under 60% | 12 | **430 KiB/s** (6.8 s) | 208–691 KiB/s |
+| All | 32 | **611 KiB/s** (4.8 s) | 208–865 KiB/s |
 
 Code size is the longer side of the code, between its corner markers, divided by the longer side of the camera frame. **Filling the frame with the code was the clearest way to go faster**, as long as all four corners stay in view. The runs were not randomized, and small codes were tilted more often, so size and angle are not fully separated. Speed also varied at similar sizes. These rates count original file bytes, so do not pool them with the table above. See [local device measurements](./MEASUREMENTS.md) to record your own.
 
@@ -64,10 +66,10 @@ In a second session on the same setup, every run filled the camera view (75–96
 
 | Camera size | Runs | Median | Range |
 | --- | ---: | ---: | ---: |
-| 1920×1440 at 60 fps | 15 | **908 KB/s** (3.2 s) | 472–994 KB/s |
-| 1920×1080 at 60 fps | 13 | **853 KB/s** (3.4 s) | 431–923 KB/s |
+| 1920×1440 at 60 fps | 15 | **908 KiB/s** (3.2 s) | 472–994 KiB/s |
+| 1920×1080 at 60 fps | 13 | **853 KiB/s** (3.4 s) | 431–923 KiB/s |
 
-The gap between the two sizes is smaller than the spread between runs, so it does not show that 1920×1440 is faster. Four runs dropped to 431–536 KB/s despite a large code, for reasons still unknown. On this iPhone, Safari delivered larger sizes such as 4K at only 30 fps, and a 4K attempt was stopped at 48% after 42 seconds.
+The gap between the two sizes is smaller than the spread between runs, so it does not show that 1920×1440 is faster. Four runs dropped to 431–536 KiB/s despite a large code, for reasons still unknown. On this iPhone, Safari delivered larger sizes such as 4K at only 30 fps, and a 4K attempt was stopped at 48% after 42 seconds.
 
 **Unverified Environments (Future Challenges)**:
 - Glossy screens other than the MacBook Air above, and strong reflections

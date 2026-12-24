@@ -10,10 +10,10 @@ import {
   safeMimeType,
   sanitizeFilename,
   unpackBundle,
-} from '../sdk/bundle.js?v=61';
-import { renderQrSvg } from '../sdk/qr.js?v=61';
-import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=61';
-import { initEnding } from './letter.js?v=61';
+} from '../sdk/bundle.js?v=62';
+import { renderQrSvg } from '../sdk/qr.js?v=62';
+import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=62';
+import { initEnding } from './letter.js?v=62';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
@@ -91,10 +91,10 @@ function ensureOpticalLink() {
   if (!opticalLinkPromise) {
     opticalLinkPromise = (async () => {
       if (!globalThis.OpticalWasm) {
-        await loadClassicScript('./sdk/optical-wasm.js?v=61');
+        await loadClassicScript('./sdk/optical-wasm.js?v=62');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
-        await loadClassicScript('./sdk/opticallink.js?v=61');
+        await loadClassicScript('./sdk/opticallink.js?v=62');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
         throw new Error('送信エンジンの初期化に失敗しました。ページを再読み込みしてください。');
@@ -2163,7 +2163,7 @@ async function startCameraReceive() {
     };
 
     const attachWorker = () => {
-      worker = new Worker('./sdk/camera-worker.js?v=61');
+      worker = new Worker('./sdk/camera-worker.js?v=62');
       appState.rx.worker = worker;
       worker.onmessage = onWorkerMessage;
       worker.onerror = onWorkerError;
@@ -2803,7 +2803,7 @@ function init() {
       btn.setAttribute('aria-pressed', String(btn.dataset.txShape === 'standard'));
     }
     const startTxBtn = $('#btn-start-tx');
-    if (startTxBtn) startTxBtn.textContent = '光コードを映して確認する';
+    if (startTxBtn) startTxBtn.textContent = 'カラーコードを映して確認する';
   }
 
   renderSendFiles();

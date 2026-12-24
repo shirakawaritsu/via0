@@ -22,17 +22,17 @@
   <meta name="twitter:title" content="via0 — PC画面の光でスマートフォンへファイルを送る">
   <meta name="twitter:description" content="動くカラーコードが運ぶのはURLではなくファイルの中身そのものです。外部サーバーを1バイトも通らずに届きます。">
   <meta name="twitter:image" content="https://via0.lolipop-now.app/assets/og-image.png">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=61">
-  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=61">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=62">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=62">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="preload" href="./assets/fonts/dotgothic16-ui.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css?v=61">
-  <link rel="stylesheet" href="./styles/main.css?v=61">
-  <link rel="stylesheet" href="./styles/sky.css?v=61">
-  <link rel="stylesheet" href="./styles/letter.css?v=61">
-  <script src="./app/boot.js?v=61"></script>
+  <link rel="stylesheet" href="./styles/tokens.css?v=62">
+  <link rel="stylesheet" href="./styles/main.css?v=62">
+  <link rel="stylesheet" href="./styles/sky.css?v=62">
+  <link rel="stylesheet" href="./styles/letter.css?v=62">
+  <script src="./app/boot.js?v=62"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">送信エリアへ移動</a>
@@ -94,7 +94,7 @@
             </div>
           </div>
           <div class="hero-preview-body">
-            <canvas id="hero-visual" width="420" height="224" aria-label="PC画面の光コードからスマートフォンカメラへファイルが直接届くドット絵アニメーション"></canvas>
+            <canvas id="hero-visual" width="420" height="224" aria-label="PC画面のカラーコードからスマホのカメラへファイルが直接届くドット絵アニメーション"></canvas>
           </div>
         </aside>
         </div>
@@ -220,7 +220,7 @@
 
             <!-- Single-Column 3-Step Optical Sender (01 Choose -> 02 Open Phone -> 03 Stream) -->
             <div class="pc-stage-box" id="pc-stage-box">
-              <div class="mobile-preview-banner" id="mobile-preview-banner" role="note" aria-label="スマートフォン向けのご案内">
+              <div class="mobile-preview-banner" id="mobile-preview-banner" role="note" aria-label="スマホ向けのご案内">
                 <div class="mobile-preview-copy">
                   <span class="mobile-preview-badge">PC送信画面</span>
                   <p class="mobile-preview-text">スマホでも下のサンプルを選ぶと、PCに映すカラーコードを試せます。</p>
@@ -352,7 +352,7 @@
                     <ol class="phone-guide-steps">
                       <li>
                         <span class="phone-guide-num">01</span>
-                        <span>白黒QRをスマートフォンの標準カメラで読み取り、受信専用ページを開きます。</span>
+                        <span>白黒QRをスマホの標準カメラで読み取り、受信専用ページを開きます。</span>
                       </li>
                       <li>
                         <span class="phone-guide-num">02</span>
@@ -775,9 +775,9 @@ requestAnimationFrame(render);</code></pre>
         <div class="oss-summary-grid">
           <div class="oss-summary-card oss-summary-card--lead">
             <span class="ink-chip">強み</span>
-            <strong>iPhone 16eで3 MBを約4秒で復元</strong>
+            <strong>iPhone 16eで3 MBを約3秒で復元</strong>
             <p>
-              31.5インチの60Hz液晶を手持ちのiPhone 16eで撮影しました。3 MBのワイド転送で、スマホがデータを認識してから復元するまでの中央値は3.91秒。19回のうち14回は5秒以内に復元できました。
+              MacBook Airの画面を手持ちのiPhone 16eで大きく映すと、15回の中央値は3.23秒でした。31.5インチのモニターから受け取った19回では3.91秒です。どちらも3 MBのワイド転送で、スマホがデータを認識してから復元するまでの時間です。
             </p>
           </div>
           <div class="oss-summary-card oss-summary-card--lead">
@@ -801,7 +801,7 @@ requestAnimationFrame(render);</code></pre>
           <div class="pc-win oss-table-wrap">
             <div class="pc-bar">
               <div class="pc-bar-left">
-                <span>benchmark.matrix · 公開値と実測の比較（2026年12月確認）</span>
+                <span>benchmark.matrix · 公表値と実測の比較（2026年12月確認）</span>
               </div>
             </div>
             <div class="oss-table-scroll">
@@ -820,7 +820,7 @@ requestAnimationFrame(render);</code></pre>
                 <td data-label="ツール / 方式"><strong>連続白黒QR系</strong><span class="oss-sub">txqr / ShadowCat 等</span></td>
                 <td data-label="送り方"><div class="oss-method-cell"><figure class="oss-code-thumb" aria-hidden="true"><img src="./assets/compare-qr.png?v=41" alt="" width="240" height="160" loading="lazy" decoding="async"></figure><span class="oss-method-text">白黒QRコードを1枚ずつ連続表示（1bit）</span></div></td>
                 <td data-label="受信に要るもの"><span class="oss-req-pill">ブラウザ / 専用アプリ</span><span class="oss-req-note">単一HTML版もあり</span></td>
-                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num">毎秒3コマ</span><span class="oss-speed-note">ShadowCatの標準設定で1コマ500文字。ファイルの転送速度は未比較</span></td>
+                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num">毎秒3コマ</span><span class="oss-speed-note">ShadowCatの標準設定では1コマ500文字です。約0.83 KB/sは公開元の計算による目安で、実測ではありません。</span></td>
                 <td data-label="得意なこと・向かない点">ShadowCatは単一のHTMLで動作。読み落としたQRは次の周回で補います。</td>
               </tr>
               <tr>
@@ -848,7 +848,7 @@ requestAnimationFrame(render);</code></pre>
                 <td data-label="ツール / 方式"><strong>via0</strong><span class="oss-sub">いまの第5世代（Gen-5）· MIT</span></td>
                 <td data-label="送り方"><div class="oss-method-cell"><figure class="oss-code-thumb" aria-hidden="true"><img src="./assets/compare-via0.webp?v=56" alt="" width="240" height="160" loading="lazy" decoding="async"></figure><span class="oss-method-text">明るさと色の小タイル＋毎フレーム色補正（噴水符号）</span></div></td>
                 <td data-label="受信に要るもの"><span class="oss-req-pill oss-req-pill--via0">標準ブラウザのみ</span><span class="oss-req-note">Wasm本体 約381 KiB・外部依存0</span></td>
-                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num oss-speed-num--via0">749 KiB/s <span class="oss-speed-tag">iPhone 16e（3 MB・ワイド）</span></span><span class="oss-speed-num oss-speed-num--sub">78 KiB/s <span class="oss-speed-tag">Redmi Note 11（1 MB・正方形）</span></span><span class="oss-speed-note">2026年12月の実測中央値。スマホを手に持って60Hz液晶を撮影し、転送時にファイルを圧縮せずに測りました。</span></td>
+                <td data-label="公表値・実測（条件別）"><span class="oss-speed-num oss-speed-num--via0">908 KiB/s <span class="oss-speed-tag">（MacBook Air → iPhone 16e・中央値）</span></span><span class="oss-speed-num oss-speed-num--sub">最大 1,090 KiB/s <span class="oss-speed-tag">（31.5インチのモニター → iPhone 16e・最速の1回）</span></span><span class="oss-speed-note">2026年12月の実測です。どちらも3 MBのワイドを圧縮せずに送り、手持ちで受信しました。908 KiB/sは大きく映した15回の中央値です。31.5インチのモニターから送ったときの中央値は、iPhone 16eで749 KiB/s、Redmi Note 11で78 KiB/s（1 MB・正方形）です。</span></td>
                 <td data-label="得意なこと・向かない点">専用アプリなしで受信できます。実機で試したのは2機種で、ファイルの圧縮や暗号化には対応していません。</td>
               </tr>
               </tbody>
@@ -878,8 +878,8 @@ requestAnimationFrame(render);</code></pre>
           <div class="narrative-col measure-block" id="results">
             <div class="measure-ledger">
               <div class="measure-row measure-row--real">
-                <h3 class="measure-tag">iPhone 16e（60fps）</h3>
-                <p>31.5インチの4Kモニター（60Hz）に映し、iPhoneを手に持って受信しました。</p>
+                <h3 class="measure-tag">31.5インチのモニター → iPhone 16e</h3>
+                <p>4Kモニター（60Hz）に映し、iPhone（60fps）を手に持って受信しました。</p>
                 <table class="measure-table tabular" aria-label="iPhone 16e 実機計測の条件別結果">
                   <thead>
                     <tr>
@@ -892,8 +892,8 @@ requestAnimationFrame(render);</code></pre>
                   <tbody>
                     <tr>
                       <td>ワイド · 3.0 MB</td>
-                      <td data-label="中央値"><strong>749 KiB/s</strong><span class="measure-unit-sub">（3.91秒 / 約6.1 Mbps）</span></td>
-                      <td data-label="最大">1,090 KiB/s<span class="measure-unit-sub">（2.69秒 / 約8.9 Mbps）</span></td>
+                      <td data-label="中央値"><strong>749 KiB/s</strong><span class="measure-unit-sub">（3.91秒）</span></td>
+                      <td data-label="最大">1,090 KiB/s<span class="measure-unit-sub">（2.69秒）</span></td>
                       <td>19回</td>
                     </tr>
                     <tr>
@@ -918,12 +918,12 @@ requestAnimationFrame(render);</code></pre>
                 </table>
               </div>
               <div class="measure-row measure-row--real">
-                <h3 class="measure-tag">MacBook Airの画面 → iPhone 16e</h3>
-                <p>光沢のある内蔵画面（60Hz）でも受信できました。3 MBのワイドをできるだけ大きく映した28回は、すべて元のファイルと一致しています。カメラの画質は自動で選ばれるので、設定は要りません。</p>
+                <h3 class="measure-tag">MacBook Air → iPhone 16e</h3>
+                <p>光沢のある内蔵画面（60Hz）でも、iPhone（60fps）で受信できました。3 MBのワイドをできるだけ大きく映した28回は、すべて元のファイルと一致しています。1920×1440と1920×1080はカメラの設定で、測るときに切り替えました。ふだんは自動で選ばれるので、設定は要りません。</p>
                 <table class="measure-table tabular" aria-label="MacBook AirからiPhone 16eへの実機計測の結果">
                   <thead>
                     <tr>
-                      <th scope="col">カメラの設定</th>
+                      <th scope="col">条件</th>
                       <th scope="col">中央値</th>
                       <th scope="col">最大（最短）</th>
                       <th scope="col">回数</th>
@@ -931,13 +931,13 @@ requestAnimationFrame(render);</code></pre>
                   </thead>
                   <tbody>
                     <tr>
-                      <td>1920×1440</td>
+                      <td>ワイド · 3.0 MB · 1920×1440</td>
                       <td data-label="中央値"><strong>908 KiB/s</strong><span class="measure-unit-sub">（3.23秒）</span></td>
                       <td data-label="最大">994 KiB/s<span class="measure-unit-sub">（2.95秒）</span></td>
                       <td>15回</td>
                     </tr>
                     <tr>
-                      <td>1920×1080</td>
+                      <td>ワイド · 3.0 MB · 1920×1080</td>
                       <td data-label="中央値"><strong>853 KiB/s</strong><span class="measure-unit-sub">（3.43秒）</span></td>
                       <td data-label="最大">923 KiB/s<span class="measure-unit-sub">（3.17秒）</span></td>
                       <td>13回</td>
@@ -946,25 +946,25 @@ requestAnimationFrame(render);</code></pre>
                 </table>
               </div>
               <div class="measure-row measure-row--real">
-                <h3 class="measure-tag">Redmi Note 11（30fps）</h3>
-                <p>1 MBの正方形を4回復元でき、<strong>中央値は78 KiB/s、最短は8.91秒</strong>でした。iPhone 16eよりかなり遅くなります。</p>
+                <h3 class="measure-tag">31.5インチのモニター → Redmi Note 11</h3>
+                <p>30fpsで撮るスマホです。1 MBの正方形を4回復元でき、<strong>中央値は78 KiB/s、最短は8.91秒</strong>でした。iPhone 16eよりかなり遅くなります。</p>
               </div>
               <details class="measure-extra">
                 <summary>測り方と集計の条件</summary>
                 <div class="measure-row measure-row--real">
-                  <h4 class="measure-tag">iPhone 16e（60fps）</h4>
-                  <p>31.5インチの4K非光沢IPSモニター（60Hz）とiOS 26のSafariで測りました。開発用のGen-5計測ページで1 MBと3 MBのテストデータを送り、復元できた109件を集計しました。</p>
-                <p class="measure-subnote">1 MBのワイドを横向きで受け取った19件は、すべて2秒以内に復元できました。中央値は横向きで797 KiB/s、縦向きで573 KiB/s（10件）。向きは受信時のコードの角度から判定しました。</p>
+                  <h4 class="measure-tag">31.5インチのモニター → iPhone 16e</h4>
+                  <p>31.5インチの4K非光沢IPSモニター（60Hz）とiOS 26のSafari（60fps）で測りました。開発用のGen-5計測ページで1 MBと3 MBのテストデータを送り、復元できた109回を集計しました。</p>
+                <p class="measure-subnote">1 MBのワイドを横向きで受け取った19回は、すべて2秒以内に復元できました。中央値は横向きで797 KiB/s、縦向きで573 KiB/s（10回）。向きは受信時のコードの角度から判定しました。</p>
                 </div>
                 <div class="measure-row measure-row--real">
                   <h4 class="measure-tag">MacBook Air → iPhone 16e</h4>
                   <p>MacBook Air（M2・2022年）のChromeからiPhone 16eのSafari（どちらも60fps）へ、スマホを横持ちで送りました。小さく映した回や斜めの回も含む別の32回もすべて一致し、中央値は611 KiB/sでした。大きく映しても431〜536 KiB/sに落ちた回が28回中4回あり、原因は分かっていません。速度はファイル本体の容量だけで計算しています。</p>
                 </div>
                 <div class="measure-row measure-row--real">
-                  <h4 class="measure-tag">Redmi Note 11（30fps）</h4>
-                  <p>31.5インチのモニターを使い、AndroidのChrome（720p、露光時間7.5 ms）で1 MBを受信しました。正方形は4件、中央値78 KiB/s、最大110 KiB/s（最短8.91秒）でした。ワイドは1件で38 KiB/s（25.65秒）です。</p>
+                  <h4 class="measure-tag">31.5インチのモニター → Redmi Note 11</h4>
+                  <p>31.5インチのモニターを使い、AndroidのChrome（30fps・720p、露光時間7.5 ms）で1 MBを受信しました。正方形は4回、中央値78 KiB/s、最大110 KiB/s（最短8.91秒）でした。ワイドは1回で38 KiB/s（25.65秒）です。</p>
                 </div>
-                <p class="measure-footnote">※via0の実測では1 MB＝100万バイト、1 KiB＝1,024バイトです。受信側がセッションを認識してから復元するまでの時間で、復元データ量（MacBook Air以外はヘッダー込み）を割りました。「最大」も転送1回全体の平均です。位置合わせと復元後の照合・保存は含みません。以下は31.5インチのモニターでの記録についてです。開発中の受信完了通知131件のうち通常のファイル転送114件を集計し、イラスト専用の17件は除外しました。全試行の成功率や各回のSHA-256照合結果は、この記録からは確認できません。</p>
+                <p class="measure-footnote">※via0の実測では1 MB＝100万バイト、1 KiB＝1,024バイトです。受信側がセッションを認識してから復元するまでの時間で、復元データ量（MacBook Air以外はヘッダー込み）を割りました。「最大」も転送1回全体の平均です。位置合わせと復元後の照合・保存は含みません。以下は31.5インチのモニターでの記録についてです。開発中の受信完了通知131件のうち通常のファイル転送114回を集計し、イラスト専用の17回は除外しました。全試行の成功率や各回のSHA-256照合結果は、この記録からは確認できません。</p>
               </details>
               <details class="measure-extra">
                 <summary>シミュレータの結果と未検証の環境</summary>
@@ -1008,7 +1008,7 @@ requestAnimationFrame(render);</code></pre>
               <summary>どの端末やブラウザで使えますか？</summary>
               <div class="faq-ans">
                 <div class="faq-ans-inner">
-                  <p>送信にはPCのブラウザ、受信にはカメラを使えるスマホのブラウザが必要です。実機で計測したのはiPhone 16e（Safari・60fps）とRedmi Note 11（Chrome・30fps）の2機種です。どちらもワイドと正方形で受信できました。時間の目安はiPhone 16eが基準で、機種や撮影条件によっては大幅に長くなります。</p>
+                  <p>送信にはPCのブラウザ、受信にはカメラを使えるスマホのブラウザが必要です。実機で計測したのはiPhone 16e（Safari・60fps）とRedmi Note 11（Chrome・30fps）の2機種です。どちらもワイドと正方形で受信できました。送る側の画面は31.5インチの4KモニターとMacBook Airで試しています。時間の目安はiPhone 16eが基準で、機種や撮影条件によっては大幅に長くなります。</p>
                 </div>
               </div>
             </details>
@@ -1426,7 +1426,7 @@ requestAnimationFrame(render);</code></pre>
                       <span class="night-bar-num">2.69秒</span>
                     </div>
                   </div>
-                  <p class="night-card-note">Gen-5はワイド転送が完了した19件の集計です。旧版（Gen-3.1）は参考記録です。</p>
+                  <p class="night-card-note">Gen-5はワイド転送が完了した19回の集計です。旧版（Gen-3.1）は参考記録です。</p>
                   </div>
                 </div>
                 <div class="pc-win night-card">
@@ -1459,16 +1459,87 @@ requestAnimationFrame(render);</code></pre>
               <span class="story-rail-sub">公開する前に</span>
             </div>
             <div class="story-body">
-              <h3>どこまで確かめたら公開していいのか</h3>
+              <h3>試せていないことも書いておく</h3>
               <p>Redmi Note 11が止まった原因のひとつは、こちらが映像の向きを取り違えていたことでした。動作の遅いスマホだから、で片づけていたら見つからなかった原因です。</p>
               <p>そういえば最初の試作もシミュレータでは全部通っていたのに、実際にスマホをかざしたら本番の画像がいつまでも届かなかったわけで、手元で一度動いたところでどこまで大丈夫と言っていいのか分かりません。</p>
               <p>人に使ってもらうものなので、送るファイルはこちらのサーバーで預からない作りにしました。ファイル名の扱いや容量の上限、届いたファイルが元と一致するかどうかも、コードを直すたびに自動でテストできるようにしました。</p>
               <p>それでも実際にモニターにかざして試せたスマホは手元の2台だけです。このページにはどの画面とどのスマホで測ったのか、どこからがシミュレータでの話なのか、まだ試せていないことも含めて書いておくことにしました。</p>
-              <h3>どこまで近づけていいのか</h3>
+            </div>
+          </article>
+
+          <article id="chapter-05" class="story-chapter story-chapter--divided">
+            <div class="story-rail">
+              <span class="story-tag">CHAPTER 05</span>
+              <span class="story-rail-sub">公開してからの測り直し</span>
+            </div>
+            <div class="story-body">
+              <h3>カメラぎりぎりまで映したら速い気がした</h3>
               <p>喫茶店に持ってきていたMacBook AirとiPhoneでも測ってみました。3 MBのファイルが3秒ほどで届くめちゃくちゃ速い回があったのに、そのあと普通に映しても5秒くらいかかります。なんでだろう、と思いました。</p>
-              <p>カメラに写る範囲がどこからどこまでなのかも分かりません。左右に文字やボタンがかぶっていたからです。そこで映像を横幅いっぱいにして、ここまで映して大丈夫という白い印を四隅に付けました。</p>
-              <p>測り直しているうちに、カメラのぎりぎりくらいの大きさで読み込むと速い気がしてきました。AIに記録を調べてもらうと、その5回はどれも3.5秒前後で届いています。気のせいではなかったみたいです。近づけていいのは、白い印いっぱいまででした。</p>
-              <p>もっと速くしたくて4Kでも撮ってみましたが、明らかに遅くて途中でやめました。画面の模様は1秒に60回変わるのに、iPhoneのSafariでは4Kだと30コマしか撮れません。1コマに前後の模様が混ざっていたようです。大きく映しても遅い回はまだたまにあって、理由は分かっていません。</p>
+              <p>受信画面を見ても、カメラに写る範囲がどこからどこまでなのか分かりません。映像の左右に文字やボタンがかぶっていたからです。そこで映像を横幅いっぱいに広げて、ここまで映して大丈夫という白い印を四隅に付けました。</p>
+              <p>測り直しているうちに、コードをカメラにぎりぎり入るくらいの大きさで映すと速い気がしてきました。AIに記録を調べてもらうと、そうやって映した5回はどれも3.5秒前後で届いています。気のせいではなかったみたいです。近づけていいのは白い印いっぱいまででした。</p>
+              <p>もっと速くしたくて4Kでも撮ってみましたが、明らかに遅くて途中でやめました。画面の模様は1秒に60回変わるのに、iPhoneのSafariでは4Kだと1秒に30枚しか撮れません。1枚に前後の模様が混ざっていたようです。大きく映しても遅い回はまだたまにあって、理由は分かっていません。</p>
+              <div class="night-compare-grid" role="region" aria-label="映した大きさと受信時間、4Kで撮れるコマ数の図解">
+                <div class="pc-win night-card">
+                  <div class="pc-bar"><div class="pc-bar-left"><span>映した大きさ · 3 MBの受信時間</span></div></div>
+                  <div class="night-card-body">
+                  <div class="night-stat-bars">
+                    <div class="night-bar-item">
+                      <span class="night-bar-cap">60%未満</span>
+                      <div class="night-bar-track"><span class="night-bar-fill night-bar-fill--old" style="width:100%"></span></div>
+                      <span class="night-bar-num">6.8秒</span>
+                    </div>
+                    <div class="night-bar-item">
+                      <span class="night-bar-cap">60〜70%</span>
+                      <div class="night-bar-track"><span class="night-bar-fill night-bar-fill--old" style="width:70.2%"></span></div>
+                      <span class="night-bar-num">4.8秒</span>
+                    </div>
+                    <div class="night-bar-item">
+                      <span class="night-bar-cap">70%以上</span>
+                      <div class="night-bar-track"><span class="night-bar-fill night-bar-fill--new" style="width:51.4%"></span></div>
+                      <span class="night-bar-num night-bar-num--hi">3.5秒</span>
+                    </div>
+                  </div>
+                  <p class="night-card-note">MacBook AirからiPhone 16eで受け取った32回を、映した大きさで分けた中央値です（上から12回、14回、6回）。割合は、カメラ映像の長辺を100%としたときのコードの長辺の長さです。小さく映した回ほど斜めも多く、大きさだけの差とは言い切れません。</p>
+                  </div>
+                </div>
+                <div class="pc-win night-card">
+                  <div class="pc-bar"><div class="pc-bar-left"><span>4K · 画面2コマのあいだに撮れる枚数</span></div></div>
+                  <div class="night-card-body">
+                  <div class="shutter-diagram">
+                    <div class="shutter-row">
+                      <span class="shutter-lbl">画面 60 Hz</span>
+                      <div class="shutter-frames"><span>1コマ目</span><span>2コマ目</span></div>
+                    </div>
+                    <div class="shutter-row">
+                      <span class="shutter-lbl">1920×1440</span>
+                      <div class="shutter-frames shutter-frames--shot"><span>1枚目</span><span>2枚目</span></div>
+                    </div>
+                    <div class="shutter-row">
+                      <span class="shutter-lbl">4K</span>
+                      <div class="shutter-frames shutter-frames--slow"><span>1枚だけ</span></div>
+                    </div>
+                  </div>
+                  <p class="night-card-note">iPhone 16eのSafariでは、1920×1440は毎秒60枚、4Kは毎秒30枚でした。4Kでの受信は42秒で48%まで進んだところでやめています。</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article id="story-next" class="story-chapter story-chapter--divided">
+            <div class="story-rail">
+              <span class="story-tag">NEXT</span>
+              <span class="story-rail-sub">これから</span>
+            </div>
+            <div class="story-body">
+              <h3>アプリで約2秒に近づけたい</h3>
+              <p>次はiPhoneのアプリを作って測ってみるつもりです。Safariでは触れなかったカメラの設定も変えられるので、試したいことが3つあります。</p>
+              <ol class="story-points">
+                <li><span class="story-point-num">01</span><span><strong>光を取り込む時間を短く固定する</strong><br>1枚に前後の模様が混ざりにくくなるはずです。それで遅い回が減れば、原因はここにあったと考えられます。短くしすぎると、今度は暗くて読めなくなるかもしれません。</span></li>
+                <li><span class="story-point-num">02</span><span><strong>4Kを1秒に60枚で撮る</strong><br>画面の1コマに1枚ずつ撮れるので、Safariのときのように半分にはなりません。模様が細かく写るぶん、読み落としも減りそうです。</span></li>
+                <li><span class="story-point-num">03</span><span><strong>1秒に120枚で撮る</strong><br>画面の1コマに2枚撮れるので、片方に前後の模様が混ざっても、もう片方で読めるかもしれません。</span></li>
+              </ol>
+              <p>今の模様を1コマも落とさずに読めたとすると、3 MBは計算では約2秒で届きます。ブラウザ版の中央値は3.23秒なので、アプリでどこまで近づけるのか見てみたいです。アプリなしで使えるところまでは来たので、ブラウザ版もこのまま速くしていきます。</p>
             </div>
 
           </article>
@@ -1563,6 +1634,6 @@ requestAnimationFrame(render);</code></pre>
     </div>
   </footer>
 
-  <script type="module" src="./app/main.js?v=61"></script>
+  <script type="module" src="./app/main.js?v=62"></script>
 </body>
 </html>

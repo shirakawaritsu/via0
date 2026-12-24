@@ -725,8 +725,9 @@ try {
   assert.deepEqual(sectionOrderAndStory.ids, ['tool', 'principle', 'oss', 'faq', 'notes']);
   assert.equal(sectionOrderAndStory.faqBeforeNotes, true, 'FAQ must come before Open Story Notes');
   assert.equal(sectionOrderAndStory.notesDetailsCount, 0, 'Open Story Notes must have 0 collapsed <details>');
-  assert.equal(sectionOrderAndStory.chapterCount, 5, 'Open Story Notes must display all 5 chapters (Prologue + 4 Chapters)');
-  assert.equal(sectionOrderAndStory.allOpenVisible, true, 'All 5 story chapters must be openly visible');
+  assert.equal(sectionOrderAndStory.chapterCount, 7, 'Open Story Notes must display the prologue, 5 chapters and the next steps');
+  assert.deepEqual(await page.locator('#notes .story-tag').allTextContents().then(tags => tags.map(t => t.trim()).slice(-3)), ['CHAPTER 04', 'CHAPTER 05', 'NEXT']);
+  assert.equal(sectionOrderAndStory.allOpenVisible, true, 'All 7 story sections must be openly visible');
   console.log('PASS [5/11] XOR demo, FAQ zero-jump accordion, section order, and 5-part open story verified');
 
   // [6] DEDICATED RECEIVE VIEW (#r) 3-STATE FULLSCREEN CAMERA + VIRTUAL CAMERA END-TO-END RECEIVE TEST
@@ -1146,7 +1147,7 @@ try {
         overflow: document.documentElement.scrollWidth > window.innerWidth,
       }));
       assert.equal(mobStep2.noteVisible, true, 'Mobile Step 02 note must be visible on touch smartphone');
-      assert.equal(mobStep2.startBtnText, '光コードを映して確認する');
+      assert.equal(mobStep2.startBtnText, 'カラーコードを映して確認する');
       assert.equal(mobStep2.overflow, false, 'Mobile Step 02 must have zero horizontal overflow');
 
       await vPage.click('#btn-start-tx');
