@@ -88,7 +88,7 @@ export function measurementAsset(path, source) {
   after('const bundle = await unpackBundle(bytes);', 'if (gen === appState.rxGen) meter.verified(run, bundle);');
   patch("stopCameraReceive({ keepResult: false, restoreFocus: true });\n    showRxError(err.message",
     "meter.fail(run, 'verification-error');\n    stopCameraReceive({ keepResult: false, restoreFocus: true });\n    showRxError(err.message");
-  after('worker.onerror = () => {\n      if (gen !== appState.rxGen) return;', "meter.stop('worker-error');");
+  after('const onWorkerError = () => {\n      if (gen !== appState.rxGen) return;', "meter.stop('worker-error');");
   after("const denied = err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError';",
     "meter.stop(denied ? 'permission-denied' : 'camera-error');");
   after('function stopCameraReceive({ keepResult = false, restoreFocus = false } = {}) {', 'meter.stop();');

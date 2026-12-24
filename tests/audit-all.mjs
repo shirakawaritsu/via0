@@ -834,6 +834,53 @@ try {
   await page.waitForFunction(() => document.documentElement.dataset.view === 'site', null, { timeout: 5000 });
   console.log(`PASS [6/11] Dedicated Receive View (#r) contrast + Virtual Camera E2E verified (0 errors, ${rxE2e.metrics.map(m => `${m.label}:${m.val}`).join(' · ')})`);
 
+  // [6a] A crashed decoder restarts once by itself; repeated crashes stop with a message
+  for (const crashes of [1, 99]) {
+    const crashCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const crashPage = await crashCtx.newPage();
+    crashPage.on('pageerror', e => errors.push(`crash pageerror: ${e.message}`));
+    let workers = 0;
+    await crashCtx.route('**/sdk/camera-worker.js*', async route => {
+      const response = await route.fetch();
+      const crash = "\nOpticalLink.BinaryDecoder.prototype.pushLuma = () => { throw new WebAssembly.RuntimeError('unreachable'); };";
+      await route.fulfill({ response, body: await response.text() + (++workers <= crashes ? crash : '') });
+    });
+    await crashPage.goto(`${baseUrl}/#r`, { waitUntil: 'networkidle' });
+    await crashPage.evaluate(async () => {
+      await globalThis.__via0EnsureOpticalLink();
+      const { packBundle } = await import('./sdk/bundle.js');
+      const { packet } = await packBundle([{ name: 'after-crash.txt', type: 'text/plain', bytes: new TextEncoder().encode('recovered') }]);
+      const enc = new globalThis.OpticalLink.BinaryEncoder(packet, { mode: 'standard', displayFps: 30 });
+      const src = Object.assign(document.createElement('canvas'), { width: enc.width, height: enc.height });
+      const cam = Object.assign(document.createElement('canvas'), { width: 960, height: 960 });
+      const draw = () => {
+        src.getContext('2d').putImageData(enc.nextFrame(), 0, 0);
+        const c = cam.getContext('2d');
+        c.fillStyle = '#f3f6fa';
+        c.fillRect(0, 0, 960, 960);
+        c.drawImage(src, 68, 68, 824, 824);
+      };
+      draw();
+      setInterval(draw, 33);
+      const stream = cam.captureStream(30);
+      Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: async () => stream } });
+    });
+    await crashPage.click('#btn-start-cam');
+    if (crashes === 1) {
+      await crashPage.waitForSelector('#rx-result-host .verified-banner', { timeout: 15000 });
+      assert.deepEqual(await crashPage.locator('#rx-result-host .file-name').allTextContents(), ['after-crash.txt']);
+      assert.equal(workers, 2, 'One crash must start exactly one replacement worker');
+      assert.equal(await crashPage.textContent('#rx-error'), '');
+    } else {
+      await crashPage.waitForFunction(() => document.querySelector('#rx-error').textContent.includes('読み取り処理でエラー'), null, { timeout: 15000 });
+      assert.equal(workers, 3, 'Repeated crashes must stop after two restarts');
+      assert.equal(await crashPage.locator('#cam-viewport').isHidden(), true, 'Camera must close after repeated crashes');
+      assert.equal(await crashPage.locator('#btn-start-cam').isVisible(), true, 'Start button must return after repeated crashes');
+    }
+    await crashCtx.close();
+  }
+  console.log('PASS [6a] Decoder crash recovery and repeated-crash message verified');
+
   // [6b] Epilogue: the paint window sends untitled.png, and /?view=art#r shows it whole as a picture
   {
     const artCtx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });

@@ -705,6 +705,10 @@ impl Receiver {
         }
         self.sequence = self.sequence.wrapping_add(1);
         let nt = w.layout.nx * w.layout.ny;
+        // `warp` can be gone before a session starts, so compare the stored frames too.
+        if self.hist.last().is_some_and(|frame| frame.len() != nt) {
+            self.hist.clear();
+        }
         if self.seen.len() != nt {
             self.seen = vec![[-1e9; 4]; nt];
             self.quiet = 0;
@@ -1407,5 +1411,49 @@ impl Receiver {
         self.warp = Some(w);
         self.layers[0].flush_bridges();
         self.layers[1].flush_bridges();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Aiming can misread one wide frame as square. The next correct frame then
+    // meets a history of 100 tiles instead of 144.
+    #[test]
+    fn layout_change_before_a_session_drops_the_old_history() {
+        let data: Vec<u8> = (0..60_000u32).map(|i| mix(i) as u8).collect();
+        let mut enc = crate::encoder::Encoder::new(&[], &data, true, 7);
+        let (sw, sh) = crate::encoder::dims(true);
+        let mut rgba = vec![0; sw * sh * 4];
+        enc.draw(&mut rgba);
+        let (w, h) = (1920, 1200);
+        let mut luma = vec![235; w * h];
+        for y in 0..sh {
+            for x in 0..sw {
+                let p = &rgba[(y * sw + x) * 4..][..3];
+                luma[(y + (h - sh) / 2) * w + x + (w - sw) / 2] =
+                    ((77 * p[0] as u32 + 150 * p[1] as u32 + 29 * p[2] as u32) >> 8) as u8;
+            }
+        }
+        let plane = || Plane {
+            data: &luma,
+            w,
+            h,
+            stride: w,
+        };
+        let mut first = Receiver::new();
+        first.push(plane(), 1e6);
+        assert_eq!(first.session, Some(7));
+
+        let mut rx = Receiver::new();
+        rx.descriptor = first.descriptor;
+        rx.color.descriptor = first.color.descriptor;
+        rx.last_time = 1e6;
+        rx.hist = vec![vec![None; 100]];
+        rx.push(plane(), 1e6 + 16_667.);
+        assert_eq!(rx.session, Some(7));
+        assert!(rx.tiles > 0);
+        assert!(rx.hist.iter().all(|frame| frame.len() == 144));
     }
 }

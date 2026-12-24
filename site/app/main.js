@@ -10,10 +10,10 @@ import {
   safeMimeType,
   sanitizeFilename,
   unpackBundle,
-} from '../sdk/bundle.js?v=59';
-import { renderQrSvg } from '../sdk/qr.js?v=59';
-import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=59';
-import { initEnding } from './letter.js?v=59';
+} from '../sdk/bundle.js?v=60';
+import { renderQrSvg } from '../sdk/qr.js?v=60';
+import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=60';
+import { initEnding } from './letter.js?v=60';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
@@ -91,10 +91,10 @@ function ensureOpticalLink() {
   if (!opticalLinkPromise) {
     opticalLinkPromise = (async () => {
       if (!globalThis.OpticalWasm) {
-        await loadClassicScript('./sdk/optical-wasm.js?v=59');
+        await loadClassicScript('./sdk/optical-wasm.js?v=60');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
-        await loadClassicScript('./sdk/opticallink.js?v=59');
+        await loadClassicScript('./sdk/opticallink.js?v=60');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
         throw new Error('送信エンジンの初期化に失敗しました。ページを再読み込みしてください。');
@@ -1674,8 +1674,9 @@ async function startCameraReceive() {
       return;
     }
 
-    const worker = new Worker('./sdk/camera-worker.js?v=59');
-    appState.rx.worker = worker;
+    let worker = null;
+    let workerRestarts = 0;
+    let captureErrors = 0;
     appState.rx.stream = stream;
     appState.rx.active = true;
     document.documentElement.classList.add('is-rx-camera');
@@ -1858,7 +1859,7 @@ async function startCameraReceive() {
       scheduleNextFrame(pumpFrame);
     };
 
-    worker.onmessage = ({ data: ev }) => {
+    const onWorkerMessage = ({ data: ev }) => {
       if (gen !== appState.rxGen || !appState.rx.active) return;
       if (!ev || typeof ev !== 'object') return;
 
@@ -1884,8 +1885,13 @@ async function startCameraReceive() {
         return;
       }
 
+      if (ev.type === 'decoder-crash') {
+        restartWorker();
+        return;
+      }
       if (ev.type === 'capture-error') {
         appState.rx.busy = false;
+        if (++captureErrors >= 30) onWorkerError();
         return;
       }
       if (ev.type === 'session') {
@@ -1904,6 +1910,7 @@ async function startCameraReceive() {
       }
       if (ev.type === 'progress') {
         appState.rx.busy = false;
+        captureErrors = 0;
         const p = ev.progress;
         if (mainPumpStarted && !downscaled && videoTrack?.applyConstraints && p?.width && p?.height && p.width * p.height > 1000000) {
           if (Number.isFinite(p.decodeMs) && p.decodeMs > 45) {
@@ -2082,18 +2089,49 @@ async function startCameraReceive() {
       }
     };
 
-    worker.onerror = () => {
+    const onWorkerError = () => {
       if (gen !== appState.rxGen) return;
       appState.rx.busy = false;
       stopCameraReceive({ keepResult: false, restoreFocus: true });
       showRxError('読み取り処理でエラーが発生しました。もう一度「カメラを起動して受け取る」をお試しください。');
     };
 
-    worker.onmessageerror = () => {
-      appState.rx.busy = false;
+    const attachWorker = () => {
+      worker = new Worker('./sdk/camera-worker.js?v=60');
+      appState.rx.worker = worker;
+      worker.onmessage = onWorkerMessage;
+      worker.onerror = onWorkerError;
+      worker.onmessageerror = () => {
+        appState.rx.busy = false;
+      };
+      // A running main pump simply continues with the new worker.
+      if (!mainPumpStarted) worker.postMessage({ type: 'probe' });
     };
 
-    worker.postMessage({ type: 'probe' });
+    // The camera stays on. Reception restarts from 0% because the decoder held the progress.
+    const restartWorker = () => {
+      if (++workerRestarts > 2) {
+        onWorkerError();
+        return;
+      }
+      worker.onmessage = worker.onerror = worker.onmessageerror = null;
+      worker.terminate();
+      Object.assign(appState.rx, {
+        busy: false,
+        sessionBytes: 0,
+        startedAt: 0,
+        lastMilestonePct: -1,
+        lastLockState: null,
+        lastHudLocked: null,
+        lastHudAt: 0,
+        receivingHudShown: false,
+      });
+      resetRxHud();
+      $('#rx-status-label').textContent = 'カラーコードを探しています…';
+      attachWorker();
+    };
+
+    attachWorker();
   } catch (err) {
     if (gen !== appState.rxGen) return;
     const denied = err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError';

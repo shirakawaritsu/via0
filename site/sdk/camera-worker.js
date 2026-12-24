@@ -44,6 +44,18 @@ function reset() {
 
 reset();
 
+// A Wasm trap leaves the module in an unknown state. Ask the page for a new worker.
+function decode(plane, timestamp, token) {
+  const t0 = performance.now();
+  try {
+    const progress = decoder.pushLuma(plane, timestamp);
+    return progress ? { ...progress, decodeMs: performance.now() - t0 } : progress;
+  } catch (err) {
+    if (token === generation) postMessage({ type: 'decoder-crash' });
+    throw err;
+  }
+}
+
 async function consume(frame, token) {
   let lease = null;
   try {
@@ -82,10 +94,7 @@ async function consume(frame, token) {
       plane = rgbaToNv12Plane(ctx.getImageData(0, 0, width, height).data, width, height);
     }
     if (token !== generation) return null;
-    const t0 = performance.now();
-    const progress = decoder.pushLuma(plane, frame.timestamp || Math.round(performance.now() * 1000));
-    const decodeMs = performance.now() - t0;
-    return progress ? { ...progress, decodeMs } : progress;
+    return decode(plane, frame.timestamp || Math.round(performance.now() * 1000), token);
   } finally {
     lease?.release();
     frame?.close?.();
@@ -158,10 +167,7 @@ onmessage = async ({ data: msg }) => {
     const token = generation;
     try {
       const plane = rgbaToNv12Plane(msg.rgba, msg.width, msg.height);
-      const t0 = performance.now();
-      const rawProgress = decoder.pushLuma(plane, msg.timestamp);
-      const decodeMs = performance.now() - t0;
-      const progress = rawProgress ? { ...rawProgress, decodeMs } : rawProgress;
+      const progress = decode(plane, msg.timestamp, token);
       if (token === generation) postMessage({ type: 'progress', progress, request: msg.request });
     } catch (err) {
       if (token === generation) postMessage({ type: 'capture-error', text: err?.message || 'フレーム処理エラー', request: msg.request });
@@ -175,10 +181,7 @@ onmessage = async ({ data: msg }) => {
       if (msg.type === 'video-frame') {
         progress = await consume(msg.frame, token);
       } else {
-        const t0 = performance.now();
-        const rawProgress = decoder.pushLuma(msg.plane, msg.timestamp);
-        const decodeMs = performance.now() - t0;
-        progress = rawProgress ? { ...rawProgress, decodeMs } : rawProgress;
+        progress = decode(msg.plane, msg.timestamp, token);
       }
       if (token === generation) postMessage({ type: 'progress', progress, request: msg.request });
     } catch (err) {
