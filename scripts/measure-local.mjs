@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 function startLocalMeter(engine) {
   const runs = [];
-  let rx, tx;
+  let rx, tx, frames = [];
   const save = document.createElement('button');
   save.type = 'button';
   save.style.cssText = 'position:fixed;bottom:6px;right:6px;z-index:99999;padding:6px;background:#fff;color:#101828;border:1px solid';
@@ -27,6 +27,37 @@ function startLocalMeter(engine) {
   function finish(run, status) {
     if (run?.status === 'active') Object.assign(run, { status, endedAt: Date.now() });
   }
+  // Shape of the code in one camera frame. Corners are ordered by the code's own markers.
+  function shape(p) {
+    const pt = i => [p.corners[i * 2] * p.width, p.corners[i * 2 + 1] * p.height];
+    const side = (a, b) => Math.hypot(pt(a)[0] - pt(b)[0], pt(a)[1] - pt(b)[1]);
+    const [top, right, bottom, left] = [side(0, 1), side(1, 2), side(2, 3), side(3, 0)];
+    const topAlongX = Math.abs(pt(0)[0] - pt(1)[0]) > Math.abs(pt(0)[1] - pt(1)[1]);
+    return {
+      fill: Math.max(top + bottom, right + left) / 2 / Math.max(p.width, p.height),
+      skew: Math.max(Math.abs(top - bottom) / Math.max(top, bottom), Math.abs(right - left) / Math.max(right, left)),
+      landscape: topAlongX === (p.width >= p.height),
+    };
+  }
+  // Numbers only: medians over the transfer, plus tiles and decode time per half second.
+  function summary() {
+    const at = (values, q) => values.sort((a, b) => a - b)[Math.floor((values.length - 1) * q)];
+    const round = (v, n) => Math.round(v * n) / n;
+    const seen = frames.filter(f => f.shape);
+    if (!seen.length) return {};
+    const parts = [];
+    for (const f of frames) (parts[Math.floor((f.t - frames[0].t) / 500)] ??= []).push(f);
+    return {
+      hold: seen.filter(f => f.shape.landscape).length * 2 >= seen.length ? 'landscape' : 'portrait',
+      codeFill: round(at(seen.map(f => f.shape.fill), 0.5), 1000),
+      codeSkew: round(at(seen.map(f => f.shape.skew), 0.5), 1000),
+      frames: frames.length,
+      decodeMs: round(at(frames.map(f => f.ms), 0.5), 10),
+      decodeMsP90: round(at(frames.map(f => f.ms), 0.9), 10),
+      timeline: Array.from(parts, part => part
+        ? [at(part.map(f => f.tiles), 0.5), round(at(part.map(f => f.ms), 0.5), 10)] : null),
+    };
+  }
   addEventListener('pagehide', () => { finish(rx, 'page-hidden'); finish(tx, 'page-hidden'); });
   return {
     send(encoder, mode, packet, header) {
@@ -41,16 +72,22 @@ function startLocalMeter(engine) {
     lock() {
       if (rx?.status === 'active' && !rx.restoredAt) rx.firstLockAt ??= Date.now();
     },
+    frame(p) {
+      if (rx?.status !== 'active' || !rx.sessionAt || rx.restoredAt || !p || frames.length >= 20000) return;
+      frames.push({ t: Date.now(), tiles: p.tiles || 0, ms: p.decodeMs || 0,
+        shape: p.corners?.length === 8 && p.inliers >= 14 && p.width > 0 && p.height > 0 ? shape(p) : null });
+    },
     session(session) {
       if (rx?.session !== undefined && rx.session !== session) {
         finish(rx, 'session-change');
         rx = begin('rx');
       }
+      frames = [];
       Object.assign(rx, { session, sessionAt: Date.now(),
         orientation: innerWidth > innerHeight ? 'landscape' : 'portrait' });
     },
     restored() {
-      if (rx?.status === 'active') rx.restoredAt = Date.now();
+      if (rx?.status === 'active') Object.assign(rx, { restoredAt: Date.now() }, summary());
       return rx;
     },
     verified(run, bundle) {
@@ -83,7 +120,7 @@ export function measurementAsset(path, source) {
   after("nextStep = 'files' } = {}) {", 'meter.stopSend();');
   after('const gen = ++appState.rxGen;', 'meter.camera();');
   after("if (ev.type === 'session') {", 'meter.session(ev.session);');
-  after('const isLockedNow = Boolean(p?.corners && p.inliers >= 14);', 'if (isLockedNow) meter.lock();');
+  after('const isLockedNow = Boolean(p?.corners && p.inliers >= 14);', 'if (isLockedNow) meter.lock(); meter.frame(p);');
   after('async function renderReceivedBundle(bytes, gen) {', 'const run = meter.restored();');
   after('const bundle = await unpackBundle(bytes);', 'if (gen === appState.rxGen) meter.verified(run, bundle);');
   patch("stopCameraReceive({ keepResult: false, restoreFocus: true });\n    showRxError(err.message",

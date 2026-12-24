@@ -27,7 +27,7 @@ via0 sends files from a computer screen to a phone camera. A QR code opens the r
 
 1. Select or drop files, or paste an image. The limit is 64 files and 40 MiB including filenames, metadata and digests.
 2. Scan the QR in step 02 and tap 「カメラを起動して受け取る」 on the phone to start the camera.
-3. On the PC, click 「カメラを起動できたら映す」 to display the code. Keep all four white corners in view. Try landscape for wide mode. Time estimates use iPhone 16e as a reference.
+3. On the PC, click 「カメラを起動できたら映す」 to display the code. Fill the camera view with the code while keeping all four corners of the code in view. Try landscape for wide mode. Time estimates use iPhone 16e as a reference.
 4. Once reception reaches 100% and double SHA-256 verification is complete, you can save the files directly from within the device.
 
 ---
@@ -38,17 +38,39 @@ The Gen-5 development harness used a 31.5-inch 4K 60 Hz matte IPS display. Of 13
 
 | Receiving Device / Conditions | Mode / Size | Completed Runs | Median | Max (Shortest Time) |
 | --- | --- | ---: | ---: | ---: |
-| iPhone 16e (iOS 18.7 Safari / 60fps NV12) | Wide · 3.0 MB | 19 | **749 KB/s** (approx. 6.1 Mbps) | **1,090 KB/s** (2.69 s / approx. 8.9 Mbps) |
-| iPhone 16e (iOS 18.7 Safari / 60fps NV12) | Wide · 1.0 MB | 29 | **706 KB/s** | **941 KB/s** (1.04 s) |
-| iPhone 16e (iOS 18.7 Safari / 60fps NV12) | Square · 1.0 MB | 52 | **398 KB/s** | **499 KB/s** (1.96 s) |
-| iPhone 16e (iOS 18.7 Safari / 60fps NV12) | Square · 3.0 MB | 9 | **383 KB/s** | **481 KB/s** (6.09 s) |
+| iPhone 16e (iOS 26 Safari / 60fps NV12) | Wide · 3.0 MB | 19 | **749 KB/s** (approx. 6.1 Mbps) | **1,090 KB/s** (2.69 s / approx. 8.9 Mbps) |
+| iPhone 16e (iOS 26 Safari / 60fps NV12) | Wide · 1.0 MB | 29 | **706 KB/s** | **941 KB/s** (1.04 s) |
+| iPhone 16e (iOS 26 Safari / 60fps NV12) | Square · 1.0 MB | 52 | **398 KB/s** | **499 KB/s** (1.96 s) |
+| iPhone 16e (iOS 26 Safari / 60fps NV12) | Square · 3.0 MB | 9 | **383 KB/s** | **481 KB/s** (6.09 s) |
 | Redmi Note 11 (Android Chrome / 30fps I420) | Square · 1.0 MB | 4 | **78 KB/s** | **110 KB/s** (8.91 s) |
 | Redmi Note 11 (same setup) | Wide · 1.0 MB | 1 | — | 38 KB/s (25.65 s, single observation) |
 
 1 MB = 1,000,000 bytes. Rates use 1 KB = 1,024 bytes and count restored bytes including the header, from session recognition to reconstruction. Alignment, verification and saving are excluded. Of the 29 wide 1 MB iPhone runs, all 19 classified as landscape finished within two seconds (median 797 KB/s). The ten portrait runs had a median of 573 KB/s. Orientation was inferred from code angle. Redmi used 720p and 7.5 ms exposure.
 
+### Glossy laptop screen (MacBook Air)
+
+A separate series used the glossy built-in display of a MacBook Air (M2, 2022) at 60 Hz with Chrome 159, and an iPhone 16e with Safari 26.5. All 32 recorded wide 3.0 MB transfers finished and passed the SHA-256 checks. The phone was held sideways throughout. Distance and angle were varied by hand, so the set includes small and tilted views.
+
+| Code size in the camera frame | Runs | Median | Range |
+| --- | ---: | ---: | ---: |
+| 70% or more | 6 | **836 KB/s** (3.5 s) | 500–865 KB/s |
+| 60–70% | 14 | **613 KB/s** (4.8 s) | 302–855 KB/s |
+| Under 60% | 12 | **430 KB/s** (6.8 s) | 208–691 KB/s |
+| All | 32 | **611 KB/s** (4.8 s) | 208–865 KB/s |
+
+Code size is the longer side of the code, between its corner markers, divided by the longer side of the camera frame. **Filling the frame with the code was the clearest way to go faster**, as long as all four corners stay in view. The runs were not randomized, and small codes were tilted more often, so size and angle are not fully separated. Speed also varied at similar sizes. These rates count original file bytes, so do not pool them with the table above. See [local device measurements](./MEASUREMENTS.md) to record your own.
+
+In a second session on the same setup, every run filled the camera view (75–96%). All 28 transfers passed the SHA-256 checks.
+
+| Camera size | Runs | Median | Range |
+| --- | ---: | ---: | ---: |
+| 1920×1440 at 60 fps | 15 | **908 KB/s** (3.2 s) | 472–994 KB/s |
+| 1920×1080 at 60 fps | 13 | **853 KB/s** (3.4 s) | 431–923 KB/s |
+
+The gap between the two sizes is smaller than the spread between runs, so it does not show that 1920×1440 is faster. Four runs dropped to 431–536 KB/s despite a large code, for reasons still unknown. On this iPhone, Safari delivered larger sizes such as 4K at only 30 fps, and a 4K attempt was stopped at 48% after 42 seconds.
+
 **Unverified Environments (Future Challenges)**:
-- Actual measurements on glossy (glare) LCDs (MacBook, etc.)
+- Glossy screens other than the MacBook Air above, and strong reflections
 - Wide mode actual measurements on Android devices supporting 60fps recording
 - Real-device completion over 3 MB (up to the 40 MiB limit), simultaneous reception on multiple devices, and real-device coverage of restarts in airplane mode
 
@@ -75,11 +97,15 @@ The transfer and reception core operates independently with just two files: `sit
   canvas.height = encoder.height;
   const ctx = canvas.getContext('2d');
 
-  function render() {
-    ctx.putImageData(encoder.nextFrame(), 0, 0);
+  // Advance at about 60 frames per second on any display
+  let next = 0;
+  function render(now) {
     requestAnimationFrame(render);
+    if (now < next - 4) return;
+    next = Math.max(next + 1000 / 60, now);
+    ctx.putImageData(encoder.nextFrame(), 0, 0);
   }
-  render();
+  requestAnimationFrame(render);
   // On finish: encoder.close();
 
   // 2. Receiver: Pass Y (luminance) + UV (chrominance) planes of the camera every frame

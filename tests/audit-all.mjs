@@ -1226,7 +1226,7 @@ try {
       assert.equal(mobCamContrast.failures.length, 0, `Fullscreen Camera HUD contrast failures: ${JSON.stringify(mobCamContrast.failures)}`);
       await vPage.screenshot({ path: resolve(shotDir, '10c_mobile_390_cam_fullscreen.png') });
 
-      // Simulate active receiving HUD state on 390x844 (42.7%, 1,197 / 2,806 KB, 742 KB/s, 残り約2秒) and verify contrast & layout
+      // Simulate active receiving HUD state on 390x844 (42%, 1,197 / 2,806 KB, 742 KB/s, 残り約2秒) and verify contrast & layout
       await vPage.evaluate(() => {
         const wrap = document.querySelector('#rx-progress-wrap');
         wrap.classList.add('is-receiving');
@@ -1236,8 +1236,8 @@ try {
         sizeEl.textContent = '1,197 / 2,806 KB';
         document.querySelector('#rx-live-metrics').hidden = false;
         document.querySelector('#rx-status-label').textContent = '読み取り中';
-        document.querySelector('#rx-pct').textContent = '42.7%';
-        document.querySelector('#rx-bar-fill').style.width = '42.7%';
+        document.querySelector('#rx-pct').textContent = '42%';
+        document.querySelector('#rx-bar-fill').style.width = '42%';
         document.querySelector('#rx-speed').textContent = '742 KB/s';
         document.querySelector('#rx-eta').textContent = '残り約2秒';
       });
@@ -1258,18 +1258,83 @@ try {
       assert.equal(mobReceivingContrast.failures.length, 0, `Receiving HUD contrast failures: ${JSON.stringify(mobReceivingContrast.failures)}`);
       await vPage.screenshot({ path: resolve(shotDir, '10d_mobile_390_cam_receiving.png') });
 
+      // Upright screens show the picture at full width under two slim bars. The clear part must still
+      // hold a code at its fastest size (74% of the camera's long side). Sideways, nothing overlaps.
+      for (const [w, h] of [[390, 664], [320, 568], [844, 340], [390, 844]]) {
+        await vPage.setViewportSize({ width: w, height: h });
+        for (const receiving of [false, true]) {
+          const covered = await vPage.evaluate(on => {
+            document.querySelector('#rx-progress-wrap').classList.toggle('is-receiving', on);
+            document.querySelector('#rx-guide').hidden = on;
+            document.querySelector('#rx-live-metrics').hidden = !on;
+            document.querySelector('#rx-size').hidden = !on;
+            const el = document.querySelector('#cam-video');
+            const video = el.getBoundingClientRect();
+            const clear = document.querySelector('#cam-overlay').getBoundingClientRect();
+            const pictureH = Math.min(video.height, video.width * el.videoHeight / el.videoWidth);
+            const pictureW = pictureH * el.videoWidth / el.videoHeight;
+            const hits = ['.cam-hud-top', '.cam-hud-panel'].filter(q => {
+              const b = document.querySelector(q).getBoundingClientRect();
+              return Math.min(b.right, clear.right) - Math.max(b.left, clear.left) > 1
+                && Math.min(b.bottom, clear.bottom) - Math.max(b.top, clear.top) > 1;
+            });
+            return { hits, w: pictureW, share: Math.min(1, clear.height / pictureH) };
+          }, receiving);
+          assert.deepEqual(covered.hits, [], `Aiming area covered at ${w}x${h} (receiving=${receiving}): ${covered.hits}`);
+          assert.ok(covered.share >= 0.76, `Aiming area too short at ${w}x${h}: ${JSON.stringify(covered)}`);
+          if (h > w) assert.ok(covered.w >= w - 1, `Picture must span the screen width at ${w}x${h}: ${JSON.stringify(covered)}`);
+        }
+      }
+
       await vPage.click('#btn-stop-cam');
       await vPage.waitForTimeout(160);
       assert.equal(await vPage.evaluate(() => document.documentElement.classList.contains('is-rx-camera')), false);
+
+      // The 4:3 size is asked for first. A phone that only offers it at 30 fps must drop to 1080p at 60 fps
+      for (const [fps, expected] of [[60, [1440]], [30, [1440, 1080]]]) {
+        const asked = await vPage.evaluate(async rate => {
+          const heights = [];
+          const streams = [];
+          Object.defineProperty(navigator, 'mediaDevices', {
+            configurable: true,
+            value: {
+              getUserMedia: async ({ video }) => {
+                const height = video.height.ideal;
+                heights.push(height);
+                const c = document.createElement('canvas');
+                c.width = 192; c.height = height / 10;
+                c.getContext('2d').fillRect(0, 0, c.width, c.height);
+                const stream = c.captureStream(15);
+                stream.getVideoTracks()[0].getSettings = () => ({ width: 1920, height, frameRate: height > 1080 ? rate : 60 });
+                streams.push(stream);
+                return stream;
+              },
+            },
+          });
+          document.querySelector('#btn-start-cam').click();
+          await new Promise(done => setTimeout(done, 400));
+          const live = streams.map(stream => stream.getVideoTracks()[0].readyState);
+          document.querySelector('#btn-stop-cam').click();
+          return { heights, live };
+        }, fps);
+        assert.deepEqual(asked.heights, expected, `Camera sizes asked at ${fps} fps`);
+        assert.equal(asked.live.at(-1), 'live');
+        assert.ok(asked.live.slice(0, -1).every(state => state === 'ended'), 'The slow camera stream must be closed');
+        await vPage.waitForTimeout(160);
+      }
 
       // Mobile 390x844 virtual camera E2E completion -> 3-column result metrics card check
       await vPage.evaluate(async () => {
         await globalThis.__via0EnsureOpticalLink();
         const { packBundle, createSamplePdfBytes } = await import('./sdk/bundle.js');
         const noteBytes = new TextEncoder().encode('via0 mobile 390 E2E verified payload!');
+        const noise = new Uint8Array(200_000);
+        for (let i = 0; i < noise.length; i += 50_000) crypto.getRandomValues(noise.subarray(i, i + 50_000));
         const { packet } = await packBundle([
           { name: 'mobile-pass.pdf', type: 'application/pdf', bytes: createSamplePdfBytes() },
           { name: 'mobile-note.txt', type: 'text/plain', bytes: noteBytes },
+          // Large enough to need many camera frames, so the frame overlay is on screen for a while
+          { name: 'mobile-noise.bin', type: 'application/octet-stream', bytes: noise },
         ]);
         const enc = new globalThis.OpticalLink.BinaryEncoder(packet, { mode: 'standard', displayFps: 30 });
         const srcC = document.createElement('canvas');
@@ -1304,8 +1369,38 @@ try {
           value: { getUserMedia: async () => stream },
         });
       });
+      // The blue frame must match the code's shape even on a screen taller than the overlay's 1280px cap
+      await vPage.setViewportSize({ width: 390, height: 1600 });
+      await vPage.evaluate(() => {
+        globalThis.__frameBox = null;
+        const sample = () => {
+          const o = document.querySelector('#cam-overlay');
+          if (!globalThis.__frameBox && o?.width > 1 && o.getBoundingClientRect().width > 1) {
+            const { data } = o.getContext('2d').getImageData(0, 0, o.width, o.height);
+            let l = 1e9, t = 1e9, r = -1, b = -1;
+            for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+              if (data[i] < 90 && data[i + 1] > 160 && data[i + 2] > 220 && data[i + 3] > 200) {
+                const x = p % o.width, y = Math.floor(p / o.width);
+                l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y);
+              }
+            }
+            if (r > l) {
+              const c = o.getBoundingClientRect();
+              globalThis.__frameBox = { w: (r - l) * c.width / o.width, h: (b - t) * c.height / o.height, screenW: c.width };
+            }
+          }
+          if (!globalThis.__frameBox) requestAnimationFrame(sample);
+        };
+        sample();
+      });
       await vPage.click('#btn-start-cam');
       await vPage.waitForSelector('#rx-result-host .verified-banner.rx-result-card', { timeout: 15000 });
+      const frameBox = await vPage.evaluate(() => globalThis.__frameBox);
+      assert.ok(frameBox, 'The blue frame must appear while reading');
+      assert.ok(Math.abs(frameBox.w / frameBox.h - 1) < 0.03, `Frame around a square code must be square: ${JSON.stringify(frameBox)}`);
+      const frameShare = frameBox.w / frameBox.screenW;
+      assert.ok(frameShare > 0.75 && frameShare < 0.88, `Frame must hug the code (0.86 of the picture): ${JSON.stringify(frameBox)}`);
+      await vPage.setViewportSize({ width: 390, height: 844 });
       await vPage.waitForTimeout(160);
       const mobResultCard = await vPage.evaluate(() => {
         const cells = [...document.querySelectorAll('#rx-result-host .rx-metric-cell')];

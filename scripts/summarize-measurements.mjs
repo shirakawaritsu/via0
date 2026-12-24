@@ -19,34 +19,48 @@ export function summarize(rows) {
   const groups = new Map();
   const paired = new Set();
   const hex = v => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v);
+  const share = v => Number.isFinite(v) ? (v * 100).toFixed(0) + '%' : '–';
+  const ms = v => Number.isFinite(v) ? v.toFixed(1) : '–';
+  const middle = values => {
+    const v = values.filter(Number.isFinite).sort((a, b) => a - b);
+    return v.length ? (v[Math.floor((v.length - 1) / 2)] + v[Math.floor(v.length / 2)]) / 2 : NaN;
+  };
   let excluded = 0;
   for (const r of received) {
     const tx = sent.filter(t => t.engine === r.engine && t.session === r.session && t.digest === r.digest);
     const t = tx[0];
-    const ms = r.restoredAt - r.sessionAt;
+    const time = r.restoredAt - r.sessionAt;
     if (r.status !== 'verified' || !Number.isInteger(r.session) || !hex(r.engine) || !hex(r.digest) ||
-        !Number.isSafeInteger(r.bytes) || r.bytes <= 0 || !Number.isSafeInteger(ms) || ms <= 0 ||
+        !Number.isSafeInteger(r.bytes) || r.bytes <= 0 || !Number.isSafeInteger(time) || time <= 0 ||
         !Number.isSafeInteger(r.sessionAt) || !Number.isSafeInteger(r.verifiedAt) || r.verifiedAt < r.restoredAt ||
         tx.length !== 1 || r.bytes !== t.bytes || !Array.isArray(r.hashes) || !r.hashes.length ||
         !r.hashes.every(hex) || JSON.stringify(t.hashes) !== JSON.stringify(r.hashes) ||
-        !['turbo', 'standard'].includes(t.mode) || !['landscape', 'portrait'].includes(r.orientation)) {
+        !['turbo', 'standard'].includes(t.mode) || !['landscape', 'portrait'].includes(r.hold ?? r.orientation)) {
       excluded++;
       continue;
     }
     paired.add(t.id);
-    const key = [r.engine, t.mode, r.orientation, r.bytes].join('|');
+    // Older exports only know the browser viewport, which is wrong when rotation is locked.
+    const key = [r.engine, t.mode, r.hold ?? r.orientation + ' (viewport)', r.bytes].join('|');
     if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(r.bytes * 1000 / 1024 / ms);
+    groups.get(key).push({ ...r, speed: r.bytes * 1000 / 1024 / time, seconds: time / 1000 });
   }
-  const table = ['| Wasm | Mode | Viewport | Bytes | Verified | Median KiB/s | Max KiB/s |',
-    '|---|---|---|---:|---:|---:|---:|'];
-  for (const [key, speeds] of groups) {
-    speeds.sort((a, b) => a - b);
-    const n = speeds.length;
-    const median = (speeds[Math.floor((n-1)/2)] + speeds[Math.floor(n/2)]) / 2;
-    table.push('| ' + key + ' | ' + n + ' | ' + median.toFixed(1) + ' | ' + speeds.at(-1).toFixed(1) + ' |');
+  const table = ['| Wasm | Mode | Phone held | Bytes | Verified | Median KiB/s | Min KiB/s | Max KiB/s | Median code size |',
+    '|---|---|---|---:|---:|---:|---:|---:|---:|'];
+  const detail = ['| Mode | Phone held | Code size | Skew | KiB/s | Seconds | Frames/s | Decode ms (p50 / p90) |',
+    '|---|---|---:|---:|---:|---:|---:|---:|'];
+  for (const [key, runs] of groups) {
+    const speeds = runs.map(r => r.speed);
+    table.push('| ' + [...key.split('|'), runs.length, middle(speeds).toFixed(1), Math.min(...speeds).toFixed(1),
+      Math.max(...speeds).toFixed(1), share(middle(runs.map(r => r.codeFill)))].join(' | ') + ' |');
+    const [, mode, held] = key.split('|');
+    for (const r of runs.sort((a, b) => (a.codeFill ?? 0) - (b.codeFill ?? 0))) {
+      detail.push('| ' + [mode, held, share(r.codeFill), share(r.codeSkew), r.speed.toFixed(1), r.seconds.toFixed(2),
+        r.frames ? (r.frames / r.seconds).toFixed(1) : '–', ms(r.decodeMs) + ' / ' + ms(r.decodeMsP90)].join(' | ') + ' |');
+    }
   }
-  return [...table, '', 'Excluded or incomplete receiver records: ' + excluded,
+  return [...table, '', 'Each verified run, smallest code first (size = longer side of the code / longer side of the camera frame):', '',
+    ...detail, '', 'Excluded or incomplete receiver records: ' + excluded,
     'Sender records without a verified match: ' + (sent.length - paired.size)].join('\n');
 }
 

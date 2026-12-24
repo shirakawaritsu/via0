@@ -10,10 +10,10 @@ import {
   safeMimeType,
   sanitizeFilename,
   unpackBundle,
-} from '../sdk/bundle.js?v=60';
-import { renderQrSvg } from '../sdk/qr.js?v=60';
-import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=60';
-import { initEnding } from './letter.js?v=60';
+} from '../sdk/bundle.js?v=61';
+import { renderQrSvg } from '../sdk/qr.js?v=61';
+import { initAtmosphere, renderAtmosphere } from './atmosphere.js?v=61';
+import { initEnding } from './letter.js?v=61';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
@@ -91,10 +91,10 @@ function ensureOpticalLink() {
   if (!opticalLinkPromise) {
     opticalLinkPromise = (async () => {
       if (!globalThis.OpticalWasm) {
-        await loadClassicScript('./sdk/optical-wasm.js?v=60');
+        await loadClassicScript('./sdk/optical-wasm.js?v=61');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
-        await loadClassicScript('./sdk/opticallink.js?v=60');
+        await loadClassicScript('./sdk/opticallink.js?v=61');
       }
       if (!globalThis.OpticalLink?.BinaryEncoder) {
         throw new Error('送信エンジンの初期化に失敗しました。ページを再読み込みしてください。');
@@ -968,8 +968,8 @@ function updateTxShapeTip() {
   const isSq = appState.frameShape === 'standard';
   if (tip) {
     tip.textContent = isSq
-      ? '白い四隅を入れたまま、できるだけ大きく映してください。'
-      : 'ワイドではスマホを横向きにして、白い四隅が入る範囲で大きく映してください。';
+      ? 'コードの四隅を入れたまま、できるだけ大きく映してください。'
+      : 'ワイドではスマホを横向きにして、コードの四隅が入る範囲で大きく映してください。';
   }
   if (fallback) fallback.hidden = isSq;
 }
@@ -1000,7 +1000,7 @@ function updateTxSummaryBar() {
   const etaStr = isSq ? est.standardText : est.turboText;
   const shapeLabel = isSq ? '正方形' : 'ワイド';
   $('#tx-summary-title').textContent = `${header.files.length}件を画面に映しています（${formatBytes(header.totalBytes)}）`;
-  $('#tx-summary-sub').textContent = `スマホの受信カメラで白い四隅すべてを映し、保存できたら「送信をとめる」を押してください（${shapeLabel} · iPhone 16eで${etaStr}）`;
+  $('#tx-summary-sub').textContent = `スマホの受信カメラでコードの四隅すべてを映し、保存できたら「送信をとめる」を押してください（${shapeLabel} · iPhone 16eで${etaStr}）`;
 }
 
 function setFrameShape(nextShape) {
@@ -1200,8 +1200,8 @@ function resetCamViewport() {
   delete vp.dataset.hasStream;
 }
 
-// Accurate object-fit: contain coordinate mapping from raw camera sensor (0..1) into visible overlay canvas.
-// Zero static inner guide brackets when unlocked so users fill ~90-95% of the sensor instead of backing away.
+// Maps the raw camera sensor (0..1) onto the overlay, which covers the area clear of the controls.
+// The corner marks outline the camera picture inside that area, so everything between them can be filled.
 function drawRxGuideOverlay(progress) {
   const overlay = $('#cam-overlay');
   const video = $('#cam-video');
@@ -1209,8 +1209,10 @@ function drawRxGuideOverlay(progress) {
 
   const rect = overlay.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const targetW = Math.max(320, Math.min(1280, Math.round(rect.width * dpr)));
-  const targetH = Math.max(200, Math.min(1280, Math.round(rect.height * dpr)));
+  // One factor for both sides. Capping them separately stretched the frame on tall screens.
+  const res = Math.min(dpr, 1280 / Math.max(rect.width, rect.height, 1));
+  const targetW = Math.max(1, Math.round(rect.width * res));
+  const targetH = Math.max(1, Math.round(rect.height * res));
   if (overlay.width !== targetW || overlay.height !== targetH) {
     overlay.width = targetW;
     overlay.height = targetH;
@@ -1221,13 +1223,36 @@ function drawRxGuideOverlay(progress) {
   const h = overlay.height;
   ctx.clearRect(0, 0, w, h);
 
+  const box = video?.getBoundingClientRect() || rect;
+  const vidW = video?.videoWidth || progress?.width || w;
+  const vidH = video?.videoHeight || progress?.height || h;
+  const scale = Math.min(box.width / vidW, box.height / vidH) * res;
+  const ox = (box.left + box.width / 2 - rect.left) * res - (vidW * scale) / 2;
+  const oy = (box.top + box.height / 2 - rect.top) * res - (vidH * scale) / 2;
+
+  if (video?.videoWidth && video.videoHeight) {
+    const inset = 3 * res;
+    const left = Math.max(0, ox) + inset;
+    const top = Math.max(0, oy) + inset;
+    const right = Math.min(w, ox + vidW * scale) - inset;
+    const bottom = Math.min(h, oy + vidH * scale) - inset;
+    const arm = Math.min(right - left, bottom - top) * 0.09;
+    ctx.beginPath();
+    for (const [x, y, sx, sy] of [[left, top, 1, 1], [right, top, -1, 1], [right, bottom, -1, -1], [left, bottom, 1, -1]]) {
+      ctx.moveTo(x + sx * arm, y);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x, y + sy * arm);
+    }
+    ctx.strokeStyle = 'rgba(8, 10, 14, 0.7)';
+    ctx.lineWidth = 5 * res;
+    ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5 * res;
+    ctx.stroke();
+  }
+
   if (progress?.corners && progress.corners.length === 8) {
     const c = progress.corners;
-    const vidW = video?.videoWidth || progress.width || w;
-    const vidH = video?.videoHeight || progress.height || h;
-    const scale = Math.min(w / vidW, h / vidH);
-    const ox = (w - vidW * scale) / 2;
-    const oy = (h - vidH * scale) / 2;
     const mapPt = i => {
       const [mx, my] = mapCornerToVideo(c[i * 2], c[i * 2 + 1], progress.width, progress.height, vidW, vidH);
       return [mx * vidW * scale + ox, my * vidH * scale + oy];
@@ -1235,7 +1260,7 @@ function drawRxGuideOverlay(progress) {
 
     ctx.save();
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-    ctx.lineWidth = 5 * (dpr / 1.5);
+    ctx.lineWidth = 3.4 * res;
     ctx.beginPath();
     const p0 = mapPt(0), p1 = mapPt(1), p2 = mapPt(2), p3 = mapPt(3);
     ctx.moveTo(p0[0], p0[1]);
@@ -1246,7 +1271,7 @@ function drawRxGuideOverlay(progress) {
     ctx.stroke();
 
     ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 3 * (dpr / 1.5);
+    ctx.lineWidth = 2 * res;
     ctx.stroke();
     ctx.restore();
   }
@@ -1617,16 +1642,24 @@ async function startCameraReceive() {
 
   try {
     let stream;
+    const openAt60 = height => navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: { ideal: 'environment' },
+        width: { ideal: 1920 },
+        height: { ideal: height },
+        frameRate: { exact: 60 },
+      },
+    });
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: {
-          facingMode: { ideal: 'environment' },
-          width: { ideal: 1920 },
-          height: { ideal: 1080 },
-          frameRate: { exact: 60 },
-        },
-      });
+      // 4:3 leaves room for a larger wide code than 16:9
+      stream = await openAt60(1440);
+      const s = stream.getVideoTracks()[0]?.getSettings?.() || {};
+      // Safari can return a large size at 30 fps despite `exact`, which blends two codes in one frame
+      if (Math.min(s.width, s.height) > 1100 && s.frameRate < 50) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = await openAt60(1080);
+      }
     } catch (err) {
       if (err?.name !== 'OverconstrainedError' && err?.name !== 'NotFoundError') throw err;
       try {
@@ -1719,7 +1752,25 @@ async function startCameraReceive() {
     let landscapeTipShown = false;
     let landscapeTipActive = false;
     let wideLockFrames = 0;
-    const isPortraitView = () => Boolean(window.matchMedia?.('(orientation: portrait)').matches);
+    let sizeState = '';
+    let sizeCandidate = '';
+    let sizeCandidateAt = 0;
+    let speedTextAt = 0;
+    let speedTextKbps = 0;
+    let etaReady = false;
+    // Share of the camera frame along the fuller side. Changes must last 400 ms so the hint does not flicker.
+    const updateSizeState = corners => {
+      const xs = corners.filter((_, i) => i % 2 === 0);
+      const ys = corners.filter((_, i) => i % 2 === 1);
+      const fill = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+      const next = fill < 0.7 ? 'small' : fill >= 0.74 ? 'ok' : sizeState;
+      const now = performance.now();
+      if (next !== sizeCandidate) {
+        sizeCandidate = next;
+        sizeCandidateAt = now;
+      }
+      if (now - sizeCandidateAt >= 400) sizeState = next;
+    };
     showRxTip('');
     const applyShortExposure = async () => {
       if (!videoTrack?.applyConstraints || !supportsShortExp || !trackCaps) return;
@@ -1902,6 +1953,9 @@ async function startCameraReceive() {
         appState.rx.speedSamples = [{ t: appState.rx.startedAt, bytes: 0 }];
         appState.rx.lastHudAt = 0;
         appState.rx.smoothedKbps = 0;
+        speedTextAt = 0;
+        speedTextKbps = 0;
+        etaReady = false;
         if (appState.rx.sessionBytes > 0) {
           const sizeEl = $('#rx-size');
           if (sizeEl) sizeEl.textContent = formatTransferProgressBytes(0, appState.rx.sessionBytes);
@@ -1970,6 +2024,7 @@ async function startCameraReceive() {
 
         // Wide code filmed while the phone is upright: suggest rotating (measured faster) once per session
         if (isLockedNow && p?.corners?.length === 8 && p.width > 0 && p.height > 0) {
+          updateSizeState(p.corners);
           const c = p.corners;
           const pt = i => [c[i * 2] * p.width, c[i * 2 + 1] * p.height];
           const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -1977,29 +2032,28 @@ async function startCameraReceive() {
           const e2 = (dist(pt(1), pt(2)) + dist(pt(3), pt(0))) / 2;
           const isWideCode = Math.max(e1, e2) / Math.max(1, Math.min(e1, e2)) >= 1.3;
           wideLockFrames = isWideCode ? wideLockFrames + 1 : 0;
-          if (!landscapeTipShown && wideLockFrames >= 20 && isPortraitView()) {
+          // Judge by the code itself. With rotation locked, a phone held sideways still reports portrait.
+          const [longA, longB] = e1 >= e2 ? [pt(0), pt(1)] : [pt(1), pt(2)];
+          const alongX = Math.abs(longA[0] - longB[0]) > Math.abs(longA[1] - longB[1]);
+          const crosswise = isWideCode && alongX !== (p.width > p.height);
+          if (landscapeTipActive && !crosswise) landscapeTipActive = false;
+          if (!landscapeTipShown && wideLockFrames >= 20 && crosswise) {
             landscapeTipShown = true;
             landscapeTipActive = true;
-            showRxTip('スマホを横向きにすると速く届きます。');
           }
-        }
-        if (landscapeTipActive && !isPortraitView()) {
-          landscapeTipActive = false;
-          showRxTip('');
         }
 
         if (p?.required > 0) {
           const rank = Math.min(p.required, p.rank || 0);
           const exactPct = Math.min(99.9, (rank / p.required) * 100);
           const pct = Math.floor(exactPct);
-          $('#rx-bar-fill').style.width = `${exactPct.toFixed(2)}%`;
-          $('#rx-progress-bar')?.setAttribute('aria-valuenow', String(pct));
-          $('#rx-pct').textContent = `${exactPct.toFixed(1)}%`;
-
           const locked = Boolean(p.inliers);
           $('#rx-progress-wrap')?.classList.toggle('is-paused', !locked);
           $('#rx-status-label').textContent = locked
-            ? (isArtView() ? 'untitled.png を開いています' : '読み取り中')
+            ? (landscapeTipActive ? 'スマホを横向きにすると速く届きます'
+              : sizeState === 'small' ? 'もう少し近づくと速くなります'
+              : isArtView() ? 'untitled.png を開いています'
+              : sizeState === 'ok' ? '読み取り中 · この大きさでOK' : '読み取り中')
             : '画面へ戻すと続きから再開します';
 
           // Throttled SR announcements at milestones only (no 60fps aria-live spam)
@@ -2037,13 +2091,16 @@ async function startCameraReceive() {
           }
 
           const lockChanged = locked !== appState.rx.lastHudLocked;
-          const sizeElLive = $('#rx-size');
-          if (sizeElLive && appState.rx.sessionBytes > 0) {
-            sizeElLive.textContent = formatTransferProgressBytes(gotBytes, appState.rx.sessionBytes);
-          }
           if (lockChanged || appState.rx.lastHudAt === 0 || now - appState.rx.lastHudAt >= 180) {
             appState.rx.lastHudLocked = locked;
             appState.rx.lastHudAt = now;
+            $('#rx-bar-fill').style.width = `${exactPct.toFixed(2)}%`;
+            $('#rx-progress-bar')?.setAttribute('aria-valuenow', String(pct));
+            $('#rx-pct').textContent = `${pct}%`;
+            const sizeElLive = $('#rx-size');
+            if (sizeElLive && appState.rx.sessionBytes > 0) {
+              sizeElLive.textContent = formatTransferProgressBytes(gotBytes, appState.rx.sessionBytes);
+            }
 
             const speedEl = $('#rx-speed');
             const etaEl = $('#rx-eta');
@@ -2053,6 +2110,7 @@ async function startCameraReceive() {
                 speedEl.classList.add('is-paused');
               }
               if (etaEl) etaEl.textContent = '画面を映すと再開';
+              speedTextAt = 0;
             } else {
               speedEl?.classList.remove('is-paused');
               const oldest = samples[0] || { t: now, bytes: gotBytes };
@@ -2072,9 +2130,17 @@ async function startCameraReceive() {
 
               const dispKbps = appState.rx.smoothedKbps;
               if (dispKbps >= 1) {
-                if (speedEl) speedEl.textContent = formatRxSpeed(dispKbps);
-                const remBytes = Math.max(0, appState.rx.sessionBytes - gotBytes);
-                if (etaEl) etaEl.textContent = appState.rx.sessionBytes > 0 ? formatEtaText((remBytes / 1024) / dispKbps) : '';
+                // Twice a second is readable. The estimate waits until the speed settles.
+                if (now - speedTextAt >= 500 && now - appState.rx.startedAt >= 400) {
+                  if (now - appState.rx.startedAt >= 1000 && Math.abs(dispKbps - speedTextKbps) < speedTextKbps * 0.25) etaReady = true;
+                  speedTextAt = now;
+                  speedTextKbps = dispKbps;
+                  if (speedEl) speedEl.textContent = formatRxSpeed(dispKbps);
+                  const remBytes = Math.max(0, appState.rx.sessionBytes - gotBytes);
+                  if (etaEl) etaEl.textContent = etaReady && appState.rx.sessionBytes > 0 ? formatEtaText((remBytes / 1024) / dispKbps) : '';
+                } else if (!speedTextAt && speedEl) {
+                  speedEl.textContent = '計測中…';
+                }
               } else {
                 if (speedEl) speedEl.textContent = '計測中…';
                 if (etaEl) etaEl.textContent = '';
@@ -2097,7 +2163,7 @@ async function startCameraReceive() {
     };
 
     const attachWorker = () => {
-      worker = new Worker('./sdk/camera-worker.js?v=60');
+      worker = new Worker('./sdk/camera-worker.js?v=61');
       appState.rx.worker = worker;
       worker.onmessage = onWorkerMessage;
       worker.onerror = onWorkerError;

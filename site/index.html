@@ -22,17 +22,17 @@
   <meta name="twitter:title" content="via0 — PC画面の光でスマートフォンへファイルを送る">
   <meta name="twitter:description" content="動くカラーコードが運ぶのはURLではなくファイルの中身そのものです。外部サーバーを1バイトも通らずに届きます。">
   <meta name="twitter:image" content="https://via0.lolipop-now.app/assets/og-image.png">
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=60">
-  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=60">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=61">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png?v=61">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="preload" href="./assets/fonts/dotgothic16-ui.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css?v=60">
-  <link rel="stylesheet" href="./styles/main.css?v=60">
-  <link rel="stylesheet" href="./styles/sky.css?v=60">
-  <link rel="stylesheet" href="./styles/letter.css?v=60">
-  <script src="./app/boot.js?v=60"></script>
+  <link rel="stylesheet" href="./styles/tokens.css?v=61">
+  <link rel="stylesheet" href="./styles/main.css?v=61">
+  <link rel="stylesheet" href="./styles/sky.css?v=61">
+  <link rel="stylesheet" href="./styles/letter.css?v=61">
+  <script src="./app/boot.js?v=61"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">送信エリアへ移動</a>
@@ -144,7 +144,7 @@
                     <span class="rx-step-num">02</span>
                     <div class="rx-step-text">
                       <strong>PCに映したコードを読み取る</strong>
-                      <span>PCで「カメラを起動できたら映す」を押し、白い四隅が入るように大きく映してください。</span>
+                      <span>PCで「カメラを起動できたら映す」を押します。横長のコードならスマホも横向きにして、白い枠いっぱいに大きく映してください。</span>
                     </div>
                   </li>
                 </ol>
@@ -184,7 +184,7 @@
           <div class="cam-tip-toast" id="rx-tip-banner" hidden></div>
           <div class="cam-hud-panel tabular" id="rx-progress-wrap" hidden>
             <div class="cam-progress-head">
-              <span class="cam-guide-text" id="rx-guide">ピントが合い、白い四隅が切れない範囲でなるべく大きく映してください</span>
+              <span class="cam-guide-text" id="rx-guide">白い枠の中いっぱいに、コードを大きく映してください</span>
               <span class="cam-pct" id="rx-pct">0%</span>
               <span class="cam-size" id="rx-size" hidden></span>
             </div>
@@ -386,7 +386,7 @@
                       <span class="tx-live-dot" id="tx-live-dot" aria-hidden="true"></span>
                       <h3 class="tx-title tabular" id="tx-summary-title" tabindex="-1">画面に映しています</h3>
                     </div>
-                    <p class="tx-sub" id="tx-summary-sub">スマホの受信カメラで白い四隅すべてを映し、保存できたら「送信をとめる」を押してください</p>
+                    <p class="tx-sub" id="tx-summary-sub">スマホの受信カメラでコードの四隅すべてを映し、保存できたら「送信をとめる」を押してください</p>
                   </div>
                   <div class="tx-controls">
                     <div class="shape-seg shape-seg--sm" role="group" aria-label="送信中の表示サイズ">
@@ -407,8 +407,8 @@
                 </div>
 
                 <div class="tx-foot-note">
-                  <span id="tx-shape-tip" class="tx-shape-tip">ワイドではスマホを横向きにして、白い四隅が入る範囲で大きく映してください。</span>
-                  <span>画面を少し明るくして照明の映り込みを避けると速く読み取れます</span>
+                  <span id="tx-shape-tip" class="tx-shape-tip">ワイドではスマホを横向きにして、コードの四隅が入る範囲で大きく映してください。</span>
+                  <span>四隅が切れない範囲で大きく映すほど、速く届きやすくなります。画面を少し明るくして照明の映り込みを避けると、読み取りやすくなります</span>
                   <span id="tx-square-fallback">読み取りにくいときは上の「正方形」へ切り替えられます</span>
                 </div>
               </div>
@@ -572,7 +572,7 @@
             </div>
             <div class="step-card">
               <span class="step-key-row"><span class="ink-chip step-key-cap">03</span><span class="step-num">カメラで四隅を追う</span></span>
-              <span class="step-desc">スマホのカメラで白い四隅を追いかけます。斜めから見たときにゆがんで映る模様も、四隅を手がかりに読み取ります。</span>
+              <span class="step-desc">スマホのカメラでコードの四隅を追いかけます。斜めから見たときにゆがんで映る模様も、四隅を手がかりに読み取ります。</span>
             </div>
             <div class="step-card">
               <span class="step-key-row"><span class="ink-chip step-key-cap">04</span><span class="step-num">端末内で復元と照合</span></span>
@@ -730,11 +730,15 @@ canvas.width = encoder.width;
 canvas.height = encoder.height;
 const ctx = canvas.getContext('2d');
 
-function render() {
-  ctx.putImageData(encoder.nextFrame(), 0, 0);
+<span class="c">// 画面の速さにかかわらず、毎秒60コマを目安に進める</span>
+let next = 0;
+function render(now) {
   requestAnimationFrame(render);
+  if (now &lt; next - 4) return;
+  next = Math.max(next + 1000 / 60, now);
+  ctx.putImageData(encoder.nextFrame(), 0, 0);
 }
-render();</code></pre>
+requestAnimationFrame(render);</code></pre>
             </div>
           </div>
         </div>
@@ -914,6 +918,34 @@ render();</code></pre>
                 </table>
               </div>
               <div class="measure-row measure-row--real">
+                <h3 class="measure-tag">MacBook Airの画面 → iPhone 16e</h3>
+                <p>光沢のある内蔵画面（60Hz）でも受信できました。3 MBのワイドをできるだけ大きく映した28回は、すべて元のファイルと一致しています。カメラの画質は自動で選ばれるので、設定は要りません。</p>
+                <table class="measure-table tabular" aria-label="MacBook AirからiPhone 16eへの実機計測の結果">
+                  <thead>
+                    <tr>
+                      <th scope="col">カメラの設定</th>
+                      <th scope="col">中央値</th>
+                      <th scope="col">最大（最短）</th>
+                      <th scope="col">回数</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>1920×1440</td>
+                      <td data-label="中央値"><strong>908 KiB/s</strong><span class="measure-unit-sub">（3.23秒）</span></td>
+                      <td data-label="最大">994 KiB/s<span class="measure-unit-sub">（2.95秒）</span></td>
+                      <td>15回</td>
+                    </tr>
+                    <tr>
+                      <td>1920×1080</td>
+                      <td data-label="中央値"><strong>853 KiB/s</strong><span class="measure-unit-sub">（3.43秒）</span></td>
+                      <td data-label="最大">923 KiB/s<span class="measure-unit-sub">（3.17秒）</span></td>
+                      <td>13回</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="measure-row measure-row--real">
                 <h3 class="measure-tag">Redmi Note 11（30fps）</h3>
                 <p>1 MBの正方形を4回復元でき、<strong>中央値は78 KiB/s、最短は8.91秒</strong>でした。iPhone 16eよりかなり遅くなります。</p>
               </div>
@@ -921,14 +953,18 @@ render();</code></pre>
                 <summary>測り方と集計の条件</summary>
                 <div class="measure-row measure-row--real">
                   <h4 class="measure-tag">iPhone 16e（60fps）</h4>
-                  <p>31.5インチの4K非光沢IPSモニター（60Hz）とiOS 18.7のSafariで測りました。開発用のGen-5計測ページで1 MBと3 MBのテストデータを送り、復元できた109件を集計しました。</p>
+                  <p>31.5インチの4K非光沢IPSモニター（60Hz）とiOS 26のSafariで測りました。開発用のGen-5計測ページで1 MBと3 MBのテストデータを送り、復元できた109件を集計しました。</p>
                 <p class="measure-subnote">1 MBのワイドを横向きで受け取った19件は、すべて2秒以内に復元できました。中央値は横向きで797 KiB/s、縦向きで573 KiB/s（10件）。向きは受信時のコードの角度から判定しました。</p>
                 </div>
                 <div class="measure-row measure-row--real">
-                  <h4 class="measure-tag">Redmi Note 11（30fps）</h4>
-                  <p>同じモニターを使い、AndroidのChrome（720p、露光時間7.5 ms）で1 MBを受信しました。正方形は4件、中央値78 KiB/s、最大110 KiB/s（最短8.91秒）でした。ワイドは1件で38 KiB/s（25.65秒）です。</p>
+                  <h4 class="measure-tag">MacBook Air → iPhone 16e</h4>
+                  <p>MacBook Air（M2・2022年）のChromeからiPhone 16eのSafari（どちらも60fps）へ、スマホを横持ちで送りました。小さく映した回や斜めの回も含む別の32回もすべて一致し、中央値は611 KiB/sでした。大きく映しても431〜536 KiB/sに落ちた回が28回中4回あり、原因は分かっていません。速度はファイル本体の容量だけで計算しています。</p>
                 </div>
-                <p class="measure-footnote">※via0の実測では1 MB＝100万バイト、1 KiB＝1,024バイトです。受信側がセッションを認識してから復元するまでの時間で、復元データ量（ヘッダー込み）を割りました。「最大」も転送1回全体の平均です。位置合わせと復元後の照合・保存は含みません。開発中の受信完了通知131件のうち通常のファイル転送114件を集計し、イラスト専用の17件は除外しました。全試行の成功率や各回のSHA-256照合結果は、この記録からは確認できません。</p>
+                <div class="measure-row measure-row--real">
+                  <h4 class="measure-tag">Redmi Note 11（30fps）</h4>
+                  <p>31.5インチのモニターを使い、AndroidのChrome（720p、露光時間7.5 ms）で1 MBを受信しました。正方形は4件、中央値78 KiB/s、最大110 KiB/s（最短8.91秒）でした。ワイドは1件で38 KiB/s（25.65秒）です。</p>
+                </div>
+                <p class="measure-footnote">※via0の実測では1 MB＝100万バイト、1 KiB＝1,024バイトです。受信側がセッションを認識してから復元するまでの時間で、復元データ量（MacBook Air以外はヘッダー込み）を割りました。「最大」も転送1回全体の平均です。位置合わせと復元後の照合・保存は含みません。以下は31.5インチのモニターでの記録についてです。開発中の受信完了通知131件のうち通常のファイル転送114件を集計し、イラスト専用の17件は除外しました。全試行の成功率や各回のSHA-256照合結果は、この記録からは確認できません。</p>
               </details>
               <details class="measure-extra">
                 <summary>シミュレータの結果と未検証の環境</summary>
@@ -936,7 +972,7 @@ render();</code></pre>
                   実機で撮った59フレームで調整したシミュレータでは、60HzのIPS液晶を想定したワイド転送で約1,219 KiB/s。デスクトップChromiumでのWasmでの復元処理は1コマ平均4.4〜4.6 msでした。どちらもスマホでの転送実測とは分けています。
                 </p>
                 <p>
-                  <strong>未検証・今後の課題</strong>：MacBook等の光沢（グレア）液晶での実測、60fps撮影対応Android機でのワイド実測、30fpsで撮影する端末でのさらなる高速化、複数台同時受信や機内モード再起動の実機網羅。
+                  <strong>未検証・今後の課題</strong>：MacBook Air以外の光沢画面や、映り込みが強い場所での実測、60fps撮影対応Android機でのワイド実測、30fpsで撮影する端末でのさらなる高速化、複数台同時受信や機内モード再起動の実機網羅。
                 </p>
               </details>
             </div>
@@ -990,7 +1026,7 @@ render();</code></pre>
               <summary>うまく読み取れないときはどうすればいいですか？</summary>
               <div class="faq-ans">
                 <div class="faq-ans-inner">
-                  <p>白い四隅がすべて入る範囲で、コードをなるべく大きく映してください。PCの画面を少し明るくして、照明の映り込みを避けると読み取りやすくなります。</p>
+                  <p>コードの四隅がすべて入る範囲で、なるべく大きく映してください。大きく映すほど速く届きやすくなります。PCの画面を少し明るくして、照明の映り込みを避けると読み取りやすくなります。</p>
                   <p>ワイドで送るときはスマホを横向きにします。それでも進まないときは、送信中の画面で「正方形」に切り替えてください。</p>
                 </div>
               </div>
@@ -1428,6 +1464,11 @@ render();</code></pre>
               <p>そういえば最初の試作もシミュレータでは全部通っていたのに、実際にスマホをかざしたら本番の画像がいつまでも届かなかったわけで、手元で一度動いたところでどこまで大丈夫と言っていいのか分かりません。</p>
               <p>人に使ってもらうものなので、送るファイルはこちらのサーバーで預からない作りにしました。ファイル名の扱いや容量の上限、届いたファイルが元と一致するかどうかも、コードを直すたびに自動でテストできるようにしました。</p>
               <p>それでも実際にモニターにかざして試せたスマホは手元の2台だけです。このページにはどの画面とどのスマホで測ったのか、どこからがシミュレータでの話なのか、まだ試せていないことも含めて書いておくことにしました。</p>
+              <h3>どこまで近づけていいのか</h3>
+              <p>喫茶店に持ってきていたMacBook AirとiPhoneでも測ってみました。3 MBのファイルが3秒ほどで届くめちゃくちゃ速い回があったのに、そのあと普通に映しても5秒くらいかかります。なんでだろう、と思いました。</p>
+              <p>カメラに写る範囲がどこからどこまでなのかも分かりません。左右に文字やボタンがかぶっていたからです。そこで映像を横幅いっぱいにして、ここまで映して大丈夫という白い印を四隅に付けました。</p>
+              <p>測り直しているうちに、カメラのぎりぎりくらいの大きさで読み込むと速い気がしてきました。AIに記録を調べてもらうと、その5回はどれも3.5秒前後で届いています。気のせいではなかったみたいです。近づけていいのは、白い印いっぱいまででした。</p>
+              <p>もっと速くしたくて4Kでも撮ってみましたが、明らかに遅くて途中でやめました。画面の模様は1秒に60回変わるのに、iPhoneのSafariでは4Kだと30コマしか撮れません。1コマに前後の模様が混ざっていたようです。大きく映しても遅い回はまだたまにあって、理由は分かっていません。</p>
             </div>
 
           </article>
@@ -1497,7 +1538,7 @@ render();</code></pre>
       </div>
     </div>
     <div class="send-pane" id="send-pane-stream" hidden>
-      <p class="send-note send-stream-tip" id="send-stream-heading" tabindex="-1">白い四隅が入るように映してください</p>
+      <p class="send-note send-stream-tip" id="send-stream-heading" tabindex="-1">コードの四隅が入るように映してください</p>
       <div class="send-canvas-well">
         <div class="send-canvas-frame">
           <canvas id="ending-tx-canvas" width="824" height="824" role="img" aria-label="untitled.png を送信中のカラーコード"></canvas>
@@ -1522,6 +1563,6 @@ render();</code></pre>
     </div>
   </footer>
 
-  <script type="module" src="./app/main.js?v=60"></script>
+  <script type="module" src="./app/main.js?v=61"></script>
 </body>
 </html>
