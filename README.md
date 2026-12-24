@@ -4,7 +4,11 @@
 
 **Transfer files to a smartphone using the light from a computer screen.**
 
+[![via0 preview: a moving color code on a computer screen is received by a phone camera](./site/assets/og-image.png)](https://via0.lolipop-now.app/)
+
 via0 sends files from a computer screen to a phone camera. A QR code opens the receiver page. The moving color tiles carry the file itself.
+
+**An iPhone 16e receives 3 MB in about 3 seconds** (908 KiB/s, the median of 15 runs from a MacBook Air with the code filling the camera view). See [the benchmarks](#real-device-benchmarks-actual-measurements-in-dec-2026) for other setups.
 
 ## Live Site (Demo)
 
@@ -47,7 +51,7 @@ The Gen-5 development harness used a 31.5-inch 4K 60 Hz matte IPS display. Of 13
 | Redmi Note 11 (Android Chrome / 30fps I420) | Square · 1.0 MB | 4 | **78 KiB/s** | **110 KiB/s** (8.91 s) |
 | Redmi Note 11 (same setup) | Wide · 1.0 MB | 1 | — | 38 KiB/s (25.65 s, single observation) |
 
-1 MB = 1,000,000 bytes. Rates use 1 KiB = 1,024 bytes and count restored bytes including the header, from session recognition to reconstruction. Alignment, verification and saving are excluded. Of the 29 wide 1 MB iPhone runs, all 19 classified as landscape finished within two seconds (median 797 KiB/s). The ten portrait runs had a median of 573 KiB/s. Orientation was inferred from code angle. Redmi used 720p and 7.5 ms exposure.
+1 MB = 1,000,000 bytes. Rates use 1 KiB = 1,024 bytes and count restored bytes including the header, from session recognition to reconstruction. Alignment, verification and saving are excluded. Of the 29 wide 1 MB iPhone runs, all 19 classified as landscape finished within two seconds (median 797 KiB/s). The ten portrait runs had a median of 573 KiB/s. Orientation was inferred from code angle. Redmi used 720p and 7.5 ms exposure. None of its four square runs could read color, so they were restored from brightness alone.
 
 ### MacBook Air → iPhone 16e
 
@@ -69,12 +73,22 @@ In a second session on the same setup, every run filled the camera view (75–96
 | 1920×1440 at 60 fps | 15 | **908 KiB/s** (3.2 s) | 472–994 KiB/s |
 | 1920×1080 at 60 fps | 13 | **853 KiB/s** (3.4 s) | 431–923 KiB/s |
 
-The gap between the two sizes is smaller than the spread between runs, so it does not show that 1920×1440 is faster. Four runs dropped to 431–536 KiB/s despite a large code, for reasons still unknown. On this iPhone, Safari delivered larger sizes such as 4K at only 30 fps, and a 4K attempt was stopped at 48% after 42 seconds.
+The gap between the two sizes is smaller than the spread between runs, so it does not show that 1920×1440 is faster. The receiver page tries 1920×1440 at 60 fps first and falls back automatically, so there is normally nothing to set. Four runs dropped to 431–536 KiB/s despite a large code, for reasons still unknown. On this iPhone, Safari delivered larger sizes such as 4K at only 30 fps, and a 4K attempt was stopped at 48% after 42 seconds.
 
 **Unverified Environments (Future Challenges)**:
 - Glossy screens other than the MacBook Air above, and strong reflections
 - Wide mode actual measurements on Android devices supporting 60fps recording
 - Real-device completion over 3 MB (up to the 40 MiB limit), simultaneous reception on multiple devices, and real-device coverage of restarts in airplane mode
+
+### What's next
+
+Even with the code filling the view, an iPhone 16e reads only about 60% of the tiles in each frame. Reading the remaining 40% should speed up transfers of any size. The plan is to build an iPhone app, which can control camera settings that Safari does not expose, and try three things:
+
+1. **Lock a short exposure.** Fewer frames should blend two codes. Too short an exposure may be too dark to read.
+2. **Capture 4K at 60 fps.** Finer detail should mean fewer missed tiles.
+3. **Capture at 120 fps.** With two captures per displayed code, one may stay readable when the other blends two codes.
+
+None of these has been tested yet. Work on the browser version will continue too.
 
 ---
 
@@ -162,6 +176,9 @@ npm run dev
 # Start LAN HTTPS server for real smartphone device testing (automatically generates self-signed certificates)
 npm run dev:lan
 
+# Start the measurement server for real devices (see MEASUREMENTS.md)
+npm run dev:measure
+
 # Regenerate site/index.html from template (src/index.template.html)
 npm run diagrams
 
@@ -199,7 +216,8 @@ via0/
 ├── src/
 │   ├── opticallink/         # Rust optical codec and unit tests
 │   └── index.template.html  # Template source for index.html
-├── scripts/                 # Scripts for local server, diagrams/icons/comparison image generation
+├── MEASUREMENTS.md          # How to measure on real devices
+├── scripts/                 # Scripts for local server, measurements, Wasm build, diagrams/icons/comparison image generation
 └── tests/                   # SDK unit tests & comprehensive browser audit tests
 ```
 
